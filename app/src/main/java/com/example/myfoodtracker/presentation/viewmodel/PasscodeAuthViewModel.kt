@@ -3,6 +3,7 @@ package com.example.myfoodtracker.presentation.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.myfoodtracker.domain.model.UserProfile
 import com.example.myfoodtracker.domain.repository.PasscodeAttemptStore
 import com.example.myfoodtracker.domain.repository.UserRepository
@@ -11,6 +12,10 @@ import com.example.myfoodtracker.domain.security.PasscodeLockoutException
 import com.example.myfoodtracker.domain.usecase.AuthenticateUserUseCase
 import com.example.myfoodtracker.domain.usecase.LogoutUseCase
 import com.example.myfoodtracker.domain.usecase.RestoreRememberedSessionUseCase
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed class PasscodeAuthState {
     object Loading : PasscodeAuthState()
@@ -36,7 +41,8 @@ class PasscodeAuthViewModel(
     private val authenticateUserUseCase: AuthenticateUserUseCase,
     private val restoreRememberedSessionUseCase: RestoreRememberedSessionUseCase,
     private val attemptStore: PasscodeAttemptStore,
-    private val logoutUseCase: LogoutUseCase
+    private val logoutUseCase: LogoutUseCase,
+    private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     private val _state = MutableLiveData<PasscodeAuthState>(PasscodeAuthState.Loading)
@@ -81,12 +87,14 @@ class PasscodeAuthViewModel(
         _state.value = currentState.copy(
             selectedProfile = profile,
             passcodeError = null,
+            isAuthenticating = false,
             lockoutRemainingSeconds = remainingWait
         )
     }
 
     fun authenticate(passcode: String, rememberDevice: Boolean = false) {
         val currentState = _state.value as? PasscodeAuthState.Content ?: return
+        if (currentState.isAuthenticating) return
         val selectedProfile = currentState.selectedProfile ?: return
 
         val remainingWait = calculateLockoutRemaining(selectedProfile.id)
@@ -109,28 +117,39 @@ class PasscodeAuthViewModel(
 
         _state.value = currentState.copy(isAuthenticating = true, passcodeError = null)
 
-        val result = authenticateUserUseCase(selectedProfile.id, passcode, rememberDevice)
-        result.fold(
-            onSuccess = { profile ->
-                _state.value = PasscodeAuthState.Authenticated(profile)
-            },
-            onFailure = { error ->
-                if (error is PasscodeLockoutException) {
-                    // Explicit lockout path: the UI counts down via lockoutRemainingSeconds
-                    _state.value = currentState.copy(
-                        isAuthenticating = false,
-                        passcodeError = null,
-                        lockoutRemainingSeconds = error.remainingSeconds
-                    )
-                } else {
-                    _state.value = currentState.copy(
-                        isAuthenticating = false,
-                        passcodeError = error.message ?: "Incorrect passcode",
-                        lockoutRemainingSeconds = 0
-                    )
-                }
+        val targetProfileId = selectedProfile.id
+        viewModelScope.launch {
+            val result = withContext(backgroundDispatcher) {
+                authenticateUserUseCase(targetProfileId, passcode, rememberDevice)
             }
-        )
+            val latestContent = _state.value as? PasscodeAuthState.Content ?: return@launch
+            if (latestContent.selectedProfile?.id != targetProfileId) {
+                _state.value = latestContent.copy(isAuthenticating = false)
+                return@launch
+            }
+
+            result.fold(
+                onSuccess = { profile ->
+                    _state.value = PasscodeAuthState.Authenticated(profile)
+                },
+                onFailure = { error ->
+                    if (error is PasscodeLockoutException) {
+                        // Explicit lockout path: the UI counts down via lockoutRemainingSeconds
+                        _state.value = latestContent.copy(
+                            isAuthenticating = false,
+                            passcodeError = null,
+                            lockoutRemainingSeconds = error.remainingSeconds
+                        )
+                    } else {
+                        _state.value = latestContent.copy(
+                            isAuthenticating = false,
+                            passcodeError = error.message ?: "Incorrect passcode",
+                            lockoutRemainingSeconds = 0
+                        )
+                    }
+                }
+            )
+        }
     }
 
     fun clearError() {

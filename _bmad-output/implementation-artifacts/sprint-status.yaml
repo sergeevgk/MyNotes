@@ -1,5 +1,5 @@
-﻿# generated: 2026-09-06T20:24:40+02:00
-# last_updated: 2026-10-31T12:28:00+01:00
+# generated: 2026-11-14T19:28:58+01:00
+# last_updated: 2026-11-14T19:28:58+01:00
 # project: MyFoodTracker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -13,8 +13,8 @@
 #   - done: All stories in epic completed
 #
 # Epic Status Transitions:
-#   - backlog в†’ in-progress: Automatically when first story is created (via create-story)
-#   - in-progress в†’ done: Manually when all stories reach 'done' status
+#   - backlog -> in-progress: Automatically when first story is created (via create-story)
+#   - in-progress -> done: Manually when all stories reach 'done' status
 #
 # Story Status:
 #   - backlog: Story only exists in epic file
@@ -40,52 +40,54 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
-generated: 2026-09-06T20:24:40+02:00
+generated: 2026-11-14T19:28:58+01:00
+last_updated: 2026-11-15T17:16:50+01:00
 project: MyFoodTracker
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
 
 development_status:
-  epic-1: done
-  1-1-local-profile-creation-and-goal-setup: done
-  1-2-passcode-authentication-and-startup-profile-lock: done
+  epic-1: in-progress
+  1-1-offload-pbkdf2-passcode-hashing-to-background-dispatcher: done
   epic-1-retrospective: optional
-  epic-2: done
-  2-1-week-view-navigation-and-month-calendar-picker: done
-  2-2-macro-progress-header-card-and-dynamic-target-display: done
-  2-3-quick-water-logging-plus-250ml: done
-  2-4-quick-add-calorie-and-macro-logging: done
-  2-5-swipe-to-delete-intake-logs-with-undo: done
-  2-6-centralize-colors-strings-and-ui-resources: done
+
+  epic-2: backlog
+  2-1-non-destructive-room-database-v5-migration-and-warm-mynotes-theme: backlog
+  2-2-3-tab-bottom-navigation-architecture-and-preserved-nutrition-isolation: backlog
+  2-3-optional-passcode-lock-and-implicit-single-local-profile: backlog
   epic-2-retrospective: optional
-  epic-3: done
-  3-1-sqlite-fts5-search-engine-and-pre-populated-food-database: done
-  3-2-food-search-quantity-modal-and-meal-slot-logging: done
-  3-3-custom-food-creation-and-relevance-ranking: done
-  3-4-remember-user-session-on-device: done
-  3-5-german-and-european-food-catalog-seed-pipeline: done
+
+  epic-3: backlog
+  3-1-month-calendar-grid-and-navigation: backlog
+  3-2-confirmed-period-pill-bars-and-category-status-dots-on-calendar: backlog
+  3-3-unified-daily-entry-sheet-period-flow-check-in-chips-and-freeform-journal: backlog
   epic-3-retrospective: optional
-  epic-4: done
-  4-1-recipe-builder-and-ingredient-grouping: done
-  4-2-one-tap-recipe-logging: done
+
+  epic-4: backlog
+  4-1-cycle-prediction-engine-and-projected-pill-bars-on-calendar: backlog
+  4-2-cycle-baseline-and-anomaly-inclusion-controls-in-settings: backlog
   epic-4-retrospective: optional
-  epic-5: done
-  5-1-csv-and-txt-log-export: done
-  5-2-offline-full-database-backup-and-restore: done
+
+  epic-5: backlog
+  5-1-historical-csv-json-data-import-with-atomic-validation-and-conflict-resolution: backlog
+  5-2-unified-offline-database-backup-and-restore-v5-lockstep: backlog
   epic-5-retrospective: optional
-  epic-6: done
-  6-1-unify-atomic-room-transactions: done
-  6-2-remap-custom-food-ids-after-restore: done
-  6-3-catalog-db-migration-and-backup-format-hardening: done
-  epic-6-retrospective: optional
-  epic-7: done
-  7-1-passcode-kdf-upgrade-and-lockout: done
-  7-2-session-and-presentation-state-hygiene: done
-  epic-7-retrospective: optional
-  epic-8: in-progress
-  8-1-meal-date-correctness-at-midnight: done
-  8-2-state-survival-and-lifecycle-hardening: done
-  8-3-dashboard-and-recipe-ux-polish: done
-  8-4-settings-completion-logout-and-water-export: done
-  epic-8-retrospective: optional
+
+action_items:
+  - epic: 8
+    action: "Offload PBKDF2 passcode verification and session auth to Dispatchers.Default / IO to eliminate UI frame drop during login-to-dashboard transition"
+    owner: "Amelia (Developer)"
+    status: done
+  - epic: 8
+    action: "Preserve custom food serving units (catalog_food_serving_units) in backup format (deferred 5.2-F1)"
+    owner: "Amelia (Developer)"
+    status: open
+  - epic: 8
+    action: "Refactor Dashboard UI hierarchy to place calendar navigation at the top and compact macro/water/user cards to maximize diary viewport"
+    owner: "Sally (UX Designer)"
+    status: open
+  - epic: 8
+    action: "Add TalkBack accessibility announcements for active date changes (deferred 2.1-D3)"
+    owner: "Amelia (Developer)"
+    status: open

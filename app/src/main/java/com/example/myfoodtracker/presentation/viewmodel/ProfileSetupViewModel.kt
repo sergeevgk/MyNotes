@@ -3,8 +3,13 @@ package com.example.myfoodtracker.presentation.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.myfoodtracker.domain.model.UserProfile
 import com.example.myfoodtracker.domain.usecase.CreateProfileUseCase
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed class ProfileSetupState {
     object Idle : ProfileSetupState()
@@ -23,7 +28,8 @@ sealed class ProfileSetupState {
 }
 
 class ProfileSetupViewModel(
-    private val createProfileUseCase: CreateProfileUseCase
+    private val createProfileUseCase: CreateProfileUseCase,
+    private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     private val _state = MutableLiveData<ProfileSetupState>(ProfileSetupState.Idle)
@@ -38,6 +44,7 @@ class ProfileSetupViewModel(
         fatTargetStr: String? = null,
         waterTargetStr: String? = null
     ) {
+        if (_state.value is ProfileSetupState.Loading) return
         val trimmedUsername = username.trim()
         var hasValidationError = false
         var usernameErr: String? = null
@@ -128,24 +135,32 @@ class ProfileSetupViewModel(
 
         _state.value = ProfileSetupState.Loading
 
-        val result = createProfileUseCase(
-            username = trimmedUsername,
-            passcode = passcode,
-            calorieTarget = calorieTarget,
-            proteinTarget = proteinTarget,
-            carbTarget = carbTarget,
-            fatTarget = fatTarget,
-            waterTarget = waterTarget
-        )
+        viewModelScope.launch {
+            val result = runCatching {
+                withContext(backgroundDispatcher) {
+                    createProfileUseCase(
+                        username = trimmedUsername,
+                        passcode = passcode,
+                        calorieTarget = calorieTarget,
+                        proteinTarget = proteinTarget,
+                        carbTarget = carbTarget,
+                        fatTarget = fatTarget,
+                        waterTarget = waterTarget
+                    )
+                }
+            }.getOrElse { Result.failure(it) }
 
-        result.fold(
-            onSuccess = { profile ->
-                _state.value = ProfileSetupState.Success(profile)
-            },
-            onFailure = { throwable ->
-                _state.value = ProfileSetupState.Error(generalError = throwable.message)
-            }
-        )
+            if (_state.value !is ProfileSetupState.Loading) return@launch
+
+            result.fold(
+                onSuccess = { profile ->
+                    _state.value = ProfileSetupState.Success(profile)
+                },
+                onFailure = { throwable ->
+                    _state.value = ProfileSetupState.Error(generalError = throwable.message)
+                }
+            )
+        }
     }
 
     fun resetState() {

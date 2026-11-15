@@ -10,15 +10,26 @@ import com.example.myfoodtracker.domain.usecase.FakePasscodeAttemptStore
 import com.example.myfoodtracker.domain.usecase.FakeSessionRepository
 import com.example.myfoodtracker.domain.usecase.LogoutUseCase
 import com.example.myfoodtracker.domain.usecase.RestoreRememberedSessionUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PasscodeAuthViewModelTest {
 
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private val testDispatcher = StandardTestDispatcher()
 
     private lateinit var fakeUserRepository: FakeAuthUserRepository
     private lateinit var fakeSessionRepository: FakeSessionRepository
@@ -32,6 +43,7 @@ class PasscodeAuthViewModelTest {
 
     @Before
     fun setUp() {
+        Dispatchers.setMain(testDispatcher)
         fakeUserRepository = FakeAuthUserRepository()
         fakeSessionRepository = FakeSessionRepository()
         fakeAttemptStore = FakePasscodeAttemptStore()
@@ -46,8 +58,14 @@ class PasscodeAuthViewModelTest {
             authenticateUserUseCase,
             restoreRememberedSessionUseCase,
             fakeAttemptStore,
-            LogoutUseCase(fakeSessionRepository)
+            LogoutUseCase(fakeSessionRepository),
+            backgroundDispatcher = testDispatcher
         )
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     @Test
@@ -74,12 +92,13 @@ class PasscodeAuthViewModelTest {
     }
 
     @Test
-    fun selectProfile_changesSelectedProfileAndClearsError() {
-        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234"), DailyGoal())
-        user2 = fakeUserRepository.createProfile("Alex", PasscodeHasher.hashPasscode("5678"), DailyGoal())
+    fun selectProfile_changesSelectedProfileAndClearsError() = runTest(testDispatcher) {
+        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234", iterations = 1_000), DailyGoal())
+        user2 = fakeUserRepository.createProfile("Alex", PasscodeHasher.hashPasscode("5678", iterations = 1_000), DailyGoal())
         viewModel.loadProfiles()
 
         viewModel.authenticate("9999")
+        advanceUntilIdle()
         val errorContent = viewModel.state.value as PasscodeAuthState.Content
         assertEquals("Incorrect passcode", errorContent.passcodeError)
 
@@ -92,7 +111,7 @@ class PasscodeAuthViewModelTest {
 
     @Test
     fun authenticate_shortPasscode_setsPasscodeError() {
-        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234"), DailyGoal())
+        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234", iterations = 1_000), DailyGoal())
         viewModel.loadProfiles()
 
         viewModel.authenticate("12")
@@ -104,11 +123,12 @@ class PasscodeAuthViewModelTest {
     }
 
     @Test
-    fun authenticate_incorrectPasscode_setsPasscodeErrorWithoutLockout() {
-        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234"), DailyGoal())
+    fun authenticate_incorrectPasscode_setsPasscodeErrorWithoutLockout() = runTest(testDispatcher) {
+        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234", iterations = 1_000), DailyGoal())
         viewModel.loadProfiles()
 
         viewModel.authenticate("0000")
+        advanceUntilIdle()
 
         val state = viewModel.state.value
         assertTrue(state is PasscodeAuthState.Content)
@@ -119,24 +139,27 @@ class PasscodeAuthViewModelTest {
     }
 
     @Test
-    fun authenticate_underLockout_mapsLockoutExceptionIntoState() {
-        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234"), DailyGoal())
+    fun authenticate_underLockout_mapsLockoutExceptionIntoState() = runTest(testDispatcher) {
+        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234", iterations = 1_000), DailyGoal())
         viewModel.loadProfiles()
 
         // 1st wrong attempt: free (count 0 → 1)
         viewModel.authenticate("0000")
+        advanceUntilIdle()
         var content = viewModel.state.value as PasscodeAuthState.Content
         assertEquals("Incorrect passcode", content.passcodeError)
         assertEquals(0, content.lockoutRemainingSeconds)
 
         // 2nd wrong attempt: still accepted (count 1 → 2)
         viewModel.authenticate("0000")
+        advanceUntilIdle()
         content = viewModel.state.value as PasscodeAuthState.Content
         assertEquals("Incorrect passcode", content.passcodeError)
         assertEquals(0, content.lockoutRemainingSeconds)
 
         // 3rd attempt: locked (+1 s after 2nd failure) — mapped into the Content state
         viewModel.authenticate("0000")
+        advanceUntilIdle()
         content = viewModel.state.value as PasscodeAuthState.Content
         assertEquals(1, content.lockoutRemainingSeconds)
         assertNull(content.passcodeError)
@@ -144,11 +167,12 @@ class PasscodeAuthViewModelTest {
     }
 
     @Test
-    fun authenticate_correctPasscode_emitsAuthenticatedState() {
-        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234"), DailyGoal())
+    fun authenticate_correctPasscode_emitsAuthenticatedState() = runTest(testDispatcher) {
+        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234", iterations = 1_000), DailyGoal())
         viewModel.loadProfiles()
 
         viewModel.authenticate("1234")
+        advanceUntilIdle()
 
         val state = viewModel.state.value
         assertTrue(state is PasscodeAuthState.Authenticated)
@@ -216,11 +240,12 @@ class PasscodeAuthViewModelTest {
     }
 
     @Test
-    fun authenticate_withRememberDeviceTrue_authenticatesAndPersistsRememberedProfile() {
-        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234"), DailyGoal())
+    fun authenticate_withRememberDeviceTrue_authenticatesAndPersistsRememberedProfile() = runTest(testDispatcher) {
+        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234", iterations = 1_000), DailyGoal())
         viewModel.loadProfiles()
 
         viewModel.authenticate("1234", rememberDevice = true)
+        advanceUntilIdle()
 
         val state = viewModel.state.value
         assertTrue(state is PasscodeAuthState.Authenticated)
@@ -228,15 +253,63 @@ class PasscodeAuthViewModelTest {
     }
 
     @Test
-    fun authenticate_withRememberDeviceFalse_authenticatesWithoutPersistingRememberedProfile() {
-        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234"), DailyGoal())
+    fun authenticate_withRememberDeviceFalse_authenticatesWithoutPersistingRememberedProfile() = runTest(testDispatcher) {
+        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234", iterations = 1_000), DailyGoal())
         viewModel.loadProfiles()
 
         viewModel.authenticate("1234", rememberDevice = false)
+        advanceUntilIdle()
 
         val state = viewModel.state.value
         assertTrue(state is PasscodeAuthState.Authenticated)
         assertNull(fakeSessionRepository.getRememberedProfileId())
+    }
+
+    @Test
+    fun authenticate_emitsIsAuthenticatingBeforeBackgroundCompletes() = runTest(testDispatcher) {
+        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234", iterations = 1_000), DailyGoal())
+        viewModel.loadProfiles()
+
+        viewModel.authenticate("1234")
+
+        // Before background dispatcher runs, UI state must immediately show isAuthenticating = true
+        val loadingState = viewModel.state.value as PasscodeAuthState.Content
+        assertTrue(loadingState.isAuthenticating)
+        assertNull(loadingState.passcodeError)
+
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value is PasscodeAuthState.Authenticated)
+    }
+
+    @Test
+    fun authenticate_whileAlreadyAuthenticating_ignoresDuplicateSubmission() = runTest(testDispatcher) {
+        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234", iterations = 1_000), DailyGoal())
+        viewModel.loadProfiles()
+
+        viewModel.authenticate("1234")
+        // Second call while first is still in flight must be ignored (not overwrite with wrong PIN)
+        viewModel.authenticate("0000")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value is PasscodeAuthState.Authenticated)
+    }
+
+    @Test
+    fun authenticate_profileSwitchedMidFlight_ignoresStaleResult() = runTest(testDispatcher) {
+        user1 = fakeUserRepository.createProfile("Georgii", PasscodeHasher.hashPasscode("1234", iterations = 1_000), DailyGoal())
+        user2 = fakeUserRepository.createProfile("Alex", PasscodeHasher.hashPasscode("5678", iterations = 1_000), DailyGoal())
+        viewModel.loadProfiles()
+
+        viewModel.authenticate("1234")
+        viewModel.selectProfile(user2.id)
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(state is PasscodeAuthState.Content)
+        val content = state as PasscodeAuthState.Content
+        assertEquals(user2.id, content.selectedProfile?.id)
+        assertFalse(content.isAuthenticating)
     }
     @Test
     fun loadProfiles_profileUnderLockout_setsLockoutRemainingSecondsProactively() {

@@ -537,6 +537,7 @@ class SettingsViewModelTest {
 
     @Test
     fun export_withWaterLogsOnly_emitsReadyState() {
+        viewModel.setDateRange(from, to)
         fakeMealRepository.entries = emptyList()
         fakeWaterRepository.logs = listOf(
             WaterLog(

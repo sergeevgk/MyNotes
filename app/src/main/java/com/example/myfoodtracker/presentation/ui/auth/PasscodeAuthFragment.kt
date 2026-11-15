@@ -124,7 +124,12 @@ class PasscodeAuthFragment : Fragment() {
                     }
                 }
                 is PasscodeAuthState.Content -> {
-                    binding.progressBar.visibility = View.GONE
+                    binding.progressBar.visibility =
+                        if (state.isAuthenticating) View.VISIBLE else View.GONE
+                    binding.tilProfileSelector.isEnabled = !state.isAuthenticating
+                    binding.tilPasscode.isEnabled = !state.isAuthenticating
+                    binding.cbRememberDevice.isEnabled = !state.isAuthenticating
+                    binding.btnAddNewProfile.isEnabled = !state.isAuthenticating
                     showAuthControls()
 
                     if (binding.actvProfileSelector.adapter == null || currentProfiles != state.profiles) {
