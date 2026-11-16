@@ -3,6 +3,7 @@ package com.example.myfoodtracker.di
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.example.myfoodtracker.data.db.AppDatabase
+import com.example.myfoodtracker.data.db.AppDatabaseMigrations
 import com.example.myfoodtracker.data.db.CatalogMigrations
 import com.example.myfoodtracker.data.db.FoodCatalogDatabase
 import com.example.myfoodtracker.data.backup.DatabaseBackupManager
@@ -66,7 +67,7 @@ val appModule = module {
             AppDatabase::class.java,
             "meals_database"
         )
-        .fallbackToDestructiveMigration()
+        .addMigrations(*AppDatabaseMigrations.ALL)
         .allowMainThreadQueries()
         .build()
     }
@@ -74,6 +75,8 @@ val appModule = module {
     single { get<AppDatabase>().recipeDao() }
     single { get<AppDatabase>().userProfileDao() }
     single { get<AppDatabase>().waterLogDao() }
+    single { get<AppDatabase>().dailyEntryDao() }
+    single { get<AppDatabase>().periodLogDao() }
 
     // Food catalog database — FTS5 requires the bundled SQLite driver
     //
@@ -84,8 +87,8 @@ val appModule = module {
     // `CatalogMigrations.ALL` — `CatalogCustomFoodPreserver` does the
     // preservation work there (story 6.3 / deferred-work 3.1-F1).
     //
-    // The main database builder above KEEPS `fallbackToDestructiveMigration()`
-    // (project-context rule; do not "clean it up" here).
+    // The main database builder above also uses explicit non-destructive
+    // migrations via `AppDatabaseMigrations.ALL` (AD-9).
     single {
         Room.databaseBuilder(get(), FoodCatalogDatabase::class.java, "food_catalog")
             .setDriver(BundledSQLiteDriver())

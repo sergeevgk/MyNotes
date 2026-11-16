@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-11-14T19:28:58+01:00
-last_updated: 2026-11-15T17:16:50+01:00
+last_updated: 2026-11-15T20:02:00+01:00
 project: MyFoodTracker
 project_key: NOKEY
 tracking_system: file-system
@@ -52,8 +52,8 @@ development_status:
   1-1-offload-pbkdf2-passcode-hashing-to-background-dispatcher: done
   epic-1-retrospective: optional
 
-  epic-2: backlog
-  2-1-non-destructive-room-database-v5-migration-and-warm-mynotes-theme: backlog
+  epic-2: in-progress
+  2-1-non-destructive-room-database-v5-migration-and-warm-mynotes-theme: done
   2-2-3-tab-bottom-navigation-architecture-and-preserved-nutrition-isolation: backlog
   2-3-optional-passcode-lock-and-implicit-single-local-profile: backlog
   epic-2-retrospective: optional

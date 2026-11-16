@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warm MyNotes Dark Theme Tokens (DESIGN.md) -->
+    <color name="surface_base">#161412</color>
+    <color name="surface_raised">#211E1B</color>
+    <color name="surface_subtle">#2B2723</color>
+    <color name="ink_primary">#F3EFEA</color>
+    <color name="ink_secondary">#A69E95</color>
+    <color name="ink_disabled">#5C554E</color>
+    <color name="border_hairline">#332E29</color>
+
+    <!-- Period cycle dark tokens -->
+    <color name="period_confirmed">#D9536F</color>
+    <color name="period_confirmed_ink">#1E1B18</color>
+    <color name="period_predicted">#4A2530</color>
+    <color name="period_predicted_border">#D97B93</color>
+
+    <!-- Category status dot dark tokens -->
+    <color name="dot_wellness">#6DB391</color>
+    <color name="dot_mood">#9397D6</color>
+    <color name="dot_symptom">#E59F5E</color>
+    <color name="dot_note">#A69E95</color>
+
+    <!-- Semantic feedback dark -->
+    <color name="danger">#FFB4AB</color>
+
+    <!-- Preserved Nutrition Dark Tokens (isolated to Nutrition screens) -->
+    <color name="primary_forest">#2D6A4F</color>
+    <color name="primary_forest_medium">#52B788</color>
+    <color name="macro_calories">#2D6A4F</color>
+    <color name="macro_protein">#52B788</color>
+    <color name="macro_carbs">#F4A261</color>
+    <color name="water_primary">#29B6F6</color>
+    <color name="water_card_bg">#002F4B</color>
+
+    <!-- Neutral surfaces dark aliases -->
+    <color name="surface_app_bg">#161412</color>
+    <color name="surface_card_bg">#211E1B</color>
+    <color name="surface_stroke">#332E29</color>
+    <color name="text_primary">#F3EFEA</color>
+    <color name="text_secondary">#A69E95</color>
+    <color name="danger_red">#FFB4AB</color>
+</resources>

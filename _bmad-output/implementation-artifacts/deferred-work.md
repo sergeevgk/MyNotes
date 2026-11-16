@@ -186,3 +186,12 @@
 
 - `WaterLogDao.getWaterLogsByProfileId` has no `ORDER BY`; export re-sorts, but equal-`loggedAt` water rows keep DB order.
 - `getAllWaterLogs` loads all history and filters by date range in memory (same as the meal export); consider pushing the range into the DAO if history grows.
+
+## Deferred from: code review of 2-1-non-destructive-room-database-v5-migration-and-warm-mynotes-theme (2026-11-15)
+
+- **2.1-D1: Migrate AppDatabaseMigrationTest to MigrationTestHelper** - AC #3 mentioned `MigrationTestHelper` in `androidTest`. Direct SQLite migration testing via `SQLiteDatabase.openOrCreateDatabase` is currently used. Deferred because emulator runs are disabled workspace-wide per project policy and headless JVM tests serve as the primary automated test standard. [AppDatabaseMigrationTest.kt:37]
+- **2.1-D2: Macro fat dark color token and symmetric Theme.MyFoodTracker** - Add missing `macro_fat` override in `values-night/colors.xml` and symmetric `<style name="Theme.MyFoodTracker" parent="Base.Theme.MyFoodTracker" />` in `values-night/themes.xml`. Deferred by user decision. [values-night/colors.xml:33]
+- **2.1-D3: Night mode period_confirmed contrast adjustment** - Night mode `period_confirmed` (`#D9536F`) on `period_confirmed_ink` (`#1E1B18`) measures ~4.43:1 contrast, falling slightly short of WCAG AA 4.5:1. Adjust `period_confirmed_ink` to `#12100E`. Deferred by user decision. [values-night/colors.xml:14]
+- **2.1-D4: Squash Room database schema migrations to version 1 baseline** - **CRITICAL RELEASE GATE (One of the last development tasks before release)**: Since the app is unreleased with zero deployed devices or historical user databases in the wild, squash all internal pre-release database migrations (1..5) into a single clean `version = 1` canonical baseline schema (`1.json`) containing all 9 entities, reset `BackupDatabaseUseCase.EXPECTED_USER_VERSION = 1`, and remove intermediate development migration code before shipping v1.0.0.
+
+

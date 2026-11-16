@@ -105,7 +105,7 @@ class BackupDatabaseUseCase {
         const val MAIN_DB_NAME = "meals_database"
 
         /** `AppDatabase.version` — a restore must match it exactly (AC #5). */
-        const val EXPECTED_USER_VERSION = 4
+        const val EXPECTED_USER_VERSION = 5
 
         /** The application tables a complete backup must contain. */
         val REQUIRED_TABLES = listOf(
@@ -115,7 +115,9 @@ class BackupDatabaseUseCase {
             "user_daily_goals",
             "water_logs",
             "recipes",
-            "recipe_ingredients"
+            "recipe_ingredients",
+            "daily_entries",
+            "period_logs"
         )
 
         private const val BACKUP_FILE_PREFIX = "myfoodtracker_backup_"

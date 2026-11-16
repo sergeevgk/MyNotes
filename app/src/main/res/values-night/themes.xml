@@ -1,11 +1,16 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Base application theme: Warm MyNotes Material 3 (Night) -->
     <style name="Base.Theme.MyFoodTracker" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/primary_forest</item>
-        <item name="colorSecondary">@color/primary_forest_medium</item>
-        <item name="android:colorBackground">@color/surface_app_bg</item>
-        <item name="colorSurface">@color/surface_card_bg</item>
-        <item name="colorOnSurface">@color/text_primary</item>
-        <item name="colorError">@color/danger_red</item>
+        <item name="colorPrimary">@color/period_confirmed</item>
+        <item name="colorOnPrimary">@color/period_confirmed_ink</item>
+        <item name="colorSecondary">@color/period_predicted</item>
+        <item name="colorOnSecondary">@color/ink_primary</item>
+        <item name="android:colorBackground">@color/surface_base</item>
+        <item name="colorSurface">@color/surface_raised</item>
+        <item name="colorOnSurface">@color/ink_primary</item>
+        <item name="colorOnSurfaceVariant">@color/ink_secondary</item>
+        <item name="colorSurfaceVariant">@color/surface_subtle</item>
+        <item name="colorOutline">@color/border_hairline</item>
+        <item name="colorError">@color/danger</item>
     </style>
 </resources>
