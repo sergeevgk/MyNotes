@@ -195,3 +195,9 @@
 - **2.1-D4: Squash Room database schema migrations to version 1 baseline** - **CRITICAL RELEASE GATE (One of the last development tasks before release)**: Since the app is unreleased with zero deployed devices or historical user databases in the wild, squash all internal pre-release database migrations (1..5) into a single clean `version = 1` canonical baseline schema (`1.json`) containing all 9 entities, reset `BackupDatabaseUseCase.EXPECTED_USER_VERSION = 1`, and remove intermediate development migration code before shipping v1.0.0.
 
 
+
+
+## Deferred from: code review of 2-2-3-tab-bottom-navigation-architecture-and-preserved-nutrition-isolation (2026-11-27)
+
+- **2.2-D1: Align `settingsFragment` ActionBar label (`Settings` vs `Settings & Data`) and deduplicate `calendar_title`** - `settingsFragment` keeps its pre-existing `@string/settings_title` (`"Settings"`) ActionBar label rather than matching the bottom-nav tab title `@string/nav_settings_data` (`"Settings & Data"`), and `calendar_title` duplicates `nav_calendar_notes`. [`app/src/main/res/navigation/nav_graph.xml:56`]
+- **2.2-D2: Consolidate pre-existing `fitsSystemWindows` and IME window-inset handling in `activity_main.xml` / `MainActivity.kt`** - `activity_main.xml` mixes `android:fitsSystemWindows="true"` on `CoordinatorLayout`/`AppBarLayout` with `enableEdgeToEdge()` and a manual `systemBars` padding listener in `MainActivity.kt` without `WindowInsetsCompat.Type.ime()` handling. [`app/src/main/res/layout/activity_main.xml:7`]

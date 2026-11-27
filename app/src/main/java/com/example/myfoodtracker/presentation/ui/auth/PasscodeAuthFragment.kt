@@ -75,7 +75,7 @@ class PasscodeAuthFragment : Fragment() {
             // Same nav guard as the Authenticated branch: only navigate while the
             // auth screen is actually the current destination.
             if (findNavController().currentDestination?.id == R.id.passcodeAuthFragment) {
-                findNavController().navigate(R.id.action_passcodeAuthFragment_to_dashboardFragment)
+                findNavController().navigate(R.id.action_passcodeAuthFragment_to_calendarFragment)
             }
         }
 
@@ -167,7 +167,7 @@ class PasscodeAuthFragment : Fragment() {
                     binding.etPasscode.text?.clear()
                     binding.cbRememberDevice.isChecked = false
                     if (findNavController().currentDestination?.id == R.id.passcodeAuthFragment) {
-                        findNavController().navigate(R.id.action_passcodeAuthFragment_to_dashboardFragment)
+                        findNavController().navigate(R.id.action_passcodeAuthFragment_to_calendarFragment)
                     }
                 }
                 is PasscodeAuthState.RestoredSession -> {

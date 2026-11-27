@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-11-14T19:28:58+01:00
-last_updated: 2026-11-15T20:02:00+01:00
+last_updated: 2026-11-27T19:34:00+01:00
 project: MyFoodTracker
 project_key: NOKEY
 tracking_system: file-system
@@ -54,7 +54,7 @@ development_status:
 
   epic-2: in-progress
   2-1-non-destructive-room-database-v5-migration-and-warm-mynotes-theme: done
-  2-2-3-tab-bottom-navigation-architecture-and-preserved-nutrition-isolation: backlog
+  2-2-3-tab-bottom-navigation-architecture-and-preserved-nutrition-isolation: done
   2-3-optional-passcode-lock-and-implicit-single-local-profile: backlog
   epic-2-retrospective: optional
 
@@ -90,4 +90,4 @@ action_items:
   - epic: 8
     action: "Add TalkBack accessibility announcements for active date changes (deferred 2.1-D3)"
     owner: "Amelia (Developer)"
-    status: open
+    status: done

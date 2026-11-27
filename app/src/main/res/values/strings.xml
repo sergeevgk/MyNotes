@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">MyFoodTracker</string>
-    <string name="action_settings">Settings</string>
     <!-- Strings used for fragments for navigation -->
     <string name="my_food_tracker_label">My Food Tracker</string>
     <string name="next">Next</string>
@@ -259,4 +258,12 @@
     <!-- Settings Logout (Story 8.4) -->
     <string name="a11y_settings_logout">Log out of active profile</string>
     <string name="a11y_logged_out">Logged out</string>
+
+    <!-- Bottom Navigation & Calendar Landing (Story 2.2) -->
+    <string name="nav_calendar_notes">Calendar / Notes</string>
+    <string name="nav_nutrition">Nutrition</string>
+    <string name="nav_settings_data">Settings &amp; Data</string>
+    <string name="calendar_title">Calendar / Notes</string>
+    <string name="calendar_empty_prompt">Tap any day to add a note or log your cycle.</string>
+    <string name="a11y_date_selected">Selected %1$s</string>
 </resources>

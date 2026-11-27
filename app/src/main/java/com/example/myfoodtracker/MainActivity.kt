@@ -1,19 +1,21 @@
 package com.example.myfoodtracker
 
 import android.os.Bundle
-import com.google.android.material.snackbar.Snackbar
-import androidx.appcompat.app.AppCompatActivity
+import android.view.View
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.forEach
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavOptions
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
-import android.view.Menu
-import android.view.MenuItem
 import com.example.myfoodtracker.databinding.ActivityMainBinding
+import com.example.myfoodtracker.presentation.navigation.BottomNavVisibility
 
 class MainActivity : AppCompatActivity() {
 
@@ -38,39 +40,44 @@ class MainActivity : AppCompatActivity() {
             supportFragmentManager.findFragmentById(R.id.nav_host_fragment_content_main) as NavHostFragment
         val navController = navHostFragment.navController
 
-        appBarConfiguration = AppBarConfiguration(
-            setOf(R.id.passcodeAuthFragment, R.id.dashboardFragment)
-        )
+        appBarConfiguration = AppBarConfiguration(BottomNavVisibility.topLevelDestinationIds)
         setupActionBarWithNavController(navController, appBarConfiguration)
-    }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        // Inflate the menu; this adds items to the action bar if it is present.
-        menuInflater.inflate(R.menu.menu_main, menu)
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        // Handle action bar item clicks here. The action bar will
-        // automatically handle clicks on the Home/Up button, so long
-        // as you specify a parent activity in AndroidManifest.xml.
-        return when (item.itemId) {
-            R.id.action_settings -> {
-                openSettings()
-                true
+        val bottomNav = binding.contentMain.bottomNav
+        val bottomNavDivider = binding.contentMain.bottomNavDivider
+        // Pop to calendarFragment (the authenticated root tab) rather than the graph startDestination
+        // (passcodeAuthFragment), which is popped inclusively after auth.
+        bottomNav.setOnItemSelectedListener { item ->
+            if (navController.currentDestination?.id == item.itemId) {
+                return@setOnItemSelectedListener true
             }
-            else -> super.onOptionsItemSelected(item)
+            val options = NavOptions.Builder()
+                .setLaunchSingleTop(true)
+                .setRestoreState(true)
+                .setPopUpTo(R.id.calendarFragment, inclusive = false, saveState = true)
+                .build()
+            try {
+                navController.navigate(item.itemId, null, options)
+                true
+            } catch (_: IllegalArgumentException) {
+                false
+            }
         }
-    }
 
-    /**
-     * Settings is reachable from the dashboard only. On the lock screen (or any
-     * other destination) the menu item does nothing — no navigation, no crash.
-     */
-    private fun openSettings() {
-        val navController = findNavController(R.id.nav_host_fragment_content_main)
-        if (navController.currentDestination?.id != R.id.dashboardFragment) return
-        navController.navigate(R.id.action_dashboardFragment_to_settingsFragment)
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            val visibility = if (BottomNavVisibility.shouldShowBottomNav(destination.id)) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
+            bottomNav.visibility = visibility
+            bottomNavDivider.visibility = visibility
+            bottomNav.menu.forEach { item ->
+                if (destination.hierarchy.any { it.id == item.itemId }) {
+                    item.isChecked = true
+                }
+            }
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {

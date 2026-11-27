@@ -28,4 +28,8 @@
     <style name="TextAppearance.MyNotes.Caption.Tabular" parent="TextAppearance.Material3.LabelSmall">
         <item name="android:fontFeatureSettings">tnum</item>
     </style>
+
+    <style name="Widget.MyNotes.BottomNav.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/period_predicted</item>
+    </style>
 </resources>
