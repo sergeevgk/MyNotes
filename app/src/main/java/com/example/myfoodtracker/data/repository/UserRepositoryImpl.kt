@@ -78,6 +78,14 @@ class UserRepositoryImpl(
         return userProfileDao.isUsernameTaken(username)
     }
 
+    override fun updatePasscodeHash(profileId: String, passcodeHash: String): Boolean {
+        return userProfileDao.updatePasscodeHash(profileId, passcodeHash) > 0
+    }
+
+    override fun hasPasscodeHash(profileId: String): Boolean {
+        return userProfileDao.getUserById(profileId)?.user?.passcodeHash?.isNotBlank() == true
+    }
+
     private fun UserWithGoal.toDomain(): UserProfile {
         return UserProfile(
             id = user.id,

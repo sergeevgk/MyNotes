@@ -25,6 +25,9 @@ import com.example.myfoodtracker.domain.usecase.AuthenticateUserUseCase
 import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase
 import com.example.myfoodtracker.domain.usecase.CreateProfileUseCase
 import com.example.myfoodtracker.domain.usecase.DeleteMealEntryUseCase
+import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
+import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
+import com.example.myfoodtracker.domain.usecase.EnsureImplicitLocalProfileUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesByDateUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesUseCase
@@ -51,10 +54,13 @@ import com.example.myfoodtracker.presentation.viewmodel.RecipeBuilderViewModel
 import com.example.myfoodtracker.presentation.viewmodel.RecipeViewModel
 import com.example.myfoodtracker.presentation.viewmodel.SettingsViewModel
 import android.content.Context
+import com.example.myfoodtracker.data.local.SharedPrefsPasscodeLockStore
 import com.example.myfoodtracker.data.local.SharedPrefsSessionStorage
 import com.example.myfoodtracker.data.local.SharedPrefsPasscodeAttemptTracker
 import com.example.myfoodtracker.domain.repository.PasscodeAttemptStore
+import com.example.myfoodtracker.domain.repository.PasscodeLockStore
 import com.example.myfoodtracker.domain.repository.SessionStorage
+import com.example.myfoodtracker.presentation.navigation.WarmResumeLockGate
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
@@ -114,6 +120,8 @@ val appModule = module {
     // Passcode attempt tracking (lockout, story 7.1) — same SharedPreferences
     // singleton as the session storage; no Room table, no schema bump.
     single<PasscodeAttemptStore> { SharedPrefsPasscodeAttemptTracker(get()) }
+    single<PasscodeLockStore> { SharedPrefsPasscodeLockStore(get()) }
+    single { WarmResumeLockGate() }
 
     // Repositories
     single<SessionRepository> { SessionRepositoryImpl(get()) }
@@ -132,6 +140,9 @@ val appModule = module {
     factory { AuthenticateUserUseCase(get(), get(), get()) }
     factory { LogoutUseCase(get()) }
     factory { RestoreRememberedSessionUseCase(get()) }
+    factory { EnsureImplicitLocalProfileUseCase(get(), get()) }
+    factory { EnablePasscodeLockUseCase(get(), get(), get()) }
+    factory { DisablePasscodeLockUseCase(get(), get(), get()) }
     factory { LogWaterUseCase(get()) }
     factory { GetWaterTotalUseCase(get()) }
     factory { LogQuickAddUseCase(get()) }
@@ -156,5 +167,5 @@ val appModule = module {
     viewModel { RecipeViewModel(get(), get(), get(), get()) }
     viewModel { RecipeBuilderViewModel(get()) }
     viewModel { FoodSearchViewModel(get(), get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get()) }
 }

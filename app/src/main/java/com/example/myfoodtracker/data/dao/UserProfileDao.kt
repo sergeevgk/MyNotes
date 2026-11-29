@@ -49,5 +49,5 @@ interface UserProfileDao {
     fun isUsernameTaken(username: String): Boolean
 
     @Query("UPDATE users SET passcode_hash = :hash WHERE id = :id")
-    fun updatePasscodeHash(id: String, hash: String)
+    fun updatePasscodeHash(id: String, hash: String): Int
 }

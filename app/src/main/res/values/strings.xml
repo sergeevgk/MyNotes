@@ -266,4 +266,29 @@
     <string name="calendar_title">Calendar / Notes</string>
     <string name="calendar_empty_prompt">Tap any day to add a note or log your cycle.</string>
     <string name="a11y_date_selected">Selected %1$s</string>
+
+    <!-- Optional Passcode Lock & PIN Dialogs (Story 2.3) -->
+    <string name="auth_title_enter_passcode">Enter Passcode</string>
+    <string name="auth_error_incorrect_passcode">Incorrect passcode.</string>
+    <string name="a11y_pin_backspace">Delete last digit</string>
+    <string name="a11y_pin_dots_progress">%1$d of 4 digits entered</string>
+    <string name="settings_section_security">Privacy &amp; Lock</string>
+    <string name="settings_passcode_lock_title">Passcode Lock</string>
+    <string name="settings_passcode_lock_summary">Require a 4-digit PIN when opening MyNotes</string>
+    <string name="settings_lock_now">Lock App Now</string>
+    <string name="pin_dialog_enable_title">Set 4-Digit PIN</string>
+    <string name="pin_dialog_hint_pin">Enter 4-digit PIN</string>
+    <string name="pin_dialog_hint_confirm">Confirm 4-digit PIN</string>
+    <string name="pin_dialog_enable_positive">Enable Lock</string>
+    <string name="pin_dialog_disable_title">Verify Current PIN</string>
+    <string name="pin_dialog_disable_message">Enter your current 4-digit PIN to turn off Passcode Lock.</string>
+    <string name="pin_dialog_disable_positive">Disable Lock</string>
+    <string name="pin_dialog_error_length">Passcode must be 4 digits.</string>
+    <string name="pin_dialog_error_mismatch">Passcodes do not match.</string>
+    <string name="pin_dialog_error_failed">Could not update passcode lock.</string>
+    <string name="settings_passcode_enabled">Passcode Lock enabled</string>
+    <string name="settings_passcode_disabled">Passcode Lock disabled</string>
+    <string name="a11y_settings_lock_now">Lock app now</string>
+    <string name="a11y_app_locked">App locked</string>
+    <string name="a11y_switch_passcode_lock">Passcode Lock</string>
 </resources>

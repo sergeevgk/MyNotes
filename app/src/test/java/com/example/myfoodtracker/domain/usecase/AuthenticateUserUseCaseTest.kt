@@ -268,6 +268,16 @@ class FakeAuthUserRepository : UserRepository {
     override fun isUsernameTaken(username: String): Boolean {
         return profiles.any { it.username.equals(username, ignoreCase = true) }
     }
+
+    override fun updatePasscodeHash(profileId: String, passcodeHash: String): Boolean {
+        if (profiles.none { it.id == profileId }) return false
+        storedHashes[profileId] = passcodeHash
+        return true
+    }
+
+    override fun hasPasscodeHash(profileId: String): Boolean {
+        return storedHashes[profileId]?.isNotBlank() == true
+    }
 }
 
 class FakeSessionRepository : SessionRepository {

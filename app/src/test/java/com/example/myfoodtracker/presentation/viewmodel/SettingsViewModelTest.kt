@@ -13,12 +13,28 @@ import com.example.myfoodtracker.domain.repository.SessionRepository
 import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase
 import com.example.myfoodtracker.domain.model.WaterLog
 import com.example.myfoodtracker.domain.repository.WaterRepository
+import com.example.myfoodtracker.domain.security.PasscodeHasher
+import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
+import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
+import com.example.myfoodtracker.domain.usecase.FakeAuthUserRepository
+import com.example.myfoodtracker.domain.usecase.FakePasscodeAttemptStore
+import com.example.myfoodtracker.domain.usecase.FakePasscodeLockStore
 import com.example.myfoodtracker.domain.usecase.LogoutUseCase
 import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
+import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
 import com.example.myfoodtracker.presentation.ui.settings.model.RestoreState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -28,43 +44,71 @@ import org.junit.Test
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicReference
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
 
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
+    private val testDispatcher = StandardTestDispatcher()
+
     private lateinit var fakeSessionRepository: FakeSessionRepository
     private lateinit var fakeMealRepository: FakeMealRepository
     private lateinit var fakeWaterRepository: FakeWaterRepository
+    private lateinit var fakeUserRepository: FakeAuthUserRepository
+    private lateinit var fakeLockStore: FakePasscodeLockStore
+    private lateinit var fakeAttemptStore: FakePasscodeAttemptStore
     private lateinit var exportLogsUseCase: ExportLogsUseCase
     private lateinit var backupDatabaseUseCase: BackupDatabaseUseCase
     private lateinit var logoutUseCase: LogoutUseCase
+    private lateinit var enablePasscodeLockUseCase: EnablePasscodeLockUseCase
+    private lateinit var disablePasscodeLockUseCase: DisablePasscodeLockUseCase
     private lateinit var viewModel: SettingsViewModel
 
-    private val testUser = UserProfile(
-        id = "user-1",
-        username = "Georgii",
-        dailyGoal = DailyGoal()
-    )
+    private lateinit var testUser: UserProfile
 
     private val from = LocalDate.of(2026, 10, 1)
     private val to = LocalDate.of(2026, 10, 21)
 
     @Before
     fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        fakeUserRepository = FakeAuthUserRepository()
+        testUser = fakeUserRepository.createProfile("Georgii", "", DailyGoal())
         fakeSessionRepository = FakeSessionRepository()
         fakeSessionRepository.setActiveProfile(testUser, rememberDevice = true)
         fakeMealRepository = FakeMealRepository()
         fakeWaterRepository = FakeWaterRepository()
+        fakeLockStore = FakePasscodeLockStore(initialEnabled = false)
+        fakeAttemptStore = FakePasscodeAttemptStore()
         exportLogsUseCase = ExportLogsUseCase(fakeMealRepository, fakeWaterRepository)
         backupDatabaseUseCase = BackupDatabaseUseCase()
         logoutUseCase = LogoutUseCase(fakeSessionRepository)
+        enablePasscodeLockUseCase = EnablePasscodeLockUseCase(
+            fakeUserRepository,
+            fakeLockStore,
+            fakeAttemptStore
+        )
+        disablePasscodeLockUseCase = DisablePasscodeLockUseCase(
+            fakeUserRepository,
+            fakeLockStore,
+            fakeAttemptStore
+        )
         viewModel = SettingsViewModel(
             exportLogsUseCase = exportLogsUseCase,
             sessionRepository = fakeSessionRepository,
             backupDatabaseUseCase = backupDatabaseUseCase,
-            logoutUseCase = logoutUseCase
+            logoutUseCase = logoutUseCase,
+            passcodeLockStore = fakeLockStore,
+            enablePasscodeLockUseCase = enablePasscodeLockUseCase,
+            disablePasscodeLockUseCase = disablePasscodeLockUseCase,
+            backgroundDispatcher = testDispatcher
         )
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     // --- Initial state -------------------------------------------------------------
@@ -75,7 +119,53 @@ class SettingsViewModelTest {
 
         assertNotNull(state)
         assertEquals("Georgii", state!!.username)
-        assertEquals("user-1", state.profileId)
+        assertEquals(testUser.id, state.profileId)
+        assertFalse(state.isPasscodeLockEnabled)
+    }
+
+    @Test
+    fun enablePasscodeLock_matchingPin_enablesLockAndUpdatesUiState() = runTest(testDispatcher) {
+        viewModel.enablePasscodeLock("2580", "2580")
+        advanceUntilIdle()
+
+        assertEquals(PasscodeToggleState.Toggled(true), viewModel.passcodeToggleState.value)
+        assertTrue(viewModel.uiState.value?.isPasscodeLockEnabled == true)
+        assertTrue(fakeLockStore.isPasscodeLockEnabled())
+    }
+
+    @Test
+    fun enablePasscodeLock_mismatch_emitsErrorWithoutEnabling() = runTest(testDispatcher) {
+        viewModel.enablePasscodeLock("2580", "2581")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.passcodeToggleState.value is PasscodeToggleState.Error)
+        assertFalse(fakeLockStore.isPasscodeLockEnabled())
+    }
+
+    @Test
+    fun disablePasscodeLock_correctPin_disablesLock() = runTest(testDispatcher) {
+        fakeUserRepository.updatePasscodeHash(testUser.id, PasscodeHasher.hashPasscode("1234", iterations = 1_000))
+        fakeLockStore.setPasscodeLockEnabled(true)
+        viewModel.refreshProfile()
+
+        viewModel.disablePasscodeLock("1234")
+        advanceUntilIdle()
+
+        assertEquals(PasscodeToggleState.Toggled(false), viewModel.passcodeToggleState.value)
+        assertFalse(fakeLockStore.isPasscodeLockEnabled())
+    }
+
+    @Test
+    fun disablePasscodeLock_wrongPin_emitsErrorAndKeepsLockEnabled() = runTest(testDispatcher) {
+        fakeUserRepository.updatePasscodeHash(testUser.id, PasscodeHasher.hashPasscode("1234", iterations = 1_000))
+        fakeLockStore.setPasscodeLockEnabled(true)
+        viewModel.refreshProfile()
+
+        viewModel.disablePasscodeLock("9999")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.passcodeToggleState.value is PasscodeToggleState.Error)
+        assertTrue(fakeLockStore.isPasscodeLockEnabled())
     }
 
     @Test

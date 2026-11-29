@@ -6,12 +6,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myfoodtracker.domain.model.UserProfile
 import com.example.myfoodtracker.domain.repository.PasscodeAttemptStore
+import com.example.myfoodtracker.domain.repository.PasscodeLockStore
 import com.example.myfoodtracker.domain.repository.UserRepository
 import com.example.myfoodtracker.domain.security.LockoutPolicy
 import com.example.myfoodtracker.domain.security.PasscodeLockoutException
 import com.example.myfoodtracker.domain.usecase.AuthenticateUserUseCase
-import com.example.myfoodtracker.domain.usecase.LogoutUseCase
-import com.example.myfoodtracker.domain.usecase.RestoreRememberedSessionUseCase
+import com.example.myfoodtracker.domain.usecase.EnsureImplicitLocalProfileUseCase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -29,19 +29,14 @@ sealed class PasscodeAuthState {
         val lockoutRemainingSeconds: Int = 0
     ) : PasscodeAuthState()
     data class Authenticated(val profile: UserProfile) : PasscodeAuthState()
-    /** Remembered session restored on app start: the user must confirm or decline (story 7.2, 3.4-D2). */
-    data class RestoredSession(
-        val profileId: String,
-        val username: String
-    ) : PasscodeAuthState()
 }
 
 class PasscodeAuthViewModel(
     private val userRepository: UserRepository,
     private val authenticateUserUseCase: AuthenticateUserUseCase,
-    private val restoreRememberedSessionUseCase: RestoreRememberedSessionUseCase,
     private val attemptStore: PasscodeAttemptStore,
-    private val logoutUseCase: LogoutUseCase,
+    private val passcodeLockStore: PasscodeLockStore,
+    private val ensureImplicitLocalProfileUseCase: EnsureImplicitLocalProfileUseCase,
     private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
@@ -49,44 +44,51 @@ class PasscodeAuthViewModel(
     val state: LiveData<PasscodeAuthState> = _state
 
     fun loadProfiles() {
-        val profiles = userRepository.getProfiles()
-
-        val rememberedProfile = restoreRememberedSessionUseCase(profiles)
-        if (rememberedProfile != null) {
-            // Gated restored session: the user explicitly confirms ("Continue as …")
-            // or declines ("Not you?") instead of silently auto-navigating (3.4-D2).
-            _state.value = PasscodeAuthState.RestoredSession(
-                profileId = rememberedProfile.id,
-                username = rememberedProfile.username
-            )
+        val currentContent = _state.value as? PasscodeAuthState.Content
+        if (currentContent?.isAuthenticating == true) {
             return
         }
 
+        if (!passcodeLockStore.isPasscodeLockEnabled()) {
+            val implicitProfile = ensureImplicitLocalProfileUseCase()
+            _state.value = PasscodeAuthState.Authenticated(implicitProfile)
+            return
+        }
+
+        val profiles = userRepository.getProfiles()
         if (profiles.isEmpty()) {
             _state.value = PasscodeAuthState.NoProfiles
             return
         }
 
-        val currentSelected = (state.value as? PasscodeAuthState.Content)?.selectedProfile
-        val selectedProfile = profiles.find { it.id == currentSelected?.id } ?: profiles.first()
+        val currentSelectedId = currentContent?.selectedProfile?.id
+        val lockedProfileId = passcodeLockStore.getLockedProfileId()
+        val selectedProfile = profiles.find { it.id == currentSelectedId }
+            ?: profiles.find { it.id == lockedProfileId }
+            ?: profiles.firstOrNull { userRepository.hasPasscodeHash(it.id) }
+            ?: profiles.first()
+
+        // Guard against permanent lockout if a pre-lock DB backup (empty passcode_hash)
+        // was restored while SharedPreferences still had passcode_lock_enabled = true.
+        if (!userRepository.hasPasscodeHash(selectedProfile.id)) {
+            passcodeLockStore.setLockedProfileId(null)
+            passcodeLockStore.setPasscodeLockEnabled(false)
+            val implicitProfile = ensureImplicitLocalProfileUseCase()
+            _state.value = PasscodeAuthState.Authenticated(implicitProfile)
+            return
+        }
+
         val remainingWait = calculateLockoutRemaining(selectedProfile.id)
+        val preservedError = if (remainingWait == 0 && currentSelectedId == selectedProfile.id) {
+            currentContent?.passcodeError
+        } else {
+            null
+        }
 
         _state.value = PasscodeAuthState.Content(
             profiles = profiles,
             selectedProfile = selectedProfile,
-            passcodeError = null,
-            isAuthenticating = false,
-            lockoutRemainingSeconds = remainingWait
-        )
-    }
-
-    fun selectProfile(profileId: String) {
-        val currentState = _state.value as? PasscodeAuthState.Content ?: return
-        val profile = currentState.profiles.find { it.id == profileId } ?: return
-        val remainingWait = calculateLockoutRemaining(profile.id)
-        _state.value = currentState.copy(
-            selectedProfile = profile,
-            passcodeError = null,
+            passcodeError = preservedError,
             isAuthenticating = false,
             lockoutRemainingSeconds = remainingWait
         )
@@ -109,7 +111,7 @@ class PasscodeAuthViewModel(
 
         if (passcode.length != 4 || !passcode.all { it.isDigit() }) {
             _state.value = currentState.copy(
-                passcodeError = "Incorrect passcode",
+                passcodeError = ERROR_INCORRECT_PASSCODE,
                 lockoutRemainingSeconds = 0
             )
             return
@@ -134,7 +136,6 @@ class PasscodeAuthViewModel(
                 },
                 onFailure = { error ->
                     if (error is PasscodeLockoutException) {
-                        // Explicit lockout path: the UI counts down via lockoutRemainingSeconds
                         _state.value = latestContent.copy(
                             isAuthenticating = false,
                             passcodeError = null,
@@ -143,7 +144,7 @@ class PasscodeAuthViewModel(
                     } else {
                         _state.value = latestContent.copy(
                             isAuthenticating = false,
-                            passcodeError = error.message ?: "Incorrect passcode",
+                            passcodeError = ERROR_INCORRECT_PASSCODE,
                             lockoutRemainingSeconds = 0
                         )
                     }
@@ -157,17 +158,6 @@ class PasscodeAuthViewModel(
         if (currentState.passcodeError != null) {
             _state.value = currentState.copy(passcodeError = null)
         }
-    }
-
-    /**
-     * "Not you?" decline for a restored session (story 7.2): clears the in-memory
-     * session AND the persisted remembered ID, then re-emits the normal profile
-     * selection without a full logout round-trip. Reuses the existing [LogoutUseCase].
-     */
-    fun declineRestoredSession() {
-        if (_state.value !is PasscodeAuthState.RestoredSession) return
-        logoutUseCase()
-        loadProfiles()
     }
 
     fun clearLockout() {
@@ -184,5 +174,9 @@ class PasscodeAuthViewModel(
             lastFailureAtMillis = attemptState.second,
             nowMillis = System.currentTimeMillis()
         ).toInt()
+    }
+
+    companion object {
+        const val ERROR_INCORRECT_PASSCODE = "Incorrect passcode."
     }
 }

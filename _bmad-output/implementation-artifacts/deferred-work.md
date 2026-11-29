@@ -201,3 +201,8 @@
 
 - **2.2-D1: Align `settingsFragment` ActionBar label (`Settings` vs `Settings & Data`) and deduplicate `calendar_title`** - `settingsFragment` keeps its pre-existing `@string/settings_title` (`"Settings"`) ActionBar label rather than matching the bottom-nav tab title `@string/nav_settings_data` (`"Settings & Data"`), and `calendar_title` duplicates `nav_calendar_notes`. [`app/src/main/res/navigation/nav_graph.xml:56`]
 - **2.2-D2: Consolidate pre-existing `fitsSystemWindows` and IME window-inset handling in `activity_main.xml` / `MainActivity.kt`** - `activity_main.xml` mixes `android:fitsSystemWindows="true"` on `CoordinatorLayout`/`AppBarLayout` with `enableEdgeToEdge()` and a manual `systemBars` padding listener in `MainActivity.kt` without `WindowInsetsCompat.Type.ime()` handling. [`app/src/main/res/layout/activity_main.xml:7`]
+
+
+## Deferred from: code review of 2-3-optional-passcode-lock-and-implicit-single-local-profile (2026-11-28)
+
+- **2.3-D1: `MaterialDatePicker` shown on `parentFragmentManager` is not dismissed when navigating away on warm-resume lock** - `SettingsFragment.showDateRangePicker()` shows `MaterialDatePicker` on `parentFragmentManager` (pre-existing from Story 5.1/8.2) and does not dismiss it in `onDestroyView()`. If the user backgrounds the app while the date picker is open and Passcode Lock is ON, warm-resume navigates to `passcodeAuthFragment` while the picker dialog can remain floating above it. [SettingsFragment.kt:562]

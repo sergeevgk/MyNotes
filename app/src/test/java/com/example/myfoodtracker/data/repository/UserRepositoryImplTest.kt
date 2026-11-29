@@ -194,10 +194,13 @@ class FakeUserProfileDao : UserProfileDao {
         return users.any { it.username.equals(username, ignoreCase = true) }
     }
 
-    override fun updatePasscodeHash(id: String, hash: String) {
+    override fun updatePasscodeHash(id: String, hash: String): Int {
         val index = users.indexOfFirst { it.id == id }
-        if (index >= 0) {
+        return if (index >= 0) {
             users[index] = users[index].copy(passcodeHash = hash)
+            1
+        } else {
+            0
         }
     }
 }

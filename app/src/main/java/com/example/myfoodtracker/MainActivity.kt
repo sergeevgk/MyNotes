@@ -15,15 +15,26 @@ import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
 import com.example.myfoodtracker.databinding.ActivityMainBinding
+import com.example.myfoodtracker.domain.repository.PasscodeLockStore
+import com.example.myfoodtracker.domain.repository.SessionRepository
 import com.example.myfoodtracker.presentation.navigation.BottomNavVisibility
+import com.example.myfoodtracker.presentation.navigation.WarmResumeLockGate
+import org.koin.android.ext.android.inject
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var appBarConfiguration: AppBarConfiguration
     private lateinit var binding: ActivityMainBinding
 
+    private val passcodeLockStore: PasscodeLockStore by inject()
+    private val sessionRepository: SessionRepository by inject()
+    private val warmResumeLockGate: WarmResumeLockGate by inject()
+
+    private var wasStopped = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        wasStopped = savedInstanceState?.getBoolean(KEY_WAS_STOPPED, false) == true
         enableEdgeToEdge()
 
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -65,6 +76,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
+            if (destination.id == R.id.passcodeAuthFragment) {
+                supportActionBar?.hide()
+            } else {
+                supportActionBar?.show()
+            }
             val visibility = if (BottomNavVisibility.shouldShowBottomNav(destination.id)) {
                 View.VISIBLE
             } else {
@@ -80,9 +96,78 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_WAS_STOPPED, wasStopped)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) {
+            wasStopped = true
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val navHost = supportFragmentManager
+            .findFragmentById(R.id.nav_host_fragment_content_main) as? NavHostFragment
+        val navController = navHost?.navController
+        val currentDestId = navController?.currentDestination?.id
+
+        if (wasStopped) {
+            wasStopped = false
+            // Always consume any pending picker exemption so an exemption armed while
+            // Passcode Lock was OFF cannot leak and bypass a later lock check.
+            val pickerExempt = warmResumeLockGate.consumeExternalPickerExemption()
+            if (passcodeLockStore.isPasscodeLockEnabled() &&
+                !pickerExempt &&
+                currentDestId != null &&
+                currentDestId != R.id.passcodeAuthFragment
+            ) {
+                routeToPasscodeGate(navController, clearSession = true)
+                return
+            }
+        }
+
+        // Process-death recovery: if the nav graph restored directly onto an authenticated
+        // destination (e.g. SettingsFragment) with no in-memory session, route through
+        // PasscodeAuthFragment (which prompts for PIN when lock is ON, or ensures the
+        // implicit local profile when lock is OFF).
+        if (currentDestId != null &&
+            currentDestId != R.id.passcodeAuthFragment &&
+            currentDestId != R.id.profileSetupFragment &&
+            sessionRepository.getActiveProfile() == null
+        ) {
+            routeToPasscodeGate(navController, clearSession = false)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Clear any leftover exemption from translucent overlays (e.g. Android 10+ Sharesheet)
+        // that pause/resume MainActivity without invoking onStop()/onStart().
+        warmResumeLockGate.clearExternalPickerExemption()
+    }
+
+    private fun routeToPasscodeGate(navController: androidx.navigation.NavController, clearSession: Boolean) {
+        if (clearSession) {
+            sessionRepository.clearSession()
+        }
+        val options = NavOptions.Builder()
+            .setPopUpTo(R.id.nav_graph, inclusive = true)
+            .setLaunchSingleTop(true)
+            .build()
+        navController.navigate(R.id.passcodeAuthFragment, null, options)
+    }
+
     override fun onSupportNavigateUp(): Boolean {
         val navController = findNavController(R.id.nav_host_fragment_content_main)
         return navController.navigateUp(appBarConfiguration)
                 || super.onSupportNavigateUp()
+    }
+
+    companion object {
+        private const val KEY_WAS_STOPPED = "main_activity_was_stopped"
     }
 }
