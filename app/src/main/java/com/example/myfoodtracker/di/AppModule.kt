@@ -7,14 +7,18 @@ import com.example.myfoodtracker.data.db.AppDatabaseMigrations
 import com.example.myfoodtracker.data.db.CatalogMigrations
 import com.example.myfoodtracker.data.db.FoodCatalogDatabase
 import com.example.myfoodtracker.data.backup.DatabaseBackupManager
+import com.example.myfoodtracker.data.repository.DailyEntryRepositoryImpl
 import com.example.myfoodtracker.data.repository.FoodCatalogRepositoryImpl
 import com.example.myfoodtracker.data.repository.MealRepositoryImpl
+import com.example.myfoodtracker.data.repository.PeriodRepositoryImpl
 import com.example.myfoodtracker.data.repository.SessionRepositoryImpl
 import com.example.myfoodtracker.data.repository.UserRepositoryImpl
 import com.example.myfoodtracker.data.export.LogExportFileWriter
+import com.example.myfoodtracker.domain.repository.DailyEntryRepository
 import com.example.myfoodtracker.domain.repository.FoodCatalogRepository
 import com.example.myfoodtracker.data.repository.RecipeRepositoryImpl
 import com.example.myfoodtracker.domain.repository.MealRepository
+import com.example.myfoodtracker.domain.repository.PeriodRepository
 import com.example.myfoodtracker.domain.repository.RecipeRepository
 import com.example.myfoodtracker.domain.repository.SessionRepository
 import com.example.myfoodtracker.domain.repository.UserRepository
@@ -29,6 +33,7 @@ import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.EnsureImplicitLocalProfileUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
+import com.example.myfoodtracker.domain.usecase.GetCalendarMonthUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesByDateUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesUseCase
 import com.example.myfoodtracker.domain.usecase.GetWaterTotalUseCase
@@ -46,6 +51,7 @@ import com.example.myfoodtracker.domain.usecase.RestoreRememberedSessionUseCase
 import com.example.myfoodtracker.domain.usecase.SaveRecipeUseCase
 import com.example.myfoodtracker.domain.usecase.UpdateMealEntryUseCase
 import com.example.myfoodtracker.presentation.MealViewModel
+import com.example.myfoodtracker.presentation.viewmodel.CalendarViewModel
 import com.example.myfoodtracker.presentation.viewmodel.DashboardViewModel
 import com.example.myfoodtracker.presentation.viewmodel.FoodSearchViewModel
 import com.example.myfoodtracker.presentation.viewmodel.PasscodeAuthViewModel
@@ -129,6 +135,8 @@ val appModule = module {
     single<RecipeRepository> { RecipeRepositoryImpl(get(), get()) }
     single<UserRepository> { UserRepositoryImpl(get()) }
     single<WaterRepository> { WaterRepositoryImpl(get(), get()) }
+    single<PeriodRepository> { PeriodRepositoryImpl(get()) }
+    single<DailyEntryRepository> { DailyEntryRepositoryImpl(get()) }
 
     // Use Cases
     factory { GetMealEntriesUseCase(get()) }
@@ -154,12 +162,14 @@ val appModule = module {
     factory { LogRecipeUseCase(get(), get()) }
     factory { ExportLogsUseCase(get(), get()) }
     factory { BackupDatabaseUseCase() }
+    factory { GetCalendarMonthUseCase(get(), get()) }
 
     // Infrastructure
     single { LogExportFileWriter(androidContext()) }
     single { DatabaseBackupManager(androidContext(), get(), get()) }
 
     // ViewModels
+    viewModel { CalendarViewModel(get()) }
     viewModel { MealViewModel(get(), get(), get(), get()) }
     viewModel { ProfileSetupViewModel(get()) }
     viewModel { PasscodeAuthViewModel(get(), get(), get(), get(), get()) }

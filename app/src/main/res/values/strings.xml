@@ -266,6 +266,23 @@
     <string name="calendar_title">Calendar / Notes</string>
     <string name="calendar_empty_prompt">Tap any day to add a note or log your cycle.</string>
     <string name="a11y_date_selected">Selected %1$s</string>
+    <string name="cd_prev_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="cd_calendar_today">%1$s, Today</string>
+    <string name="cd_period_active">Period active</string>
+    <string name="cd_period_active_flow">Period active, %1$s flow</string>
+    <string name="cd_notes_logged">%1$s logged</string>
+    <string name="cd_category_wellness">wellness</string>
+    <string name="cd_category_mood">mood</string>
+    <string name="cd_category_symptom">symptom</string>
+    <string name="cd_category_notes">%1$s notes</string>
+    <string name="cd_journal_note">Journal note</string>
+    <string name="cd_list_two">%1$s and %2$s</string>
+    <string name="cd_list_three">%1$s, %2$s, and %3$s</string>
+    <string name="flow_spotting">Spotting</string>
+    <string name="flow_light">Light</string>
+    <string name="flow_medium">Medium</string>
+    <string name="flow_heavy">Heavy</string>
 
     <!-- Optional Passcode Lock & PIN Dialogs (Story 2.3) -->
     <string name="auth_title_enter_passcode">Enter Passcode</string>
