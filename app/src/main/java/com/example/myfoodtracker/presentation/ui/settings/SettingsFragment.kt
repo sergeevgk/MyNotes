@@ -13,17 +13,23 @@ import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
 import com.example.myfoodtracker.R
 import com.example.myfoodtracker.data.backup.DatabaseBackupManager
 import com.example.myfoodtracker.data.export.LogExportFileWriter
+import com.example.myfoodtracker.databinding.DialogPasscodePinBinding
 import com.example.myfoodtracker.databinding.FragmentSettingsBinding
 import com.example.myfoodtracker.domain.model.BackupErrorReason
 import com.example.myfoodtracker.domain.model.BackupValidation
 import com.example.myfoodtracker.domain.model.ExportFormat
 import com.example.myfoodtracker.domain.model.ExportPayload
+import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
+import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
+import com.example.myfoodtracker.presentation.navigation.WarmResumeLockGate
 import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
 import com.example.myfoodtracker.presentation.ui.settings.model.DateRange
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
+import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
 import com.example.myfoodtracker.presentation.ui.settings.model.RestoreState
 import com.example.myfoodtracker.presentation.viewmodel.SettingsViewModel
 import com.google.android.material.datepicker.MaterialDatePicker
@@ -55,23 +61,23 @@ class SettingsFragment : Fragment() {
     private val viewModel: SettingsViewModel by viewModel()
     private val fileWriter: LogExportFileWriter by inject()
     private val backupManager: DatabaseBackupManager by inject()
+    private val warmResumeLockGate: WarmResumeLockGate by inject()
 
     /** Which export destination the user asked for. */
     private var pendingAction: ExportAction? = null
-
-    /** The payload waiting to be written into the user-picked document. */
-    private var pendingSavePayload: ExportPayload? = null
 
     /**
      * The currently shown backup/restore dialog. Kept so a re-dispatch of the
      * retained restore state cannot stack a second dialog on top.
      */
     private var restoreDialog: AlertDialog? = null
+    private var pinDialog: AlertDialog? = null
+    private var pinDialogBinding: DialogPasscodePinBinding? = null
+    private var suppressSwitchListener: Boolean = false
 
     private val createDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val payload = pendingSavePayload
-            pendingSavePayload = null
+            val payload = viewModel.consumePendingSavePayload()
             if (result.resultCode != Activity.RESULT_OK) {
                 // The user cancelled — nothing is written and no error is shown.
                 return@registerForActivityResult
@@ -149,11 +155,68 @@ class SettingsFragment : Fragment() {
             viewModel.export()
         }
 
+        binding.btnSettingsLogout.setOnClickListener {
+            viewModel.logout()
+            binding.root.announceForAccessibility(getString(R.string.a11y_app_locked))
+            if (findNavController().currentDestination?.id == R.id.settingsFragment) {
+                findNavController().navigate(R.id.action_settingsFragment_to_passcodeAuthFragment)
+            }
+        }
+
         viewModel.uiState.observe(viewLifecycleOwner) { state ->
             binding.tvSettingsUsername.text =
                 getString(R.string.settings_signed_in_format, state.username)
             binding.tvSettingsProfileId.text =
                 getString(R.string.active_profile_format, state.profileId)
+            suppressSwitchListener = true
+            binding.switchPasscodeLock.isChecked = state.isPasscodeLockEnabled
+            suppressSwitchListener = false
+            binding.btnSettingsLogout.visibility =
+                if (state.isPasscodeLockEnabled) View.VISIBLE else View.GONE
+        }
+
+        // Handle both tap and horizontal swipe/drag gestures on MaterialSwitch without
+        // letting the switch flip visually before the PIN dialog completes.
+        binding.switchPasscodeLock.setOnCheckedChangeListener { _, _ ->
+            if (suppressSwitchListener) return@setOnCheckedChangeListener
+            val currentlyEnabled = viewModel.uiState.value?.isPasscodeLockEnabled == true
+            suppressSwitchListener = true
+            binding.switchPasscodeLock.isChecked = currentlyEnabled
+            suppressSwitchListener = false
+            if (currentlyEnabled) {
+                showDisablePasscodeDialog()
+            } else {
+                showEnablePasscodeDialog()
+            }
+        }
+
+        viewModel.passcodeToggleState.observe(viewLifecycleOwner) { state ->
+            when (state) {
+                is PasscodeToggleState.Processing -> {
+                    setPinDialogInteractive(false)
+                }
+                is PasscodeToggleState.Toggled -> {
+                    dismissPinDialog()
+                    val msgRes = if (state.enabled) {
+                        R.string.settings_passcode_enabled
+                    } else {
+                        R.string.settings_passcode_disabled
+                    }
+                    showMessage(getString(msgRes))
+                    viewModel.clearPasscodeToggleState()
+                }
+                is PasscodeToggleState.Error -> {
+                    setPinDialogInteractive(true)
+                    showPinDialogError(mapPasscodeErrorMessage(state.message))
+                    viewModel.clearPasscodeToggleState()
+                }
+                is PasscodeToggleState.Lockout -> {
+                    setPinDialogInteractive(true)
+                    showPinDialogError(getString(R.string.auth_error_lockout, state.remainingSeconds))
+                    viewModel.clearPasscodeToggleState()
+                }
+                PasscodeToggleState.Idle -> Unit
+            }
         }
 
         viewModel.format.observe(viewLifecycleOwner) { format ->
@@ -245,9 +308,11 @@ class SettingsFragment : Fragment() {
             }
             val chooser = Intent.createChooser(sendIntent, getString(R.string.export_share_title))
             chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            warmResumeLockGate.markExternalPickerLaunched()
             startActivity(chooser)
             showSuccess(payload)
         } catch (e: Exception) {
+            warmResumeLockGate.clearExternalPickerExemption()
             Log.e(
                 LOG_TAG,
                 "Failed to share export [fileName=${payload.fileName}, format=${payload.format}, rowCount=${payload.rowCount}]",
@@ -263,21 +328,28 @@ class SettingsFragment : Fragment() {
      */
     private fun startSaveToFile(payload: ExportPayload) {
         if (!isAdded) return
-        pendingSavePayload = payload
+        // The pending payload lives in the ViewModel, not in a Fragment field,
+        // so a rotation while the picker is foregrounded cannot lose it
+        // (bug 5.1-F2 / story 8.2 AC #2).
+        viewModel.setPendingSavePayload(payload)
         try {
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = payload.format.mimeType
                 putExtra(Intent.EXTRA_TITLE, payload.fileName)
             }
+            warmResumeLockGate.markExternalPickerLaunched()
             createDocumentLauncher.launch(intent)
         } catch (e: Exception) {
+            warmResumeLockGate.clearExternalPickerExemption()
             Log.e(
                 LOG_TAG,
                 "Failed to launch document picker [fileName=${payload.fileName}, format=${payload.format}]",
                 e
             )
-            pendingSavePayload = null
+            // The picker never opened, so the result callback will not run:
+            // disarm the carrier so a stale payload cannot be consumed later.
+            viewModel.consumePendingSavePayload()
             showError(getString(R.string.export_error_failed))
         }
     }
@@ -296,8 +368,10 @@ class SettingsFragment : Fragment() {
         try {
             backupManager.createBackupFile(fileName)
             viewModel.onBackupReady(fileName)
+            warmResumeLockGate.markExternalPickerLaunched()
             createBackupDocumentLauncher.launch(fileName)
         } catch (e: Exception) {
+            warmResumeLockGate.clearExternalPickerExemption()
             Log.e(LOG_TAG, "Failed to prepare the database backup [fileName=$fileName]", e)
             backupManager.deleteCachedBackup(fileName)
             viewModel.onBackupFailed(BackupErrorReason.IO_ERROR)
@@ -334,8 +408,10 @@ class SettingsFragment : Fragment() {
     private fun launchRestorePicker() {
         if (!isAdded) return
         try {
+            warmResumeLockGate.markExternalPickerLaunched()
             openBackupDocumentLauncher.launch(BACKUP_MIME_TYPES)
         } catch (e: Exception) {
+            warmResumeLockGate.clearExternalPickerExemption()
             Log.e(LOG_TAG, "Failed to launch the restore file picker", e)
             viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
             showMessage(getString(R.string.restore_error_failed))
@@ -565,6 +641,31 @@ class SettingsFragment : Fragment() {
         else -> getString(R.string.export_error_failed)
     }
 
+    private fun mapPasscodeErrorMessage(message: String): String = when (message) {
+        EnablePasscodeLockUseCase.ERROR_INVALID_PIN_LENGTH -> getString(R.string.pin_dialog_error_length)
+        EnablePasscodeLockUseCase.ERROR_PIN_MISMATCH -> getString(R.string.pin_dialog_error_mismatch)
+        DisablePasscodeLockUseCase.ERROR_INCORRECT_PASSCODE -> getString(R.string.auth_error_incorrect_passcode)
+        SettingsViewModel.ERROR_NO_ACTIVE_PROFILE -> getString(R.string.export_error_profile)
+        else -> getString(R.string.pin_dialog_error_failed)
+    }
+
+    private fun setPinDialogInteractive(interactive: Boolean) {
+        pinDialog?.setCancelable(interactive)
+        pinDialog?.setCanceledOnTouchOutside(interactive)
+        pinDialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = interactive
+        pinDialog?.getButton(AlertDialog.BUTTON_NEGATIVE)?.isEnabled = interactive
+    }
+
+    private fun showPinDialogError(localizedMessage: String) {
+        val errorView = pinDialogBinding?.tvPinDialogError
+        if (errorView != null) {
+            errorView.text = localizedMessage
+            errorView.visibility = View.VISIBLE
+        } else {
+            showError(localizedMessage)
+        }
+    }
+
     // --- Helpers -------------------------------------------------------------------
 
     private fun LocalDate.toUtcMillis(): Long =
@@ -577,8 +678,65 @@ class SettingsFragment : Fragment() {
     private val rangeEndFormatter: DateTimeFormatter =
         DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
 
+    private fun showEnablePasscodeDialog() {
+        if (!isAdded || pinDialog?.isShowing == true) return
+        val dialogBinding = DialogPasscodePinBinding.inflate(layoutInflater)
+        pinDialogBinding = dialogBinding
+        dialogBinding.tvPinDialogMessage.visibility = View.GONE
+        dialogBinding.tilConfirmPin.visibility = View.VISIBLE
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.pin_dialog_enable_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.action_cancel) { _, _ -> dismissPinDialog() }
+            .setPositiveButton(R.string.pin_dialog_enable_positive, null)
+            .setOnCancelListener { dismissPinDialog() }
+            .create()
+        pinDialog = dialog
+        dialog.show()
+
+        // Override positive click so validation/mismatch errors keep the dialog open.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            dialogBinding.tvPinDialogError.visibility = View.GONE
+            val pin = dialogBinding.etPin.text?.toString().orEmpty()
+            val confirmPin = dialogBinding.etConfirmPin.text?.toString().orEmpty()
+            viewModel.enablePasscodeLock(pin, confirmPin)
+        }
+    }
+
+    private fun showDisablePasscodeDialog() {
+        if (!isAdded || pinDialog?.isShowing == true) return
+        val dialogBinding = DialogPasscodePinBinding.inflate(layoutInflater)
+        pinDialogBinding = dialogBinding
+        dialogBinding.tvPinDialogMessage.visibility = View.VISIBLE
+        dialogBinding.tilConfirmPin.visibility = View.GONE
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.pin_dialog_disable_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.action_cancel) { _, _ -> dismissPinDialog() }
+            .setPositiveButton(R.string.pin_dialog_disable_positive, null)
+            .setOnCancelListener { dismissPinDialog() }
+            .create()
+        pinDialog = dialog
+        dialog.show()
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            dialogBinding.tvPinDialogError.visibility = View.GONE
+            val currentPin = dialogBinding.etPin.text?.toString().orEmpty()
+            viewModel.disablePasscodeLock(currentPin)
+        }
+    }
+
+    private fun dismissPinDialog() {
+        pinDialog?.dismiss()
+        pinDialog = null
+        pinDialogBinding = null
+    }
+
     override fun onDestroyView() {
         dismissRestoreDialog()
+        dismissPinDialog()
         super.onDestroyView()
         _binding = null
     }

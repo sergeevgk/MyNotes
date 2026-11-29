@@ -8,7 +8,6 @@ import com.example.myfoodtracker.domain.model.Food
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.repository.MealRepository
 import com.example.myfoodtracker.domain.repository.SessionRepository
-import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -28,15 +27,14 @@ class MealRepositoryImpl(
         return mealDao.getMealsWithFoodsByProfileIdAndDate(profileId, date).map { it.toDomain() }
     }
 
-    override fun addMealEntry(): List<MealEntry> {
+    override fun addMealEntry(date: String): List<MealEntry> {
         val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
-        val currentDate = LocalDate.now().toString()
         val currentTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
         val meal = MealEntryEntity(
             id = UUID.randomUUID().toString(),
             profileId = profileId,
             title = "",
-            date = currentDate,
+            date = date,
             time = currentTime
         )
         mealDao.insertMeal(meal)
@@ -75,18 +73,21 @@ class MealRepositoryImpl(
             date = date,
             time = currentTime
         )
-        mealDao.insertMeal(meal)
-        val food = FoodEntity(
-            mealId = meal.id,
-            name = name.trim(),
-            weight = 0.0,
-            calories = calories,
-            carbs = carbsG,
-            fat = fatG,
-            protein = proteinG,
-            fiber = 0.0
+        mealDao.insertMealWithFoods(
+            meal,
+            listOf(
+                FoodEntity(
+                    mealId = meal.id,
+                    name = name.trim(),
+                    weight = 0.0,
+                    calories = calories,
+                    carbs = carbsG,
+                    fat = fatG,
+                    protein = proteinG,
+                    fiber = 0.0
+                )
+            )
         )
-        mealDao.insertFoods(listOf(food))
         return getMealEntriesByDate(date)
     }
 
@@ -112,18 +113,21 @@ class MealRepositoryImpl(
             date = date,
             time = currentTime
         )
-        mealDao.insertMeal(meal)
-        val food = FoodEntity(
-            mealId = meal.id,
-            name = foodName.trim(),
-            weight = quantityGrams,
-            calories = calories,
-            carbs = carbsG,
-            fat = fatG,
-            protein = proteinG,
-            fiber = fiberG
+        mealDao.insertMealWithFoods(
+            meal,
+            listOf(
+                FoodEntity(
+                    mealId = meal.id,
+                    name = foodName.trim(),
+                    weight = quantityGrams,
+                    calories = calories,
+                    carbs = carbsG,
+                    fat = fatG,
+                    protein = proteinG,
+                    fiber = fiberG
+                )
+            )
         )
-        mealDao.insertFoods(listOf(food))
         return getMealEntriesByDate(date)
     }
 
@@ -137,7 +141,6 @@ class MealRepositoryImpl(
             date = entry.date,
             time = entry.time
         )
-        mealDao.insertMeal(meal)
         val foods = entry.foods.map {
             FoodEntity(
                 mealId = entry.id,
@@ -150,7 +153,7 @@ class MealRepositoryImpl(
                 fiber = it.fiber
             )
         }
-        mealDao.insertFoods(foods)
+        mealDao.insertMealWithFoods(meal, foods)
         return getMealEntriesByDate(entry.date)
     }
 

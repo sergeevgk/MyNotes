@@ -4,16 +4,28 @@ import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.myfoodtracker.domain.model.BackupErrorReason
 import com.example.myfoodtracker.domain.model.ExportFormat
+import com.example.myfoodtracker.domain.model.ExportPayload
+import com.example.myfoodtracker.domain.repository.PasscodeLockStore
 import com.example.myfoodtracker.domain.repository.SessionRepository
+import com.example.myfoodtracker.domain.security.PasscodeLockoutException
 import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase
+import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
+import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
+import com.example.myfoodtracker.domain.usecase.LogoutUseCase
 import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
 import com.example.myfoodtracker.presentation.ui.settings.model.DateRange
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
+import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
 import com.example.myfoodtracker.presentation.ui.settings.model.RestoreState
 import com.example.myfoodtracker.presentation.ui.settings.model.SettingsUiState
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /**
@@ -27,11 +39,19 @@ import java.time.LocalDate
 class SettingsViewModel(
     private val exportLogsUseCase: ExportLogsUseCase,
     private val sessionRepository: SessionRepository,
-    private val backupDatabaseUseCase: BackupDatabaseUseCase
+    private val backupDatabaseUseCase: BackupDatabaseUseCase,
+    private val logoutUseCase: LogoutUseCase,
+    private val passcodeLockStore: PasscodeLockStore,
+    private val enablePasscodeLockUseCase: EnablePasscodeLockUseCase,
+    private val disablePasscodeLockUseCase: DisablePasscodeLockUseCase,
+    private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     private val _uiState = MutableLiveData<SettingsUiState>()
     val uiState: LiveData<SettingsUiState> = _uiState
+
+    private val _passcodeToggleState = MutableLiveData<PasscodeToggleState>(PasscodeToggleState.Idle)
+    val passcodeToggleState: LiveData<PasscodeToggleState> = _passcodeToggleState
 
     private val _exportState = MutableLiveData<ExportState>(ExportState.Idle)
     val exportState: LiveData<ExportState> = _exportState
@@ -52,13 +72,78 @@ class SettingsViewModel(
         refreshProfile()
     }
 
-    /** Re-reads the active profile into the header state. */
+    /** Re-reads the active profile and lock state into the header state. */
     fun refreshProfile() {
         val profile = sessionRepository.getActiveProfile()
         _uiState.value = SettingsUiState(
             username = profile?.username.orEmpty(),
-            profileId = profile?.id.orEmpty()
+            profileId = profile?.id.orEmpty(),
+            isPasscodeLockEnabled = passcodeLockStore.isPasscodeLockEnabled()
         )
+    }
+
+    fun enablePasscodeLock(pin: String, confirmPin: String) {
+        if (_passcodeToggleState.value is PasscodeToggleState.Processing) return
+        val profileId = sessionRepository.getActiveProfileId()
+        if (profileId == null) {
+            _passcodeToggleState.value = PasscodeToggleState.Error(ERROR_NO_ACTIVE_PROFILE)
+            return
+        }
+        _passcodeToggleState.value = PasscodeToggleState.Processing
+        viewModelScope.launch {
+            val result = withContext(backgroundDispatcher) {
+                enablePasscodeLockUseCase(profileId, pin, confirmPin)
+            }
+            result.fold(
+                onSuccess = {
+                    refreshProfile()
+                    _passcodeToggleState.value = PasscodeToggleState.Toggled(enabled = true)
+                },
+                onFailure = { error ->
+                    _passcodeToggleState.value = PasscodeToggleState.Error(
+                        error.message ?: EnablePasscodeLockUseCase.ERROR_INVALID_PIN_LENGTH
+                    )
+                }
+            )
+        }
+    }
+
+    fun disablePasscodeLock(currentPin: String) {
+        if (_passcodeToggleState.value is PasscodeToggleState.Processing) return
+        val profileId = sessionRepository.getActiveProfileId()
+        if (profileId == null) {
+            _passcodeToggleState.value = PasscodeToggleState.Error(ERROR_NO_ACTIVE_PROFILE)
+            return
+        }
+        _passcodeToggleState.value = PasscodeToggleState.Processing
+        viewModelScope.launch {
+            val result = withContext(backgroundDispatcher) {
+                disablePasscodeLockUseCase(profileId, currentPin)
+            }
+            result.fold(
+                onSuccess = {
+                    refreshProfile()
+                    _passcodeToggleState.value = PasscodeToggleState.Toggled(enabled = false)
+                },
+                onFailure = { error ->
+                    if (error is PasscodeLockoutException) {
+                        _passcodeToggleState.value = PasscodeToggleState.Lockout(error.remainingSeconds)
+                    } else {
+                        _passcodeToggleState.value = PasscodeToggleState.Error(
+                            error.message ?: DisablePasscodeLockUseCase.ERROR_INCORRECT_PASSCODE
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun clearPasscodeToggleState() {
+        _passcodeToggleState.value = PasscodeToggleState.Idle
+    }
+
+    fun logout() {
+        logoutUseCase()
     }
 
     fun setFormat(format: ExportFormat) {
@@ -108,6 +193,31 @@ class SettingsViewModel(
     /** Resets the export state so a rotation does not re-trigger the Intent. */
     fun clearExportState() {
         _exportState.value = ExportState.Idle
+    }
+
+    // --- Pending "Save to file…" payload (story 8.2, AC #2) ---------------------------
+
+    /**
+     * The payload waiting to be written into the user-picked document, kept
+     * in the ViewModel (not in a Fragment field) so it survives the rotation
+     * that may happen while the system document picker is foregrounded.
+     * Plain field on purpose: no `Uri`, no `File`, no LiveData re-dispatch.
+     */
+    private var pendingSavePayload: ExportPayload? = null
+
+    /** Arms the carrier before the document picker is launched. */
+    fun setPendingSavePayload(payload: ExportPayload) {
+        pendingSavePayload = payload
+    }
+
+    /**
+     * Returns and clears the pending payload — a single-use carrier, so a
+     * second consume (or a consume that was never armed) returns `null`.
+     */
+    fun consumePendingSavePayload(): ExportPayload? {
+        val payload = pendingSavePayload
+        pendingSavePayload = null
+        return payload
     }
 
     // --- Backup ----------------------------------------------------------------------

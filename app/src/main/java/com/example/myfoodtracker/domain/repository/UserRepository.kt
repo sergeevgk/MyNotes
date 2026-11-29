@@ -10,4 +10,6 @@ interface UserRepository {
     fun verifyPasscode(profileId: String, passcode: String): Boolean
     fun hasProfiles(): Boolean
     fun isUsernameTaken(username: String): Boolean
+    fun updatePasscodeHash(profileId: String, passcodeHash: String): Boolean
+    fun hasPasscodeHash(profileId: String): Boolean
 }

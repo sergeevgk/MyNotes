@@ -48,7 +48,6 @@ class DashboardViewModelTest {
     private val testUser = UserProfile(
         id = "user-1",
         username = "Georgii",
-        passcodeHash = "hash",
         dailyGoal = DailyGoal()
     )
 
@@ -586,7 +585,7 @@ class DashboardViewModelTest {
             return entriesByDate[date] ?: emptyList()
         }
 
-        override fun addMealEntry(): List<MealEntry> = emptyList()
+        override fun addMealEntry(date: String): List<MealEntry> = emptyList()
         override fun updateMealEntry(id: String, newTitle: String): List<MealEntry> = emptyList()
         override fun deleteMealEntry(id: String): List<MealEntry> {
             sessionRepository.getActiveProfileId() ?: return emptyList()
@@ -689,6 +688,18 @@ class DashboardViewModelTest {
             val profileId = sessionRepository.getActiveProfileId() ?: return 0
             amountsByDate.getOrPut("$profileId|$date") { mutableListOf() }.add(amountMl)
             return getWaterTotalMl(date)
+        }
+
+        override fun getAllWaterLogs(): List<WaterLog> {
+            val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
+            return amountsByDate.entries
+                .filter { it.key.startsWith("$profileId|") }
+                .flatMap { entry ->
+                    val date = entry.key.removePrefix("$profileId|")
+                    entry.value.mapIndexed { index, amount ->
+                        WaterLog(id = "water-$date-$index", profileId = profileId, date = date, amountMl = amount)
+                    }
+                }
         }
     }
 }

@@ -3,6 +3,7 @@ package com.example.myfoodtracker.data.repository
 import com.example.myfoodtracker.data.db.RecipeDao
 import com.example.myfoodtracker.data.db.RecipeEntity
 import com.example.myfoodtracker.data.db.RecipeIngredientEntity
+import com.example.myfoodtracker.data.db.RecipeIngredientLinkRow
 import com.example.myfoodtracker.data.db.RecipeWithIngredients
 import com.example.myfoodtracker.domain.model.NewRecipeIngredient
 import com.example.myfoodtracker.domain.repository.SessionRepository
@@ -47,6 +48,25 @@ class RecipeRepositoryImplTest {
         // Snapshot mapped back to domain with Double precision.
         assertEquals(180.0, saved[0].totalCalories, 0.0001)
         assertEquals(34.5, saved[0].totalProteinG, 0.0001)
+    }
+
+    @Test
+    fun saveRecipe_writesThroughTransactionalCompositeMethod() {
+        repository.saveRecipe(
+            "Chicken Bowl",
+            listOf(
+                NewRecipeIngredient(
+                    catalogFoodId = 7L, foodName = "Chicken Breast",
+                    quantityGrams = 150.0, unit = "g",
+                    calories = 180.0, proteinG = 34.5,
+                    carbsG = 0.75, fatG = 3.0, fiberG = 0.0
+                )
+            )
+        )
+
+        // The recipe+ingredient pair must go through the atomic @Transaction DAO method.
+        assertEquals(1, fakeDao.transactionalInsertCalls)
+        assertEquals(0, fakeDao.directInsertRecipeCalls)
     }
 
     @Test
@@ -105,8 +125,27 @@ class RecipeRepositoryImplTest {
         var getByProfileCalled = false
         var lastDeletedRecipeId: String? = null
         var lastDeletedRecipeProfile: String? = null
+        var transactionalInsertCalls = 0
+        var directInsertRecipeCalls = 0
+
+        override fun insertRecipeWithIngredients(
+            recipe: RecipeEntity,
+            ingredients: List<RecipeIngredientEntity>
+        ) {
+            // Record the composite entry point, then apply the same state changes the
+            // primitives would (without touching the direct-call counter).
+            transactionalInsertCalls++
+            lastRecipe = recipe
+            recipes.removeAll { it.id == recipe.id }
+            recipes.add(recipe)
+            insertedIngredients = ingredients
+            ingredients.forEach {
+                ingredientsByRecipe.getOrPut(it.recipeId) { mutableListOf() }.add(it)
+            }
+        }
 
         override fun insertRecipe(recipe: RecipeEntity) {
+            directInsertRecipeCalls++
             lastRecipe = recipe
             recipes.removeAll { it.id == recipe.id }
             recipes.add(recipe)
@@ -154,6 +193,31 @@ class RecipeRepositoryImplTest {
             ingredientsByRecipe.values.forEach { list ->
                 list.removeAll { it.id == ingredientId }
             }
+        }
+
+        // --- Restore-time remap members (story 6.2) — minimal mechanical stubs ---
+
+        var catalogLinks: List<RecipeIngredientLinkRow> = emptyList()
+        var lastCatalogLinkUpdate: Pair<List<Long>, Long>? = null
+        var lastClearedCatalogLinks: List<Long>? = null
+        var remapAndClearCalls = 0
+
+        override fun getIngredientsWithCatalogLinks(): List<RecipeIngredientLinkRow> =
+            catalogLinks
+
+        override fun updateCatalogFoodLink(ingredientIds: List<Long>, newFoodId: Long) {
+            lastCatalogLinkUpdate = ingredientIds to newFoodId
+        }
+
+        override fun clearCatalogFoodLink(ingredientIds: List<Long>) {
+            lastClearedCatalogLinks = ingredientIds
+        }
+
+        override fun remapAndClearCatalogFoodLinks(
+            remaps: Map<Long, List<Long>>,
+            clearedIngredientIds: List<Long>
+        ) {
+            remapAndClearCalls++
         }
     }
 

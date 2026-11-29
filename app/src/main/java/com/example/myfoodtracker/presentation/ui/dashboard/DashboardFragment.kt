@@ -1,6 +1,7 @@
 package com.example.myfoodtracker.presentation.ui.dashboard
 
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -52,6 +53,7 @@ class DashboardFragment : Fragment(),
 
     private lateinit var weekDayAdapter: WeekDayAdapter
     private lateinit var mealLogAdapter: MealLogAdapter
+    private var lastObservedDate: LocalDate? = null
 
     private lateinit var swipeDeleteBackground: ColorDrawable
     private lateinit var swipeDeleteLabel: String
@@ -211,6 +213,7 @@ class DashboardFragment : Fragment(),
         }
 
         binding.btnAddWater250.setOnClickListener {
+            binding.btnAddWater250.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             viewModel.logWaterPlus250()
             playWaterTapFeedback()
             val total = viewModel.uiState.value?.waterTotalMl ?: 0
@@ -232,6 +235,16 @@ class DashboardFragment : Fragment(),
             binding.tvWelcomeBanner.text = getString(R.string.welcome_banner_format, state.username)
             binding.tvActiveProfile.text = getString(R.string.active_profile_format, state.profileId)
             binding.tvActiveDateHeader.text = state.formattedDateHeader
+
+            if (state.activeDate != lastObservedDate) {
+                if (lastObservedDate != null) {
+                    @Suppress("DEPRECATION")
+                    binding.rvWeekDays.announceForAccessibility(
+                        getString(R.string.a11y_date_selected, state.formattedDateHeader)
+                    )
+                }
+                lastObservedDate = state.activeDate
+            }
 
             weekDayAdapter.submitList(state.weekDays)
 
@@ -566,6 +579,7 @@ class DashboardFragment : Fragment(),
 
     override fun onDestroyView() {
         super.onDestroyView()
+        lastObservedDate = null
         _binding = null
     }
 }

@@ -21,14 +21,12 @@ class MealRepositoryImplTest {
     private val user1 = UserProfile(
         id = "user-1",
         username = "Alice",
-        passcodeHash = "hash1",
         dailyGoal = DailyGoal()
     )
 
     private val user2 = UserProfile(
         id = "user-2",
         username = "Bob",
-        passcodeHash = "hash2",
         dailyGoal = DailyGoal()
     )
 
@@ -50,7 +48,7 @@ class MealRepositoryImplTest {
     fun addMealEntry_withActiveSession_associatesMealWithActiveProfileId() {
         fakeSessionRepository.setActiveProfile(user1)
 
-        val entries = repository.addMealEntry()
+        val entries = repository.addMealEntry("2026-09-30")
 
         assertEquals(1, entries.size)
         assertEquals(1, fakeMealDao.meals.size)
@@ -61,8 +59,8 @@ class MealRepositoryImplTest {
     fun profileIsolation_differentUsersSeeOnlyTheirOwnMeals() {
         // User 1 adds 2 meals
         fakeSessionRepository.setActiveProfile(user1)
-        repository.addMealEntry()
-        repository.addMealEntry()
+        repository.addMealEntry("2026-09-30")
+        repository.addMealEntry("2026-09-30")
         assertEquals(2, repository.getMealEntries().size)
 
         // Switch to User 2: has 0 meals
@@ -70,7 +68,7 @@ class MealRepositoryImplTest {
         assertEquals(0, repository.getMealEntries().size)
 
         // User 2 adds 1 meal
-        repository.addMealEntry()
+        repository.addMealEntry("2026-09-30")
         assertEquals(1, repository.getMealEntries().size)
 
         // Total meals in DB is 3, but user 1 still sees only 2 and user 2 sees only 1
@@ -82,7 +80,7 @@ class MealRepositoryImplTest {
     @Test
     fun updateMealEntry_onlyUpdatesMealIfProfileMatches() {
         fakeSessionRepository.setActiveProfile(user1)
-        repository.addMealEntry()
+        repository.addMealEntry("2026-09-30")
         val user1Meal = repository.getMealEntries().first()
 
         // User 2 attempts to update User 1's meal
@@ -103,7 +101,7 @@ class MealRepositoryImplTest {
     @Test
     fun deleteMealEntry_onlyDeletesMealIfProfileMatches() {
         fakeSessionRepository.setActiveProfile(user1)
-        repository.addMealEntry()
+        repository.addMealEntry("2026-09-30")
         val user1Meal = repository.getMealEntries().first()
 
         // User 2 attempts to delete User 1's meal
@@ -205,6 +203,50 @@ class MealRepositoryImplTest {
     }
 
     @Test
+    fun addMealEntry_usesExplicitTargetDate() {
+        fakeSessionRepository.setActiveProfile(user1)
+
+        // Target date intentionally differs from the device's current date: proves the
+        // repository never re-derives the date via LocalDate.now() (midnight-crossing write,
+        // or a write issued on a later day for a historical dashboard date).
+        repository.addMealEntry("2026-01-01")
+
+        assertEquals(1, fakeMealDao.meals.size)
+        assertEquals("2026-01-01", fakeMealDao.meals[0].date)
+        assertEquals("user-1", fakeMealDao.meals[0].profileId)
+        assertTrue(repository.getMealEntriesByDate("2026-01-01").isNotEmpty())
+    }
+
+    @Test
+    fun logQuickAdd_historicalDate_landsOnTargetDate() {
+        fakeSessionRepository.setActiveProfile(user1)
+
+        // This test already exists pattern-wise as logQuickAdd_historicalDate_writesToGivenDateNotToday;
+        // asserted here explicitly against the near-midnight target date contract: the persisted
+        // entity must carry the target date, never LocalDate.now().toString().
+        repository.logQuickAdd("Late snack", 220.0, 8.0, 20.0, 6.0, "SNACK", "2026-01-01")
+
+        assertEquals("2026-01-01", fakeMealDao.meals[0].date)
+        assertEquals("2026-01-01", repository.getMealEntriesByDate("2026-01-01").first().date)
+    }
+
+    @Test
+    fun logFoodEntry_historicalDate_landsOnTargetDate() {
+        fakeSessionRepository.setActiveProfile(user1)
+
+        repository.logFoodEntry(
+            "Rice", 200.0, 260.0, 5.0, 56.0, 0.6, 1.0, "DINNER", "2026-01-01"
+        )
+
+        assertEquals("2026-01-01", fakeMealDao.meals[0].date)
+        assertEquals("2026-01-01", repository.getMealEntriesByDate("2026-01-01").first().date)
+        // And the entity date is provably not re-derived from the device clock: the
+        // target date here is a fixed historical constant, so == now() would be a fluke
+        // only if the suite ran at exactly that calendar date; the by-date lookup above
+        // still only returns rows keyed to the explicit target.
+    }
+
+    @Test
     fun logQuickAdd_profileIsolation_otherUserSeesNothing() {
         fakeSessionRepository.setActiveProfile(user1)
         repository.logQuickAdd("Lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
@@ -301,6 +343,45 @@ class MealRepositoryImplTest {
     }
 
     @Test
+    fun logQuickAdd_writesThroughTransactionalCompositeMethod() {
+        fakeSessionRepository.setActiveProfile(user1)
+
+        repository.logQuickAdd("Lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
+
+        // The meal+food pair must go through the atomic @Transaction DAO method,
+        // not two separate primitive inserts.
+        assertEquals(1, fakeMealDao.transactionalInsertCalls)
+        assertEquals(0, fakeMealDao.directInsertMealCalls)
+    }
+
+    @Test
+    fun logFoodEntry_writesThroughTransactionalCompositeMethod() {
+        fakeSessionRepository.setActiveProfile(user1)
+
+        repository.logFoodEntry(
+            "Rice", 200.0, 260.0, 5.0, 56.0, 0.6, 1.0, "DINNER", "2026-09-30"
+        )
+
+        assertEquals(1, fakeMealDao.transactionalInsertCalls)
+        assertEquals(0, fakeMealDao.directInsertMealCalls)
+    }
+
+    @Test
+    fun restoreMealEntry_writesThroughTransactionalCompositeMethod() {
+        fakeSessionRepository.setActiveProfile(user1)
+        repository.logQuickAdd("Office lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
+        val deleted = repository.getMealEntriesByDate("2026-09-30").first()
+        repository.deleteMealEntry(deleted.id)
+        val compositeCallsBefore = fakeMealDao.transactionalInsertCalls
+
+        repository.restoreMealEntry(deleted)
+
+        // Setup (logQuickAdd) also uses the composite; restore adds exactly one more.
+        assertEquals(compositeCallsBefore + 1, fakeMealDao.transactionalInsertCalls)
+        assertEquals(0, fakeMealDao.directInsertMealCalls)
+    }
+
+    @Test
     fun deleteMealEntry_dateIsolation_otherDatesUntouched() {
         fakeSessionRepository.setActiveProfile(user1)
         repository.logQuickAdd("Lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
@@ -337,6 +418,17 @@ class MealRepositoryImplTest {
     private class FakeMealDao : MealDao {
         val meals = mutableListOf<MealEntryEntity>()
         val foods = mutableListOf<FoodEntity>()
+        var transactionalInsertCalls = 0
+        var directInsertMealCalls = 0
+
+        override fun insertMealWithFoods(meal: MealEntryEntity, foods: List<FoodEntity>) {
+            // Record the composite entry point, then apply the same state changes the
+            // primitives would (without touching the direct-call counter).
+            transactionalInsertCalls++
+            meals.removeAll { it.id == meal.id }
+            meals.add(meal)
+            this.foods.addAll(foods)
+        }
 
         override fun getMealsWithFoodsByProfileIdAndDate(profileId: String, date: String): List<MealWithFoods> {
             return meals.filter { it.profileId == profileId && it.date == date }.map { meal ->
@@ -360,6 +452,7 @@ class MealRepositoryImplTest {
         }
 
         override fun insertMeal(meal: MealEntryEntity) {
+            directInsertMealCalls++
             meals.removeAll { it.id == meal.id }
             meals.add(meal)
         }

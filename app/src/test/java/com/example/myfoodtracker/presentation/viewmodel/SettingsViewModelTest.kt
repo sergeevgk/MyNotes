@@ -4,18 +4,39 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.example.myfoodtracker.domain.model.BackupErrorReason
 import com.example.myfoodtracker.domain.model.DailyGoal
 import com.example.myfoodtracker.domain.model.ExportFormat
+import com.example.myfoodtracker.domain.model.ExportPayload
 import com.example.myfoodtracker.domain.model.Food
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.model.UserProfile
 import com.example.myfoodtracker.domain.repository.MealRepository
 import com.example.myfoodtracker.domain.repository.SessionRepository
 import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase
+import com.example.myfoodtracker.domain.model.WaterLog
+import com.example.myfoodtracker.domain.repository.WaterRepository
+import com.example.myfoodtracker.domain.security.PasscodeHasher
+import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
+import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
+import com.example.myfoodtracker.domain.usecase.FakeAuthUserRepository
+import com.example.myfoodtracker.domain.usecase.FakePasscodeAttemptStore
+import com.example.myfoodtracker.domain.usecase.FakePasscodeLockStore
+import com.example.myfoodtracker.domain.usecase.LogoutUseCase
 import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
+import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
 import com.example.myfoodtracker.presentation.ui.settings.model.RestoreState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -23,39 +44,71 @@ import org.junit.Test
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicReference
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
 
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
+    private val testDispatcher = StandardTestDispatcher()
+
     private lateinit var fakeSessionRepository: FakeSessionRepository
     private lateinit var fakeMealRepository: FakeMealRepository
+    private lateinit var fakeWaterRepository: FakeWaterRepository
+    private lateinit var fakeUserRepository: FakeAuthUserRepository
+    private lateinit var fakeLockStore: FakePasscodeLockStore
+    private lateinit var fakeAttemptStore: FakePasscodeAttemptStore
     private lateinit var exportLogsUseCase: ExportLogsUseCase
     private lateinit var backupDatabaseUseCase: BackupDatabaseUseCase
+    private lateinit var logoutUseCase: LogoutUseCase
+    private lateinit var enablePasscodeLockUseCase: EnablePasscodeLockUseCase
+    private lateinit var disablePasscodeLockUseCase: DisablePasscodeLockUseCase
     private lateinit var viewModel: SettingsViewModel
 
-    private val testUser = UserProfile(
-        id = "user-1",
-        username = "Georgii",
-        passcodeHash = "hash",
-        dailyGoal = DailyGoal()
-    )
+    private lateinit var testUser: UserProfile
 
     private val from = LocalDate.of(2026, 10, 1)
     private val to = LocalDate.of(2026, 10, 21)
 
     @Before
     fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        fakeUserRepository = FakeAuthUserRepository()
+        testUser = fakeUserRepository.createProfile("Georgii", "", DailyGoal())
         fakeSessionRepository = FakeSessionRepository()
-        fakeSessionRepository.setActiveProfile(testUser)
+        fakeSessionRepository.setActiveProfile(testUser, rememberDevice = true)
         fakeMealRepository = FakeMealRepository()
-        exportLogsUseCase = ExportLogsUseCase(fakeMealRepository)
+        fakeWaterRepository = FakeWaterRepository()
+        fakeLockStore = FakePasscodeLockStore(initialEnabled = false)
+        fakeAttemptStore = FakePasscodeAttemptStore()
+        exportLogsUseCase = ExportLogsUseCase(fakeMealRepository, fakeWaterRepository)
         backupDatabaseUseCase = BackupDatabaseUseCase()
+        logoutUseCase = LogoutUseCase(fakeSessionRepository)
+        enablePasscodeLockUseCase = EnablePasscodeLockUseCase(
+            fakeUserRepository,
+            fakeLockStore,
+            fakeAttemptStore
+        )
+        disablePasscodeLockUseCase = DisablePasscodeLockUseCase(
+            fakeUserRepository,
+            fakeLockStore,
+            fakeAttemptStore
+        )
         viewModel = SettingsViewModel(
             exportLogsUseCase = exportLogsUseCase,
             sessionRepository = fakeSessionRepository,
-            backupDatabaseUseCase = backupDatabaseUseCase
+            backupDatabaseUseCase = backupDatabaseUseCase,
+            logoutUseCase = logoutUseCase,
+            passcodeLockStore = fakeLockStore,
+            enablePasscodeLockUseCase = enablePasscodeLockUseCase,
+            disablePasscodeLockUseCase = disablePasscodeLockUseCase,
+            backgroundDispatcher = testDispatcher
         )
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     // --- Initial state -------------------------------------------------------------
@@ -66,7 +119,53 @@ class SettingsViewModelTest {
 
         assertNotNull(state)
         assertEquals("Georgii", state!!.username)
-        assertEquals("user-1", state.profileId)
+        assertEquals(testUser.id, state.profileId)
+        assertFalse(state.isPasscodeLockEnabled)
+    }
+
+    @Test
+    fun enablePasscodeLock_matchingPin_enablesLockAndUpdatesUiState() = runTest(testDispatcher) {
+        viewModel.enablePasscodeLock("2580", "2580")
+        advanceUntilIdle()
+
+        assertEquals(PasscodeToggleState.Toggled(true), viewModel.passcodeToggleState.value)
+        assertTrue(viewModel.uiState.value?.isPasscodeLockEnabled == true)
+        assertTrue(fakeLockStore.isPasscodeLockEnabled())
+    }
+
+    @Test
+    fun enablePasscodeLock_mismatch_emitsErrorWithoutEnabling() = runTest(testDispatcher) {
+        viewModel.enablePasscodeLock("2580", "2581")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.passcodeToggleState.value is PasscodeToggleState.Error)
+        assertFalse(fakeLockStore.isPasscodeLockEnabled())
+    }
+
+    @Test
+    fun disablePasscodeLock_correctPin_disablesLock() = runTest(testDispatcher) {
+        fakeUserRepository.updatePasscodeHash(testUser.id, PasscodeHasher.hashPasscode("1234", iterations = 1_000))
+        fakeLockStore.setPasscodeLockEnabled(true)
+        viewModel.refreshProfile()
+
+        viewModel.disablePasscodeLock("1234")
+        advanceUntilIdle()
+
+        assertEquals(PasscodeToggleState.Toggled(false), viewModel.passcodeToggleState.value)
+        assertFalse(fakeLockStore.isPasscodeLockEnabled())
+    }
+
+    @Test
+    fun disablePasscodeLock_wrongPin_emitsErrorAndKeepsLockEnabled() = runTest(testDispatcher) {
+        fakeUserRepository.updatePasscodeHash(testUser.id, PasscodeHasher.hashPasscode("1234", iterations = 1_000))
+        fakeLockStore.setPasscodeLockEnabled(true)
+        viewModel.refreshProfile()
+
+        viewModel.disablePasscodeLock("9999")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.passcodeToggleState.value is PasscodeToggleState.Error)
+        assertTrue(fakeLockStore.isPasscodeLockEnabled())
     }
 
     @Test
@@ -422,7 +521,51 @@ class SettingsViewModelTest {
         viewModel.restoreState.removeObserver(observer)
     }
 
+    // --- Pending save payload carrier (story 8.2, AC #2) ----------------------------
+
+    @Test
+    fun pendingSavePayload_neverSet_consumeReturnsNull() {
+        assertNull(viewModel.consumePendingSavePayload())
+    }
+
+    @Test
+    fun pendingSavePayload_setThenConsume_returnsThePayloadAndClearsIt() {
+        viewModel.setPendingSavePayload(payload)
+
+        val consumed = viewModel.consumePendingSavePayload()
+
+        assertEquals(payload, consumed)
+    }
+
+    @Test
+    fun pendingSavePayload_secondConsume_returnsNull() {
+        viewModel.setPendingSavePayload(payload)
+        viewModel.consumePendingSavePayload()
+
+        assertNull(viewModel.consumePendingSavePayload())
+    }
+
+    @Test
+    fun pendingSavePayload_clearedPayload_survivesAsCleared() {
+        // Rotation case: the payload is set before the picker is foregrounded
+        // and consumed once when the activity result returns (or the user
+        // cancels); must not be re-delivered afterwards.
+        viewModel.setPendingSavePayload(payload)
+        viewModel.consumePendingSavePayload()
+        viewModel.setPendingSavePayload(payload)
+        viewModel.consumePendingSavePayload()
+
+        assertNull(viewModel.consumePendingSavePayload())
+    }
+
     // --- Helpers -------------------------------------------------------------------
+
+    private val payload = ExportPayload(
+        fileName = "myfoodtracker_logs_2026-10-01_2026-10-21.csv",
+        content = "col\nrow\n",
+        rowCount = 1,
+        format = ExportFormat.CSV
+    )
 
     private fun meal(id: String, date: String, time: String) = MealEntry(
         id = id,
@@ -466,6 +609,59 @@ class SettingsViewModelTest {
         override fun isLoggedIn(): Boolean = current.get() != null
     }
 
+
+    // --- Logout & Water Export (Story 8.4) ------------------------------------------
+
+    @Test
+    fun logout_clearsActiveSessionAndRememberedProfile() {
+        assertTrue(fakeSessionRepository.isLoggedIn())
+        assertEquals(testUser, fakeSessionRepository.getActiveProfile())
+        assertEquals(testUser.id, fakeSessionRepository.getRememberedProfileId())
+
+        viewModel.logout()
+
+        org.junit.Assert.assertFalse(fakeSessionRepository.isLoggedIn())
+        assertNull(fakeSessionRepository.getActiveProfile())
+        assertNull(fakeSessionRepository.getRememberedProfileId())
+    }
+
+    @Test
+    fun export_withWaterLogsOnly_emitsReadyState() {
+        viewModel.setDateRange(from, to)
+        fakeMealRepository.entries = emptyList()
+        fakeWaterRepository.logs = listOf(
+            WaterLog(
+                id = "w1",
+                profileId = testUser.id,
+                date = "2026-10-04",
+                amountMl = 250
+            )
+        )
+
+        viewModel.export()
+
+        val state = viewModel.exportState.value
+        assertTrue(state is ExportState.Ready)
+        val ready = state as ExportState.Ready
+        assertEquals(1, ready.payload.rowCount)
+        assertTrue(ready.payload.content.contains("Water,250"))
+    }
+
+    private class FakeWaterRepository : WaterRepository {
+        var logs: List<WaterLog> = emptyList()
+
+        override fun getAllWaterLogs(): List<WaterLog> = logs
+
+        override fun getWaterLogs(date: String): List<WaterLog> =
+            throw UnsupportedOperationException("Not used by the export path")
+
+        override fun getWaterTotalMl(date: String): Int =
+            throw UnsupportedOperationException("Not used by the export path")
+
+        override fun logWater(amountMl: Int, date: String): Int =
+            throw UnsupportedOperationException("Not used by the export path")
+    }
+
     private class FakeMealRepository : MealRepository {
         var entries: List<MealEntry> = emptyList()
         var getMealEntriesCallCount: Int = 0
@@ -480,7 +676,7 @@ class SettingsViewModelTest {
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
             throw UnsupportedOperationException("Not used by the export path")
 
-        override fun addMealEntry(): List<MealEntry> =
+        override fun addMealEntry(date: String): List<MealEntry> =
             throw UnsupportedOperationException("Not used by the export path")
 
         override fun updateMealEntry(id: String, newTitle: String): List<MealEntry> =

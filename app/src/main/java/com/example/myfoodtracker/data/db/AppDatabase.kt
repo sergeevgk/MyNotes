@@ -1,8 +1,14 @@
 package com.example.myfoodtracker.data.db
 
+import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
+import com.example.myfoodtracker.data.dao.DailyEntryDao
+import com.example.myfoodtracker.data.dao.PeriodLogDao
 import com.example.myfoodtracker.data.dao.UserProfileDao
+import com.example.myfoodtracker.data.db.converters.StringListConverter
+import com.example.myfoodtracker.data.entity.DailyEntryEntity
+import com.example.myfoodtracker.data.entity.PeriodLogEntity
 import com.example.myfoodtracker.data.entity.UserDailyGoalEntity
 import com.example.myfoodtracker.data.entity.UserProfileEntity
 
@@ -14,14 +20,19 @@ import com.example.myfoodtracker.data.entity.UserProfileEntity
         UserDailyGoalEntity::class,
         WaterLogEntity::class,
         RecipeEntity::class,
-        RecipeIngredientEntity::class
+        RecipeIngredientEntity::class,
+        DailyEntryEntity::class,
+        PeriodLogEntity::class
     ],
-    version = 4,
-    exportSchema = false
+    version = 5,
+    exportSchema = true
 )
+@ColumnTypeConverters(StringListConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun mealDao(): MealDao
     abstract fun userProfileDao(): UserProfileDao
     abstract fun waterLogDao(): WaterLogDao
     abstract fun recipeDao(): RecipeDao
+    abstract fun dailyEntryDao(): DailyEntryDao
+    abstract fun periodLogDao(): PeriodLogDao
 }

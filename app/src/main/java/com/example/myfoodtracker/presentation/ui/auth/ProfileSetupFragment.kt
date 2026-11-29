@@ -93,7 +93,7 @@ class ProfileSetupFragment : Fragment() {
                         Toast.LENGTH_SHORT
                     ).show()
                     if (findNavController().currentDestination?.id == R.id.profileSetupFragment) {
-                        findNavController().navigate(R.id.action_profileSetupFragment_to_dashboardFragment)
+                        findNavController().navigate(R.id.action_profileSetupFragment_to_calendarFragment)
                     }
                 }
                 is ProfileSetupState.Error -> {

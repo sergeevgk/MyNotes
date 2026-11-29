@@ -1,27 +1,40 @@
 package com.example.myfoodtracker
 
 import android.os.Bundle
-import com.google.android.material.snackbar.Snackbar
-import androidx.appcompat.app.AppCompatActivity
+import android.view.View
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.forEach
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavOptions
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
-import android.view.Menu
-import android.view.MenuItem
 import com.example.myfoodtracker.databinding.ActivityMainBinding
+import com.example.myfoodtracker.domain.repository.PasscodeLockStore
+import com.example.myfoodtracker.domain.repository.SessionRepository
+import com.example.myfoodtracker.presentation.navigation.BottomNavVisibility
+import com.example.myfoodtracker.presentation.navigation.WarmResumeLockGate
+import org.koin.android.ext.android.inject
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var appBarConfiguration: AppBarConfiguration
     private lateinit var binding: ActivityMainBinding
 
+    private val passcodeLockStore: PasscodeLockStore by inject()
+    private val sessionRepository: SessionRepository by inject()
+    private val warmResumeLockGate: WarmResumeLockGate by inject()
+
+    private var wasStopped = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        wasStopped = savedInstanceState?.getBoolean(KEY_WAS_STOPPED, false) == true
         enableEdgeToEdge()
 
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -38,44 +51,123 @@ class MainActivity : AppCompatActivity() {
             supportFragmentManager.findFragmentById(R.id.nav_host_fragment_content_main) as NavHostFragment
         val navController = navHostFragment.navController
 
-        appBarConfiguration = AppBarConfiguration(
-            setOf(R.id.passcodeAuthFragment, R.id.dashboardFragment)
-        )
+        appBarConfiguration = AppBarConfiguration(BottomNavVisibility.topLevelDestinationIds)
         setupActionBarWithNavController(navController, appBarConfiguration)
-    }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        // Inflate the menu; this adds items to the action bar if it is present.
-        menuInflater.inflate(R.menu.menu_main, menu)
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        // Handle action bar item clicks here. The action bar will
-        // automatically handle clicks on the Home/Up button, so long
-        // as you specify a parent activity in AndroidManifest.xml.
-        return when (item.itemId) {
-            R.id.action_settings -> {
-                openSettings()
-                true
+        val bottomNav = binding.contentMain.bottomNav
+        val bottomNavDivider = binding.contentMain.bottomNavDivider
+        // Pop to calendarFragment (the authenticated root tab) rather than the graph startDestination
+        // (passcodeAuthFragment), which is popped inclusively after auth.
+        bottomNav.setOnItemSelectedListener { item ->
+            if (navController.currentDestination?.id == item.itemId) {
+                return@setOnItemSelectedListener true
             }
-            else -> super.onOptionsItemSelected(item)
+            val options = NavOptions.Builder()
+                .setLaunchSingleTop(true)
+                .setRestoreState(true)
+                .setPopUpTo(R.id.calendarFragment, inclusive = false, saveState = true)
+                .build()
+            try {
+                navController.navigate(item.itemId, null, options)
+                true
+            } catch (_: IllegalArgumentException) {
+                false
+            }
+        }
+
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            if (destination.id == R.id.passcodeAuthFragment) {
+                supportActionBar?.hide()
+            } else {
+                supportActionBar?.show()
+            }
+            val visibility = if (BottomNavVisibility.shouldShowBottomNav(destination.id)) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
+            bottomNav.visibility = visibility
+            bottomNavDivider.visibility = visibility
+            bottomNav.menu.forEach { item ->
+                if (destination.hierarchy.any { it.id == item.itemId }) {
+                    item.isChecked = true
+                }
+            }
         }
     }
 
-    /**
-     * Settings is reachable from the dashboard only. On the lock screen (or any
-     * other destination) the menu item does nothing — no navigation, no crash.
-     */
-    private fun openSettings() {
-        val navController = findNavController(R.id.nav_host_fragment_content_main)
-        if (navController.currentDestination?.id != R.id.dashboardFragment) return
-        navController.navigate(R.id.action_dashboardFragment_to_settingsFragment)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_WAS_STOPPED, wasStopped)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) {
+            wasStopped = true
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val navHost = supportFragmentManager
+            .findFragmentById(R.id.nav_host_fragment_content_main) as? NavHostFragment
+        val navController = navHost?.navController
+        val currentDestId = navController?.currentDestination?.id
+
+        if (wasStopped) {
+            wasStopped = false
+            // Always consume any pending picker exemption so an exemption armed while
+            // Passcode Lock was OFF cannot leak and bypass a later lock check.
+            val pickerExempt = warmResumeLockGate.consumeExternalPickerExemption()
+            if (passcodeLockStore.isPasscodeLockEnabled() &&
+                !pickerExempt &&
+                currentDestId != null &&
+                currentDestId != R.id.passcodeAuthFragment
+            ) {
+                routeToPasscodeGate(navController, clearSession = true)
+                return
+            }
+        }
+
+        // Process-death recovery: if the nav graph restored directly onto an authenticated
+        // destination (e.g. SettingsFragment) with no in-memory session, route through
+        // PasscodeAuthFragment (which prompts for PIN when lock is ON, or ensures the
+        // implicit local profile when lock is OFF).
+        if (currentDestId != null &&
+            currentDestId != R.id.passcodeAuthFragment &&
+            currentDestId != R.id.profileSetupFragment &&
+            sessionRepository.getActiveProfile() == null
+        ) {
+            routeToPasscodeGate(navController, clearSession = false)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Clear any leftover exemption from translucent overlays (e.g. Android 10+ Sharesheet)
+        // that pause/resume MainActivity without invoking onStop()/onStart().
+        warmResumeLockGate.clearExternalPickerExemption()
+    }
+
+    private fun routeToPasscodeGate(navController: androidx.navigation.NavController, clearSession: Boolean) {
+        if (clearSession) {
+            sessionRepository.clearSession()
+        }
+        val options = NavOptions.Builder()
+            .setPopUpTo(R.id.nav_graph, inclusive = true)
+            .setLaunchSingleTop(true)
+            .build()
+        navController.navigate(R.id.passcodeAuthFragment, null, options)
     }
 
     override fun onSupportNavigateUp(): Boolean {
         val navController = findNavController(R.id.nav_host_fragment_content_main)
         return navController.navigateUp(appBarConfiguration)
                 || super.onSupportNavigateUp()
+    }
+
+    companion object {
+        private const val KEY_WAS_STOPPED = "main_activity_was_stopped"
     }
 }

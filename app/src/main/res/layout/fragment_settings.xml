@@ -47,6 +47,74 @@
                     android:textSize="13sp"
                     tools:text="Active Profile ID: user-1" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_settings_logout"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_small"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/settings_lock_now"
+                    android:textColor="@color/danger_red"
+                    android:visibility="gone"
+                    app:strokeColor="@color/danger_red"
+                    android:contentDescription="@string/a11y_settings_lock_now" />
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Privacy &amp; Passcode Lock (Story 2.3) -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_section"
+            app:cardBackgroundColor="@color/surface_raised"
+            app:cardCornerRadius="@dimen/radius_card_medium"
+            app:cardElevation="1dp"
+            app:strokeColor="@color/border_hairline"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/padding_card">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/margin_small"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_passcode_lock_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_passcode_lock_title"
+                        android:textColor="@color/ink_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_passcode_lock_summary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/settings_passcode_lock_summary"
+                        android:textColor="@color/ink_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_passcode_lock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/a11y_switch_passcode_lock"
+                    android:minHeight="@dimen/min_touch_target"
+                    app:trackTint="@color/selector_switch_track_tint" />
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
