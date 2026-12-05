@@ -12,29 +12,50 @@ class PeriodRepositoryImpl(
 ) : PeriodRepository {
 
     override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> =
-        periodLogDao.getByDateRange(startDate.toString(), endDate.toString()).map { it.toDomain() }
+        periodLogDao.getByDateRange(startDate.toString(), endDate.toString())
+            .mapNotNull { it.toDomainOrNull() }
 
     override fun getAllLogs(): List<PeriodLog> =
-        periodLogDao.getAll().map { it.toDomain() }
+        periodLogDao.getAll().mapNotNull { it.toDomainOrNull() }
 
     override fun getLogByDate(date: LocalDate): PeriodLog? =
-        periodLogDao.getByDate(date.toString())?.toDomain()
+        periodLogDao.getByDate(date.toString())?.toDomainOrNull()
 
-    override fun upsertLog(log: PeriodLog): Long =
-        periodLogDao.upsert(log.toEntity())
+    override fun upsertLog(log: PeriodLog): Long {
+        val dateStr = log.date.toString()
+        if (log.id == 0L) {
+            val existing = periodLogDao.getByDate(dateStr)
+            if (existing != null) {
+                val updatedRows = periodLogDao.updateByDate(
+                    dateStr,
+                    log.flowIntensity.name,
+                    log.isConfirmed
+                )
+                if (updatedRows > 0) {
+                    return existing.id
+                }
+            }
+        }
+        return periodLogDao.upsert(log.toEntity())
+    }
 
     override fun deleteLogByDate(date: LocalDate) {
         periodLogDao.deleteByDate(date.toString())
     }
 
-    private fun PeriodLogEntity.toDomain(): PeriodLog = PeriodLog(
-        id = id,
-        date = LocalDate.parse(date),
-        flowIntensity = FlowIntensity.entries.firstOrNull {
-            it.name.equals(flowIntensity, ignoreCase = true)
-        } ?: FlowIntensity.MEDIUM,
-        isConfirmed = isConfirmed
-    )
+    override fun hasAnyLogs(): Boolean = periodLogDao.hasAnyLogs()
+
+    private fun PeriodLogEntity.toDomainOrNull(): PeriodLog? {
+        val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull() ?: return null
+        return PeriodLog(
+            id = id,
+            date = parsedDate,
+            flowIntensity = FlowIntensity.entries.firstOrNull {
+                it.name.equals(flowIntensity, ignoreCase = true)
+            } ?: FlowIntensity.MEDIUM,
+            isConfirmed = isConfirmed
+        )
+    }
 
     private fun PeriodLog.toEntity(): PeriodLogEntity = PeriodLogEntity(
         id = id,

@@ -308,4 +308,35 @@
     <string name="a11y_settings_lock_now">Lock app now</string>
     <string name="a11y_app_locked">App locked</string>
     <string name="a11y_switch_passcode_lock">Passcode Lock</string>
+
+    <!-- Unified Daily Entry Sheet (Story 3.3) -->
+    <string name="action_done">Done</string>
+    <string name="daily_entry_period_active">Period active today</string>
+    <string name="daily_entry_flow_label">Flow intensity</string>
+    <string name="daily_entry_section_mood">Mood</string>
+    <string name="daily_entry_section_energy_sleep">Energy &amp; Sleep</string>
+    <string name="daily_entry_section_symptoms">Physical Symptoms</string>
+    <string name="daily_entry_section_journal">Journal</string>
+    <string name="daily_entry_note_hint">Write a note for today…</string>
+    <string name="daily_entry_saved">Saved.</string>
+
+    <string name="mood_pleasant">Pleasant</string>
+    <string name="mood_neutral">Neutral</string>
+    <string name="mood_unpleasant">Unpleasant</string>
+
+    <string name="sleep_well_rested">Well-rested</string>
+    <string name="sleep_tired">Tired</string>
+    <string name="energy_high">High energy</string>
+    <string name="energy_low">Low energy</string>
+
+    <string name="symptom_cramps">Cramps</string>
+    <string name="symptom_headache">Headache</string>
+    <string name="symptom_bloating">Bloating</string>
+    <string name="symptom_backache">Backache</string>
+    <string name="symptom_tender_breasts">Tender breasts</string>
+
+    <string name="cd_daily_entry_done">Done, save and close daily entry</string>
+    <string name="cd_daily_entry_period_switch">Period active today</string>
+    <string name="cd_daily_entry_flow_selector">Flow intensity</string>
+    <string name="cd_daily_entry_note">Daily journal note</string>
 </resources>

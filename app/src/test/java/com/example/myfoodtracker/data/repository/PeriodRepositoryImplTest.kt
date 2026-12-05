@@ -5,7 +5,9 @@ import com.example.myfoodtracker.data.entity.PeriodLogEntity
 import com.example.myfoodtracker.domain.model.FlowIntensity
 import com.example.myfoodtracker.domain.model.PeriodLog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
@@ -88,9 +90,60 @@ class PeriodRepositoryImplTest {
         assertNull(fakeDao.getByDate("2026-11-06"))
     }
 
+    @Test
+    fun `hasAnyLogs delegates to dao`() {
+        assertFalse(repository.hasAnyLogs())
+
+        fakeDao.seed(PeriodLogEntity(id = 1L, date = "2026-11-06", flowIntensity = "LIGHT"))
+
+        assertTrue(repository.hasAnyLogs())
+    }
+
+    @Test
+    fun `upsertLog preserves existing primary key id when updating flow for existing date`() {
+        fakeDao.seed(PeriodLogEntity(id = 42L, date = "2026-11-06", flowIntensity = "LIGHT", isConfirmed = true))
+
+        val returnedId = repository.upsertLog(
+            PeriodLog(id = 0L, date = LocalDate.of(2026, 11, 6), flowIntensity = FlowIntensity.HEAVY, isConfirmed = true)
+        )
+
+        assertEquals(42L, returnedId)
+        val stored = fakeDao.getByDate("2026-11-06")!!
+        assertEquals(42L, stored.id)
+        assertEquals("HEAVY", stored.flowIntensity)
+    }
+
+    @Test
+    fun `upsertLog falls back to upsert when updateByDate affects zero rows`() {
+        fakeDao.seed(PeriodLogEntity(id = 42L, date = "2026-11-06", flowIntensity = "LIGHT", isConfirmed = true))
+        fakeDao.forceZeroUpdateRows = true
+
+        val returnedId = repository.upsertLog(
+            PeriodLog(id = 0L, date = LocalDate.of(2026, 11, 6), flowIntensity = FlowIntensity.HEAVY, isConfirmed = true)
+        )
+
+        assertEquals(1L, returnedId)
+        assertEquals("HEAVY", fakeDao.getByDate("2026-11-06")!!.flowIntensity)
+    }
+
+    @Test
+    fun `malformed dates in dao are safely ignored`() {
+        fakeDao.seed(
+            PeriodLogEntity(id = 1L, date = "bad-date", flowIntensity = "MEDIUM"),
+            PeriodLogEntity(id = 2L, date = "2026-11-06", flowIntensity = "LIGHT")
+        )
+
+        assertEquals(1, repository.getAllLogs().size)
+        assertEquals(
+            1,
+            repository.getLogsByDateRange(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)).size
+        )
+    }
+
     private class FakePeriodLogDao : PeriodLogDao {
         private val logsByDate = linkedMapOf<String, PeriodLogEntity>()
         private var nextId = 1L
+        var forceZeroUpdateRows = false
 
         fun seed(vararg entities: PeriodLogEntity) {
             entities.forEach { logsByDate[it.date] = it }
@@ -114,6 +167,15 @@ class PeriodRepositoryImplTest {
 
         override fun deleteByDate(date: String) {
             logsByDate.remove(date)
+        }
+
+        override fun hasAnyLogs(): Boolean = logsByDate.isNotEmpty()
+
+        override fun updateByDate(date: String, flowIntensity: String, isConfirmed: Boolean): Int {
+            if (forceZeroUpdateRows) return 0
+            val existing = logsByDate[date] ?: return 0
+            logsByDate[date] = existing.copy(flowIntensity = flowIntensity, isConfirmed = isConfirmed)
+            return 1
         }
     }
 }

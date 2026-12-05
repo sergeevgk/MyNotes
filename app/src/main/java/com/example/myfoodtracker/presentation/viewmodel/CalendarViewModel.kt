@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
 import com.example.myfoodtracker.domain.model.StatusDotCategory
 import com.example.myfoodtracker.domain.usecase.GetCalendarMonthUseCase
+import com.example.myfoodtracker.domain.usecase.HasCalendarHistoryUseCase
 import com.example.myfoodtracker.presentation.ui.calendar.CalendarMonthHelper
 import com.example.myfoodtracker.presentation.ui.calendar.CalendarPagerAdapter
 import com.example.myfoodtracker.presentation.ui.calendar.model.CalendarDay
@@ -21,6 +22,7 @@ import java.util.Locale
  */
 class CalendarViewModel(
     private val getCalendarMonthUseCase: GetCalendarMonthUseCase,
+    private val hasCalendarHistoryUseCase: HasCalendarHistoryUseCase,
     val anchorYearMonth: YearMonth = YearMonth.now(),
     private val todayProvider: () -> LocalDate = { LocalDate.now() }
 ) : ViewModel() {
@@ -50,7 +52,8 @@ class CalendarViewModel(
             weekdayContentDescriptions = weekdayContentDescriptions,
             monthData = monthData,
             canNavigatePrev = yearMonth.isAfter(minYearMonth),
-            canNavigateNext = yearMonth.isBefore(maxYearMonth)
+            canNavigateNext = yearMonth.isBefore(maxYearMonth),
+            hasAnyHistory = hasCalendarHistoryUseCase()
         )
     }
 

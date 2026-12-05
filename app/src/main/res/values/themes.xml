@@ -32,4 +32,23 @@
     <style name="Widget.MyNotes.BottomNav.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@color/period_predicted</item>
     </style>
+
+    <!-- Daily Entry Bottom Sheet Theme Overlay (Story 3.3) -->
+    <style name="ShapeAppearanceOverlay.MyNotes.BottomSheetTop" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/radius_sheet_top</item>
+        <item name="cornerSizeTopRight">@dimen/radius_sheet_top</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="Widget.MyNotes.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="android:maxWidth">@dimen/bottom_sheet_max_width</item>
+        <item name="backgroundTint">@color/surface_raised</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.MyNotes.BottomSheetTop</item>
+    </style>
+
+    <style name="ThemeOverlay.MyNotes.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.MyNotes.BottomSheet.Modal</item>
+    </style>
 </resources>

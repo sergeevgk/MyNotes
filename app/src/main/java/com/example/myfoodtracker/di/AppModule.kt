@@ -34,9 +34,11 @@ import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.EnsureImplicitLocalProfileUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
 import com.example.myfoodtracker.domain.usecase.GetCalendarMonthUseCase
+import com.example.myfoodtracker.domain.usecase.GetDailyRecordUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesByDateUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesUseCase
 import com.example.myfoodtracker.domain.usecase.GetWaterTotalUseCase
+import com.example.myfoodtracker.domain.usecase.HasCalendarHistoryUseCase
 import com.example.myfoodtracker.domain.usecase.LogFoodEntryUseCase
 import com.example.myfoodtracker.domain.usecase.LogRecipeUseCase
 import com.example.myfoodtracker.domain.usecase.LogQuickAddUseCase
@@ -48,10 +50,12 @@ import com.example.myfoodtracker.domain.usecase.RestoreMealEntryUseCase
 import com.example.myfoodtracker.domain.usecase.DeleteRecipeUseCase
 import com.example.myfoodtracker.domain.usecase.GetRecipesUseCase
 import com.example.myfoodtracker.domain.usecase.RestoreRememberedSessionUseCase
+import com.example.myfoodtracker.domain.usecase.SaveDailyRecordUseCase
 import com.example.myfoodtracker.domain.usecase.SaveRecipeUseCase
 import com.example.myfoodtracker.domain.usecase.UpdateMealEntryUseCase
 import com.example.myfoodtracker.presentation.MealViewModel
 import com.example.myfoodtracker.presentation.viewmodel.CalendarViewModel
+import com.example.myfoodtracker.presentation.viewmodel.DailyEntryViewModel
 import com.example.myfoodtracker.presentation.viewmodel.DashboardViewModel
 import com.example.myfoodtracker.presentation.viewmodel.FoodSearchViewModel
 import com.example.myfoodtracker.presentation.viewmodel.PasscodeAuthViewModel
@@ -163,13 +167,17 @@ val appModule = module {
     factory { ExportLogsUseCase(get(), get()) }
     factory { BackupDatabaseUseCase() }
     factory { GetCalendarMonthUseCase(get(), get()) }
+    factory { GetDailyRecordUseCase(get(), get()) }
+    factory { SaveDailyRecordUseCase(get()) }
+    factory { HasCalendarHistoryUseCase(get(), get()) }
 
     // Infrastructure
     single { LogExportFileWriter(androidContext()) }
     single { DatabaseBackupManager(androidContext(), get(), get()) }
 
     // ViewModels
-    viewModel { CalendarViewModel(get()) }
+    viewModel { CalendarViewModel(get(), get()) }
+    viewModel { DailyEntryViewModel(get(), get()) }
     viewModel { MealViewModel(get(), get(), get(), get()) }
     viewModel { ProfileSetupViewModel(get()) }
     viewModel { PasscodeAuthViewModel(get(), get(), get(), get(), get()) }

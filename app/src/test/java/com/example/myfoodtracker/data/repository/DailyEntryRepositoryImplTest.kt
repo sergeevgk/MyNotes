@@ -2,9 +2,14 @@ package com.example.myfoodtracker.data.repository
 
 import com.example.myfoodtracker.data.dao.DailyEntryDao
 import com.example.myfoodtracker.data.entity.DailyEntryEntity
+import com.example.myfoodtracker.data.entity.PeriodLogEntity
 import com.example.myfoodtracker.domain.model.DailyEntry
+import com.example.myfoodtracker.domain.model.FlowIntensity
+import com.example.myfoodtracker.domain.model.PeriodLog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
@@ -114,8 +119,95 @@ class DailyEntryRepositoryImplTest {
         assertNull(fakeDao.getByDate("2026-11-08"))
     }
 
-    private class FakeDailyEntryDao : DailyEntryDao {
+    @Test
+    fun `hasAnyEntries delegates to dao`() {
+        assertFalse(repository.hasAnyEntries())
+
+        fakeDao.seed(
+            DailyEntryEntity(
+                date = "2026-11-08",
+                mood = "neutral",
+                energyLevel = null,
+                sleepQuality = null,
+                symptoms = emptyList(),
+                freeformNote = null
+            )
+        )
+
+        assertTrue(repository.hasAnyEntries())
+    }
+
+    @Test
+    fun `saveDailyRecord maps entry and periodLog and delegates atomically`() {
+        val date = LocalDate.of(2026, 11, 9)
+        val entry = DailyEntry(
+            date = date,
+            mood = "pleasant",
+            energyLevel = "high",
+            sleepQuality = "well_rested",
+            symptoms = listOf("cramps"),
+            freeformNote = "Good morning",
+            updatedAt = 5000L
+        )
+        val log = PeriodLog(date = date, flowIntensity = FlowIntensity.HEAVY, isConfirmed = true)
+
+        repository.saveDailyRecord(date, entry, log)
+
+        assertEquals(entry.mood, fakeDao.getByDate("2026-11-09")?.mood)
+        assertEquals("HEAVY", fakeDao.periodLogsByDate["2026-11-09"]?.flowIntensity)
+
+        repository.saveDailyRecord(date, null, null)
+
+        assertNull(fakeDao.getByDate("2026-11-09"))
+        assertNull(fakeDao.periodLogsByDate["2026-11-09"])
+    }
+
+    @Test
+    fun `malformed dates in dao are safely ignored without crashing`() {
+        fakeDao.seed(
+            DailyEntryEntity(
+                date = "not-a-date",
+                mood = "neutral",
+                energyLevel = null,
+                sleepQuality = null,
+                symptoms = emptyList(),
+                freeformNote = null
+            ),
+            DailyEntryEntity(
+                date = "2026-11-05",
+                mood = "pleasant",
+                energyLevel = null,
+                sleepQuality = null,
+                symptoms = emptyList(),
+                freeformNote = null
+            )
+        )
+
+        val rangeEntries = repository.getEntriesByDateRange(
+            LocalDate.of(2026, 11, 1),
+            LocalDate.of(2026, 11, 30)
+        )
+        assertEquals(1, rangeEntries.size)
+        assertEquals(LocalDate.of(2026, 11, 5), rangeEntries.first().date)
+
+        val malformedDao = object : FakeDailyEntryDao() {
+            override fun getByDate(date: String): DailyEntryEntity =
+                DailyEntryEntity(
+                    date = "bad-date",
+                    mood = "neutral",
+                    energyLevel = null,
+                    sleepQuality = null,
+                    symptoms = emptyList(),
+                    freeformNote = null
+                )
+        }
+        assertNull(DailyEntryRepositoryImpl(malformedDao).getEntryByDate(LocalDate.of(2026, 11, 5)))
+    }
+
+    private open class FakeDailyEntryDao : DailyEntryDao {
         private val entriesByDate = linkedMapOf<String, DailyEntryEntity>()
+        val periodLogsByDate = linkedMapOf<String, PeriodLogEntity>()
+        private var nextPeriodId = 1L
 
         fun seed(vararg entities: DailyEntryEntity) {
             entities.forEach { entriesByDate[it.date] = it }
@@ -134,6 +226,31 @@ class DailyEntryRepositoryImplTest {
 
         override fun deleteByDate(date: String) {
             entriesByDate.remove(date)
+        }
+
+        override fun hasAnyEntries(): Boolean = entriesByDate.isNotEmpty()
+
+        override fun insertPeriodLog(log: PeriodLogEntity): Long {
+            val assignedId = if (log.id == 0L) nextPeriodId++ else log.id
+            periodLogsByDate[log.date] = log.copy(id = assignedId)
+            return assignedId
+        }
+
+        override fun updatePeriodLogByDate(
+            date: String,
+            flowIntensity: String,
+            isConfirmed: Boolean
+        ): Int {
+            val existing = periodLogsByDate[date] ?: return 0
+            periodLogsByDate[date] = existing.copy(
+                flowIntensity = flowIntensity,
+                isConfirmed = isConfirmed
+            )
+            return 1
+        }
+
+        override fun deletePeriodLogByDate(date: String) {
+            periodLogsByDate.remove(date)
         }
     }
 }

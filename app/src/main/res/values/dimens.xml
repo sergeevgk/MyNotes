@@ -30,4 +30,11 @@
     <dimen name="calendar_max_width">640dp</dimen>
     <dimen name="calendar_margin_tablet">24dp</dimen>
     <dimen name="calendar_outer_margin">0dp</dimen>
+
+    <!-- Daily Entry Bottom Sheet (Story 3.3) -->
+    <dimen name="radius_sheet_top">16dp</dimen>
+    <dimen name="bottom_sheet_max_width">560dp</dimen>
+    <dimen name="daily_entry_sheet_padding">16dp</dimen>
+    <dimen name="daily_entry_tier_spacing">12dp</dimen>
+    <dimen name="daily_entry_chip_spacing">8dp</dimen>
 </resources>

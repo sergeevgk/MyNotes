@@ -8,6 +8,7 @@ import com.example.myfoodtracker.domain.model.PeriodLog
 import com.example.myfoodtracker.domain.repository.DailyEntryRepository
 import com.example.myfoodtracker.domain.repository.PeriodRepository
 import com.example.myfoodtracker.domain.usecase.GetCalendarMonthUseCase
+import com.example.myfoodtracker.domain.usecase.HasCalendarHistoryUseCase
 import com.example.myfoodtracker.presentation.ui.calendar.CalendarMonthHelper
 import com.example.myfoodtracker.presentation.ui.calendar.CalendarPagerAdapter
 import org.junit.After
@@ -31,6 +32,7 @@ class CalendarViewModelTest {
     private lateinit var periodRepository: FakePeriodRepository
     private lateinit var dailyEntryRepository: FakeDailyEntryRepository
     private lateinit var getCalendarMonthUseCase: GetCalendarMonthUseCase
+    private lateinit var hasCalendarHistoryUseCase: HasCalendarHistoryUseCase
 
     @Before
     fun setUp() {
@@ -39,6 +41,7 @@ class CalendarViewModelTest {
         periodRepository = FakePeriodRepository()
         dailyEntryRepository = FakeDailyEntryRepository()
         getCalendarMonthUseCase = GetCalendarMonthUseCase(periodRepository, dailyEntryRepository)
+        hasCalendarHistoryUseCase = HasCalendarHistoryUseCase(periodRepository, dailyEntryRepository)
     }
 
     @After
@@ -47,7 +50,11 @@ class CalendarViewModelTest {
     }
 
     private fun createViewModel(anchor: YearMonth): CalendarViewModel =
-        CalendarViewModel(getCalendarMonthUseCase = getCalendarMonthUseCase, anchorYearMonth = anchor)
+        CalendarViewModel(
+            getCalendarMonthUseCase = getCalendarMonthUseCase,
+            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            anchorYearMonth = anchor
+        )
 
     @Test
     fun `initial state is anchor YearMonth`() {
@@ -212,6 +219,7 @@ class CalendarViewModelTest {
         val anchor = YearMonth.of(2026, 11)
         val viewModel = CalendarViewModel(
             getCalendarMonthUseCase = getCalendarMonthUseCase,
+            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
             anchorYearMonth = anchor,
             todayProvider = { currentToday }
         )
@@ -224,6 +232,26 @@ class CalendarViewModelTest {
         val afterMidnight = viewModel.getMonthDays(anchor)
         assertFalse(afterMidnight.first { it.date == LocalDate.of(2026, 11, 10) }.isToday)
         assertTrue(afterMidnight.first { it.date == LocalDate.of(2026, 11, 11) }.isToday)
+    }
+
+    @Test
+    fun `hasAnyHistory flips from false to true after saving and refreshMonthData`() {
+        val viewModel = createViewModel(YearMonth.of(2026, 11))
+        var observedState: CalendarUiState? = null
+        val observer = Observer<CalendarUiState> { observedState = it }
+        viewModel.uiState.observeForever(observer)
+        try {
+            assertFalse(observedState!!.hasAnyHistory)
+
+            dailyEntryRepository.upsertEntry(
+                DailyEntry(date = LocalDate.of(2026, 11, 3), mood = "pleasant")
+            )
+            viewModel.refreshMonthData()
+
+            assertTrue(observedState!!.hasAnyHistory)
+        } finally {
+            viewModel.uiState.removeObserver(observer)
+        }
     }
 
     private class FakePeriodRepository : PeriodRepository {
@@ -248,6 +276,8 @@ class CalendarViewModelTest {
         override fun deleteLogByDate(date: LocalDate) {
             logs.removeAll { it.date == date }
         }
+
+        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
     }
 
     private class FakeDailyEntryRepository : DailyEntryRepository {
@@ -268,6 +298,12 @@ class CalendarViewModelTest {
 
         override fun deleteEntryByDate(date: LocalDate) {
             entries.removeAll { it.date == date }
+        }
+
+        override fun hasAnyEntries(): Boolean = entries.isNotEmpty()
+
+        override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {
+            if (entry != null) upsertEntry(entry) else deleteEntryByDate(date)
         }
     }
 }

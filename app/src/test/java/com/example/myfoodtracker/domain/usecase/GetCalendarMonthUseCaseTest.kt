@@ -221,6 +221,8 @@ class GetCalendarMonthUseCaseTest {
         override fun deleteLogByDate(date: LocalDate) {
             logs.removeAll { it.date == date }
         }
+
+        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
     }
 
     private class FakeDailyEntryRepository : DailyEntryRepository {
@@ -243,6 +245,12 @@ class GetCalendarMonthUseCaseTest {
 
         override fun deleteEntryByDate(date: LocalDate) {
             entries.removeAll { it.date == date }
+        }
+
+        override fun hasAnyEntries(): Boolean = entries.isNotEmpty()
+
+        override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {
+            if (entry != null) upsertEntry(entry) else deleteEntryByDate(date)
         }
     }
 }

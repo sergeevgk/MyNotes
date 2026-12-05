@@ -50,6 +50,13 @@ class CalendarFragment : Fragment() {
 
         hasCompletedInitialResume = false
         calendarViewModel.refreshLocale()
+        childFragmentManager.setFragmentResultListener(
+            DailyEntryBottomSheet.REQUEST_KEY_SAVED,
+            viewLifecycleOwner
+        ) { _, _ ->
+            calendarViewModel.refreshMonthData()
+            binding.root.announceForAccessibility(getString(R.string.daily_entry_saved))
+        }
         setupPager()
         setupNavigationControls()
         observeUiState()
@@ -71,6 +78,12 @@ class CalendarFragment : Fragment() {
             getMonthDays = calendarViewModel::getMonthDays
         ) { day ->
             calendarViewModel.selectDay(day)
+            if (!childFragmentManager.isStateSaved &&
+                childFragmentManager.findFragmentByTag(DailyEntryBottomSheet.TAG) == null
+            ) {
+                DailyEntryBottomSheet.newInstance(day.date)
+                    .showNow(childFragmentManager, DailyEntryBottomSheet.TAG)
+            }
         }
         pagerAdapter = adapter
         binding.vpCalendarPager.adapter = adapter
@@ -123,6 +136,7 @@ class CalendarFragment : Fragment() {
             binding.btnPrevMonth.alpha = if (state.canNavigatePrev) 1f else 0.38f
             binding.btnNextMonth.isEnabled = state.canNavigateNext
             binding.btnNextMonth.alpha = if (state.canNavigateNext) 1f else 0.38f
+            binding.cardEmptyPrompt.visibility = if (state.hasAnyHistory) View.GONE else View.VISIBLE
 
             val adapter = pagerAdapter ?: return@observe
             val targetPosition = adapter.positionForYearMonth(state.currentYearMonth)

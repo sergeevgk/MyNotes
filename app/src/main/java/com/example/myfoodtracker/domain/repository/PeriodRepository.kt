@@ -9,4 +9,5 @@ interface PeriodRepository {
     fun getLogByDate(date: LocalDate): PeriodLog?
     fun upsertLog(log: PeriodLog): Long
     fun deleteLogByDate(date: LocalDate)
+    fun hasAnyLogs(): Boolean
 }

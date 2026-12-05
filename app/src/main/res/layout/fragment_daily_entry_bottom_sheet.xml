@@ -1,0 +1,486 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/daily_entry_sheet_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Drag handle -->
+    <View
+        android:layout_width="32dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="4dp"
+        android:background="@color/border_hairline"
+        android:importantForAccessibility="no" />
+
+    <!-- Sticky Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/daily_entry_sheet_padding"
+        android:paddingTop="4dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/tv_entry_date"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+            android:textColor="@color/ink_primary"
+            tools:text="Tuesday, Nov 3, 2026" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_done"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/cd_daily_entry_done"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/action_done"
+            android:textColor="@color/period_confirmed" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/border_hairline"
+        android:importantForAccessibility="no" />
+
+    <!-- Scrollable Content -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll_daily_entry_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:padding="@dimen/daily_entry_sheet_padding">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Tier 1: Period Active Today & Flow Intensity -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_period_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/surface_subtle"
+                app:cardCornerRadius="@dimen/radius_card_medium"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_hairline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:id="@+id/layout_period_card_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/padding_card_small">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:labelFor="@id/switch_period_active"
+                            android:text="@string/daily_entry_period_active"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                            android:textColor="@color/ink_primary" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switch_period_active"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/min_touch_target"
+                            app:trackTint="@color/selector_period_switch_track" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layout_flow_selector"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="6dp"
+                            android:text="@string/daily_entry_flow_label"
+                            android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                            android:textColor="@color/ink_secondary" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chip_group_flow"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:contentDescription="@string/cd_daily_entry_flow_selector"
+                            app:chipSpacingHorizontal="@dimen/daily_entry_chip_spacing"
+                            app:chipSpacingVertical="@dimen/daily_entry_chip_spacing"
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/btn_flow_spotting"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checkable="true"
+                                android:text="@string/flow_spotting"
+                                android:textColor="@color/selector_flow_segment_text"
+                                app:checkedIconVisible="false"
+                                app:chipBackgroundColor="@color/selector_flow_segment_bg"
+                                app:chipCornerRadius="@dimen/radius_card_small"
+                                app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                                app:chipStrokeColor="@color/selector_flow_segment_stroke"
+                                app:chipStrokeWidth="1dp"
+                                app:ensureMinTouchTargetSize="true" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/btn_flow_light"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checkable="true"
+                                android:text="@string/flow_light"
+                                android:textColor="@color/selector_flow_segment_text"
+                                app:checkedIconVisible="false"
+                                app:chipBackgroundColor="@color/selector_flow_segment_bg"
+                                app:chipCornerRadius="@dimen/radius_card_small"
+                                app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                                app:chipStrokeColor="@color/selector_flow_segment_stroke"
+                                app:chipStrokeWidth="1dp"
+                                app:ensureMinTouchTargetSize="true" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/btn_flow_medium"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checkable="true"
+                                android:text="@string/flow_medium"
+                                android:textColor="@color/selector_flow_segment_text"
+                                app:checkedIconVisible="false"
+                                app:chipBackgroundColor="@color/selector_flow_segment_bg"
+                                app:chipCornerRadius="@dimen/radius_card_small"
+                                app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                                app:chipStrokeColor="@color/selector_flow_segment_stroke"
+                                app:chipStrokeWidth="1dp"
+                                app:ensureMinTouchTargetSize="true" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/btn_flow_heavy"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checkable="true"
+                                android:text="@string/flow_heavy"
+                                android:textColor="@color/selector_flow_segment_text"
+                                app:checkedIconVisible="false"
+                                app:chipBackgroundColor="@color/selector_flow_segment_bg"
+                                app:chipCornerRadius="@dimen/radius_card_small"
+                                app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                                app:chipStrokeColor="@color/selector_flow_segment_stroke"
+                                app:chipStrokeWidth="1dp"
+                                app:ensureMinTouchTargetSize="true" />
+                        </com.google.android.material.chip.ChipGroup>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Tier 2: Mood -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/daily_entry_tier_spacing"
+                android:layout_marginBottom="4dp"
+                android:accessibilityHeading="true"
+                android:text="@string/daily_entry_section_mood"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textColor="@color/ink_primary" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_mood"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="@dimen/daily_entry_chip_spacing"
+                app:chipSpacingVertical="@dimen/daily_entry_chip_spacing"
+                app:selectionRequired="false"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_mood_pleasant"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mood_pleasant"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_mood"
+                    app:chipBackgroundColor="@color/selector_chip_mood_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_mood_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_mood_neutral"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mood_neutral"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_mood"
+                    app:chipBackgroundColor="@color/selector_chip_mood_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_mood_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_mood_unpleasant"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mood_unpleasant"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_mood"
+                    app:chipBackgroundColor="@color/selector_chip_mood_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_mood_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <!-- Tier 2: Energy & Sleep (singleSelection=false; pairs enforced by ViewModel) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/daily_entry_tier_spacing"
+                android:layout_marginBottom="4dp"
+                android:accessibilityHeading="true"
+                android:text="@string/daily_entry_section_energy_sleep"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textColor="@color/ink_primary" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_energy_sleep"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="@dimen/daily_entry_chip_spacing"
+                app:chipSpacingVertical="@dimen/daily_entry_chip_spacing"
+                app:singleSelection="false">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_sleep_well_rested"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sleep_well_rested"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_wellness"
+                    app:chipBackgroundColor="@color/selector_chip_wellness_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_wellness_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_sleep_tired"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sleep_tired"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_wellness"
+                    app:chipBackgroundColor="@color/selector_chip_wellness_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_wellness_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_energy_high"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/energy_high"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_wellness"
+                    app:chipBackgroundColor="@color/selector_chip_wellness_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_wellness_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_energy_low"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/energy_low"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_wellness"
+                    app:chipBackgroundColor="@color/selector_chip_wellness_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_wellness_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <!-- Tier 2: Physical Symptoms -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/daily_entry_tier_spacing"
+                android:layout_marginBottom="4dp"
+                android:accessibilityHeading="true"
+                android:text="@string/daily_entry_section_symptoms"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textColor="@color/ink_primary" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_symptoms"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="@dimen/daily_entry_chip_spacing"
+                app:chipSpacingVertical="@dimen/daily_entry_chip_spacing"
+                app:singleSelection="false">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_cramps"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_cramps"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_headache"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_headache"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_bloating"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_bloating"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_backache"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_backache"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_tender_breasts"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_tender_breasts"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <!-- Tier 3: Freeform Journal Canvas -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/daily_entry_tier_spacing"
+                android:layout_marginBottom="6dp"
+                android:accessibilityHeading="true"
+                android:text="@string/daily_entry_section_journal"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textColor="@color/ink_primary" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/surface_subtle"
+                app:cardCornerRadius="@dimen/radius_card_medium"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_hairline"
+                app:strokeWidth="1dp">
+
+                <EditText
+                    android:id="@+id/et_freeform_note"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/transparent"
+                    android:gravity="top|start"
+                    android:hint="@string/daily_entry_note_hint"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:lineSpacingMultiplier="1.5"
+                    android:minLines="4"
+                    android:padding="@dimen/padding_card_small"
+                    android:textColor="@color/ink_primary"
+                    android:textColorHint="@color/ink_secondary"
+                    android:textSize="16sp" />
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

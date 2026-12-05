@@ -13,5 +13,6 @@ data class CalendarUiState(
     val weekdayContentDescriptions: List<String> = emptyList(),
     val monthData: CalendarMonth,
     val canNavigatePrev: Boolean = true,
-    val canNavigateNext: Boolean = true
+    val canNavigateNext: Boolean = true,
+    val hasAnyHistory: Boolean = false
 )
