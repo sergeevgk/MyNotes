@@ -260,6 +260,69 @@
 
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Historical Data Import (Story 5.1) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_historical_import"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/margin_section"
+                app:cardBackgroundColor="@color/surface_raised"
+                app:cardCornerRadius="@dimen/radius_card_medium"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/border_hairline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/padding_card">
+
+                    <TextView
+                        android:id="@+id/tv_import_section_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        android:text="@string/settings_section_import"
+                        android:textColor="@color/ink_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_import_description"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_import_description"
+                        android:textColor="@color/ink_secondary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tv_import_error"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:textColor="@color/danger"
+                        android:textSize="13sp"
+                        android:visibility="gone"
+                        tools:text="Import stopped: invalid date format on line 42."
+                        tools:visibility="visible" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_import_historical_data"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:contentDescription="@string/a11y_import_button"
+                        android:minHeight="@dimen/min_touch_target"
+                        android:text="@string/settings_import_button"
+                        android:textColor="@color/period_confirmed"
+                        app:strokeColor="@color/period_confirmed" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Export logs -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"

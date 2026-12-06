@@ -37,6 +37,18 @@ class DailyEntryRepositoryImpl(
         )
     }
 
+    override fun applyHistoricalImport(
+        entriesToUpsert: List<DailyEntry>,
+        periodLogsToWrite: List<PeriodLog>,
+        overwriteExistingPeriodLogs: Boolean
+    ) {
+        dailyEntryDao.applyHistoricalImport(
+            entriesToUpsert = entriesToUpsert.map { it.toEntity() },
+            periodLogsToWrite = periodLogsToWrite.map { it.toEntity() },
+            overwriteExistingPeriodLogs = overwriteExistingPeriodLogs
+        )
+    }
+
     private fun DailyEntryEntity.toDomainOrNull(): DailyEntry? {
         val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull() ?: return null
         return DailyEntry(

@@ -9,27 +9,35 @@ import com.example.myfoodtracker.domain.model.BackupErrorReason
 import com.example.myfoodtracker.domain.model.CycleDefaults
 import com.example.myfoodtracker.domain.model.ExportFormat
 import com.example.myfoodtracker.domain.model.ExportPayload
+import com.example.myfoodtracker.domain.model.HistoricalImportError
+import com.example.myfoodtracker.domain.model.HistoricalImportResult
+import com.example.myfoodtracker.domain.model.ImportConflictStrategy
 import com.example.myfoodtracker.domain.repository.CyclePreferencesStore
 import com.example.myfoodtracker.domain.repository.PasscodeLockStore
 import com.example.myfoodtracker.domain.repository.SessionRepository
 import com.example.myfoodtracker.domain.security.PasscodeLockoutException
 import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase
+import com.example.myfoodtracker.domain.usecase.CommitHistoricalImportUseCase
 import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
 import com.example.myfoodtracker.domain.usecase.LogoutUseCase
 import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
+import com.example.myfoodtracker.domain.usecase.PreviewHistoricalImportUseCase
 import com.example.myfoodtracker.presentation.ui.settings.model.AnomalyCycleItem
 import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
 import com.example.myfoodtracker.presentation.ui.settings.model.CycleBaselineError
 import com.example.myfoodtracker.presentation.ui.settings.model.CycleSettingsUiState
 import com.example.myfoodtracker.presentation.ui.settings.model.DateRange
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
+import com.example.myfoodtracker.presentation.ui.settings.model.HistoricalImportState
 import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
 import com.example.myfoodtracker.presentation.ui.settings.model.RestoreState
 import com.example.myfoodtracker.presentation.ui.settings.model.SettingsUiState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -52,7 +60,10 @@ class SettingsViewModel(
     private val disablePasscodeLockUseCase: DisablePasscodeLockUseCase,
     private val cyclePreferencesStore: CyclePreferencesStore,
     private val predictCyclesUseCase: PredictCyclesUseCase,
-    private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default
+    private val previewHistoricalImportUseCase: PreviewHistoricalImportUseCase,
+    private val commitHistoricalImportUseCase: CommitHistoricalImportUseCase,
+    private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
     private val _uiState = MutableLiveData<SettingsUiState>()
@@ -78,6 +89,9 @@ class SettingsViewModel(
 
     private val _cycleSettingsState = MutableLiveData<CycleSettingsUiState>()
     val cycleSettingsState: LiveData<CycleSettingsUiState> = _cycleSettingsState
+
+    private val _importState = MutableLiveData<HistoricalImportState>(HistoricalImportState.Idle)
+    val importState: LiveData<HistoricalImportState> = _importState
 
     init {
         refreshProfile()
@@ -231,6 +245,107 @@ class SettingsViewModel(
                     )
                 }
         )
+    }
+
+    // --- Historical Data Import (story 5.1) --------------------------------------------
+
+    /**
+     * Drives the historical import state machine. The Fragment reads the picked
+     * file (it owns the `Uri`) and hands the raw UTF-8 content here; parsing,
+     * conflict detection and the atomic commit all run on [ioDispatcher] (AD-2).
+     */
+
+    private var parseImportJob: Job? = null
+
+    /** The picker returned a URI and the Fragment started reading it. */
+    fun onImportReadingStarted() {
+        parseImportJob?.cancel()
+        _importState.value = HistoricalImportState.Parsing
+    }
+
+    /** The picked file could not be read (gone, unreadable, oversized). */
+    fun onImportReadFailed() {
+        parseImportJob?.cancel()
+        _importState.value = HistoricalImportState.Error(HistoricalImportError.IoError)
+    }
+
+    /** Parses and validates the full file; emits the preview or the first error. */
+    fun parseHistoricalImport(fileName: String, rawContent: String) {
+        parseImportJob?.cancel()
+        _importState.value = HistoricalImportState.Parsing
+        parseImportJob = viewModelScope.launch {
+            try {
+                val outcome = withContext(ioDispatcher) {
+                    previewHistoricalImportUseCase(fileName, rawContent)
+                }
+                if (_importState.value !== HistoricalImportState.Parsing) return@launch
+                when (outcome) {
+                    is PreviewHistoricalImportUseCase.Outcome.Ready ->
+                        _importState.value = HistoricalImportState.ConfirmRequired(outcome.preview)
+
+                    is PreviewHistoricalImportUseCase.Outcome.Failed ->
+                        _importState.value = HistoricalImportState.Error(outcome.error)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (_importState.value === HistoricalImportState.Parsing) {
+                    _importState.value =
+                        HistoricalImportState.Error(HistoricalImportError.IoError)
+                }
+            }
+        }
+    }
+
+    /** Updates the chosen conflict strategy; retained across rotation. */
+    fun selectImportConflictStrategy(strategy: ImportConflictStrategy) {
+        val current = _importState.value
+        if (current is HistoricalImportState.ConfirmRequired) {
+            _importState.value = current.copy(selectedStrategy = strategy)
+        }
+    }
+
+    /**
+     * Commit point: one atomic Room `@Transaction` for every
+     * `daily_entries` / `period_logs` change, then the Cycle & Rhythm card is
+     * re-read immediately so predictions and anomaly toggles reflect the import.
+     */
+    fun confirmHistoricalImport() {
+        val current = _importState.value
+        if (current !is HistoricalImportState.ConfirmRequired) return
+        _importState.value = HistoricalImportState.Committing
+        viewModelScope.launch {
+            try {
+                val result = withContext(ioDispatcher) {
+                    commitHistoricalImportUseCase(
+                        parsed = current.preview.parsed,
+                        strategy = current.selectedStrategy
+                    )
+                }
+                refreshCycleSettings()
+                _importState.value = HistoricalImportState.Completed(result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _importState.value =
+                    HistoricalImportState.Error(HistoricalImportError.IoError)
+            }
+        }
+    }
+
+    /** The user cancelled the confirm dialog or aborted an in-flight parse. */
+    fun cancelHistoricalImport() {
+        if (_importState.value is HistoricalImportState.Committing) return
+        parseImportJob?.cancel()
+        parseImportJob = null
+        _importState.value = HistoricalImportState.Idle
+    }
+
+    /** Clears a terminal state (Completed/Error) back to Idle. */
+    fun clearImportState() {
+        parseImportJob?.cancel()
+        parseImportJob = null
+        _importState.value = HistoricalImportState.Idle
     }
 
     fun enablePasscodeLock(pin: String, confirmPin: String) {

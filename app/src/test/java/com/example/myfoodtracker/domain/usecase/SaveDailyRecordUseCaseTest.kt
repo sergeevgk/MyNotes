@@ -139,5 +139,11 @@ class SaveDailyRecordUseCaseTest {
             lastEntry = entry
             lastPeriodLog = periodLog
         }
+
+        override fun applyHistoricalImport(
+            entriesToUpsert: List<DailyEntry>,
+            periodLogsToWrite: List<PeriodLog>,
+            overwriteExistingPeriodLogs: Boolean
+        ) {}
     }
 }

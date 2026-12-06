@@ -55,5 +55,11 @@ class HasCalendarHistoryUseCaseTest {
         override fun deleteEntryByDate(date: LocalDate) {}
         override fun hasAnyEntries() = hasEntries
         override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {}
+
+        override fun applyHistoricalImport(
+            entriesToUpsert: List<DailyEntry>,
+            periodLogsToWrite: List<PeriodLog>,
+            overwriteExistingPeriodLogs: Boolean
+        ) {}
     }
 }

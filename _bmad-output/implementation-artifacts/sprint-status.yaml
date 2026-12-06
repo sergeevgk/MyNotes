@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-11-14T19:28:58+01:00
-last_updated: 2026-12-06T20:13:00+0100
+last_updated: 2026-12-06T20:50:00+0100
 project: MyFoodTracker
 project_key: NOKEY
 tracking_system: file-system
@@ -69,8 +69,8 @@ development_status:
   4-2-cycle-baseline-and-anomaly-inclusion-controls-in-settings: done
   epic-4-retrospective: optional
 
-  epic-5: backlog
-  5-1-historical-csv-json-data-import-with-atomic-validation-and-conflict-resolution: backlog
+  epic-5: in-progress
+  5-1-historical-csv-json-data-import-with-atomic-validation-and-conflict-resolution: done
   5-2-unified-offline-database-backup-and-restore-v5-lockstep: backlog
   epic-5-retrospective: optional
 

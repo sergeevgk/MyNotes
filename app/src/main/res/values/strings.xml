@@ -354,4 +354,39 @@
     <string name="cd_daily_entry_period_switch">Period active today</string>
     <string name="cd_daily_entry_flow_selector">Flow intensity</string>
     <string name="cd_daily_entry_note">Daily journal note</string>
+
+    <!-- Historical Data Import (Story 5.1) -->
+    <string name="settings_section_import">Historical Data Import</string>
+    <string name="settings_import_description">Import past period dates and journal notes from a local CSV or JSON file.</string>
+    <string name="settings_import_button">Import Historical Data</string>
+    <string name="a11y_import_button">Import historical period and journal data from a file</string>
+
+    <string name="import_dialog_title">Import Historical Data</string>
+    <string name="import_dialog_summary_format">Found %1$s and %2$s (%3$s). Import to device?</string>
+    <string name="import_dialog_year_range_format">%1$d–%2$d</string>
+    <plurals name="import_cycle_count">
+        <item quantity="one">%1$d cycle</item>
+        <item quantity="other">%1$d cycles</item>
+    </plurals>
+    <plurals name="import_note_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+    <plurals name="import_dialog_conflict_notice">
+        <item quantity="one">%1$d date already has a local entry. Choose how to handle conflicts:</item>
+        <item quantity="other">%1$d dates already have local entries. Choose how to handle conflicts:</item>
+    </plurals>
+    <string name="import_strategy_merge">Merge Non-Empty</string>
+    <string name="import_strategy_overwrite">Overwrite Existing</string>
+    <string name="import_dialog_confirm">Confirm Import</string>
+
+    <string name="import_error_empty">No valid records found in file.</string>
+    <string name="import_error_io">Could not read the selected file.</string>
+    <string name="import_error_invalid_date">Import stopped: invalid date format on line %1$d.</string>
+    <string name="import_error_invalid_record_type">Import stopped: invalid record type on line %1$d.</string>
+    <string name="import_error_invalid_flow">Import stopped: invalid flow intensity on line %1$d.</string>
+    <string name="import_error_invalid_header">Import stopped: missing required columns on line %1$d.</string>
+    <string name="import_error_malformed">Import stopped: malformed file on line %1$d.</string>
+
+    <string name="import_success_format">Imported %1$s and %2$s.</string>
 </resources>

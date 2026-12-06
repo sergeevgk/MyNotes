@@ -32,8 +32,44 @@ interface DailyEntryDao {
     @Query("UPDATE period_logs SET flowIntensity = :flowIntensity, isConfirmed = :isConfirmed WHERE date = :date")
     fun updatePeriodLogByDate(date: String, flowIntensity: String, isConfirmed: Boolean): Int
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertPeriodLogIgnore(log: PeriodLogEntity): Long
+
     @Query("DELETE FROM period_logs WHERE date = :date")
     fun deletePeriodLogByDate(date: String)
+
+    /**
+     * Commits a fully validated historical import (story 5.1) atomically: any
+     * failure inside rolls back every row, so the database never ends up in a
+     * partially imported state (AD-12).
+     *
+     * In `MERGE_NON_EMPTY` mode existing `period_logs` rows are kept untouched
+     * on a date conflict via [insertPeriodLogIgnore] — `REPLACE` would wipe the
+     * user's existing flow intensity. In `OVERWRITE_EXISTING` mode the row is
+     * updated in place (or inserted when absent) instead.
+     */
+    @Transaction
+    fun applyHistoricalImport(
+        entriesToUpsert: List<DailyEntryEntity>,
+        periodLogsToWrite: List<PeriodLogEntity>,
+        overwriteExistingPeriodLogs: Boolean
+    ) {
+        entriesToUpsert.forEach { upsert(it) }
+        periodLogsToWrite.forEach { log ->
+            if (overwriteExistingPeriodLogs) {
+                val updatedRows = updatePeriodLogByDate(
+                    date = log.date,
+                    flowIntensity = log.flowIntensity,
+                    isConfirmed = log.isConfirmed
+                )
+                if (updatedRows == 0) {
+                    insertPeriodLog(log)
+                }
+            } else {
+                insertPeriodLogIgnore(log)
+            }
+        }
+    }
 
     @Transaction
     fun saveDailyRecord(

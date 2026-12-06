@@ -11,4 +11,14 @@ interface DailyEntryRepository {
     fun deleteEntryByDate(date: LocalDate)
     fun hasAnyEntries(): Boolean
     fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?)
+
+    /**
+     * Commits a fully validated historical import in a single atomic Room
+     * transaction (story 5.1, AD-12).
+     */
+    fun applyHistoricalImport(
+        entriesToUpsert: List<DailyEntry>,
+        periodLogsToWrite: List<PeriodLog>,
+        overwriteExistingPeriodLogs: Boolean
+    )
 }

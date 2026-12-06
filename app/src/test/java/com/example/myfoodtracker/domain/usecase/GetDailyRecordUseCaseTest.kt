@@ -73,5 +73,11 @@ class GetDailyRecordUseCaseTest {
         override fun deleteEntryByDate(date: LocalDate) { entries.removeAll { it.date == date } }
         override fun hasAnyEntries() = entries.isNotEmpty()
         override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {}
+
+        override fun applyHistoricalImport(
+            entriesToUpsert: List<DailyEntry>,
+            periodLogsToWrite: List<PeriodLog>,
+            overwriteExistingPeriodLogs: Boolean
+        ) {}
     }
 }

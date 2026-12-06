@@ -361,5 +361,11 @@ class GetCalendarMonthUseCaseTest {
         override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {
             if (entry != null) upsertEntry(entry) else deleteEntryByDate(date)
         }
+
+        override fun applyHistoricalImport(
+            entriesToUpsert: List<DailyEntry>,
+            periodLogsToWrite: List<PeriodLog>,
+            overwriteExistingPeriodLogs: Boolean
+        ) {}
     }
 }

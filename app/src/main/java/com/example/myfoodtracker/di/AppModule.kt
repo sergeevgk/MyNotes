@@ -13,9 +13,12 @@ import com.example.myfoodtracker.data.repository.MealRepositoryImpl
 import com.example.myfoodtracker.data.repository.PeriodRepositoryImpl
 import com.example.myfoodtracker.data.repository.SessionRepositoryImpl
 import com.example.myfoodtracker.data.repository.UserRepositoryImpl
+import com.example.myfoodtracker.data.export.HistoricalImportFileReader
+import com.example.myfoodtracker.data.export.HistoricalImportParser
 import com.example.myfoodtracker.data.export.LogExportFileWriter
 import com.example.myfoodtracker.domain.repository.DailyEntryRepository
 import com.example.myfoodtracker.domain.repository.FoodCatalogRepository
+import com.example.myfoodtracker.domain.repository.HistoricalDataParser
 import com.example.myfoodtracker.data.repository.RecipeRepositoryImpl
 import com.example.myfoodtracker.domain.repository.MealRepository
 import com.example.myfoodtracker.domain.repository.PeriodRepository
@@ -35,6 +38,8 @@ import com.example.myfoodtracker.domain.usecase.EnsureImplicitLocalProfileUseCas
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
 import com.example.myfoodtracker.domain.usecase.GetCalendarMonthUseCase
 import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
+import com.example.myfoodtracker.domain.usecase.CommitHistoricalImportUseCase
+import com.example.myfoodtracker.domain.usecase.PreviewHistoricalImportUseCase
 import com.example.myfoodtracker.domain.usecase.GetDailyRecordUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesByDateUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesUseCase
@@ -172,12 +177,16 @@ val appModule = module {
     factory { BackupDatabaseUseCase() }
     factory { GetCalendarMonthUseCase(get(), get(), get()) }
     factory { PredictCyclesUseCase(get(), get()) }
+    factory { PreviewHistoricalImportUseCase(get(), get(), get(), get()) }
+    factory { CommitHistoricalImportUseCase(get(), get()) }
     factory { GetDailyRecordUseCase(get(), get()) }
     factory { SaveDailyRecordUseCase(get()) }
     factory { HasCalendarHistoryUseCase(get(), get()) }
 
     // Infrastructure
     single { LogExportFileWriter(androidContext()) }
+    single { HistoricalImportFileReader(androidContext()) }
+    single<HistoricalDataParser> { HistoricalImportParser() }
     single { DatabaseBackupManager(androidContext(), get(), get()) }
 
     // ViewModels
@@ -190,5 +199,10 @@ val appModule = module {
     viewModel { RecipeViewModel(get(), get(), get(), get()) }
     viewModel { RecipeBuilderViewModel(get()) }
     viewModel { FoodSearchViewModel(get(), get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel {
+        SettingsViewModel(
+            get(), get(), get(), get(), get(), get(), get(), get(), get(),
+            get(), get()
+        )
+    }
 }

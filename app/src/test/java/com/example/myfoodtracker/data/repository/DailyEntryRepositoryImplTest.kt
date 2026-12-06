@@ -163,6 +163,49 @@ class DailyEntryRepositoryImplTest {
     }
 
     @Test
+    fun `applyHistoricalImport keeps existing period log when overwrite is false`() {
+        val date = LocalDate.of(2026, 11, 10)
+        fakeDao.insertPeriodLog(
+            PeriodLogEntity(date = "2026-11-10", flowIntensity = "LIGHT", isConfirmed = true)
+        )
+
+        repository.applyHistoricalImport(
+            entriesToUpsert = listOf(
+                DailyEntry(date = date, mood = "pleasant", freeformNote = "Imported", updatedAt = 100L)
+            ),
+            periodLogsToWrite = listOf(
+                PeriodLog(date = date, flowIntensity = FlowIntensity.HEAVY, isConfirmed = true),
+                PeriodLog(date = LocalDate.of(2026, 11, 11), flowIntensity = FlowIntensity.MEDIUM, isConfirmed = true)
+            ),
+            overwriteExistingPeriodLogs = false
+        )
+
+        assertEquals("Imported", fakeDao.getByDate("2026-11-10")?.freeformNote)
+        assertEquals("LIGHT", fakeDao.periodLogsByDate["2026-11-10"]?.flowIntensity)
+        assertEquals("MEDIUM", fakeDao.periodLogsByDate["2026-11-11"]?.flowIntensity)
+    }
+
+    @Test
+    fun `applyHistoricalImport overwrites existing period log when overwrite is true`() {
+        val date = LocalDate.of(2026, 11, 10)
+        fakeDao.insertPeriodLog(
+            PeriodLogEntity(date = "2026-11-10", flowIntensity = "LIGHT", isConfirmed = true)
+        )
+
+        repository.applyHistoricalImport(
+            entriesToUpsert = emptyList(),
+            periodLogsToWrite = listOf(
+                PeriodLog(date = date, flowIntensity = FlowIntensity.HEAVY, isConfirmed = true),
+                PeriodLog(date = LocalDate.of(2026, 11, 11), flowIntensity = FlowIntensity.SPOTTING, isConfirmed = true)
+            ),
+            overwriteExistingPeriodLogs = true
+        )
+
+        assertEquals("HEAVY", fakeDao.periodLogsByDate["2026-11-10"]?.flowIntensity)
+        assertEquals("SPOTTING", fakeDao.periodLogsByDate["2026-11-11"]?.flowIntensity)
+    }
+
+    @Test
     fun `malformed dates in dao are safely ignored without crashing`() {
         fakeDao.seed(
             DailyEntryEntity(
@@ -251,6 +294,28 @@ class DailyEntryRepositoryImplTest {
 
         override fun deletePeriodLogByDate(date: String) {
             periodLogsByDate.remove(date)
+        }
+
+        override fun insertPeriodLogIgnore(log: PeriodLogEntity): Long {
+            if (periodLogsByDate.containsKey(log.date)) return -1L
+            return insertPeriodLog(log)
+        }
+
+        override fun applyHistoricalImport(
+            entriesToUpsert: List<DailyEntryEntity>,
+            periodLogsToWrite: List<PeriodLogEntity>,
+            overwriteExistingPeriodLogs: Boolean
+        ) {
+            entriesToUpsert.forEach { upsert(it) }
+            periodLogsToWrite.forEach { log ->
+                if (overwriteExistingPeriodLogs) {
+                    if (updatePeriodLogByDate(log.date, log.flowIntensity, log.isConfirmed) == 0) {
+                        insertPeriodLog(log)
+                    }
+                } else {
+                    insertPeriodLogIgnore(log)
+                }
+            }
         }
     }
 }

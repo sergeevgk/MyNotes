@@ -51,4 +51,24 @@
     <style name="ThemeOverlay.MyNotes.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.MyNotes.BottomSheet.Modal</item>
     </style>
+
+    <!-- Historical Import Summary Dialog Theme Overlay (Story 5.1, AC #4: 16dp corners, surface_raised) -->
+    <style name="ShapeAppearanceOverlay.MyNotes.AlertDialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_sheet_top</item>
+    </style>
+
+    <style name="Widget.MyNotes.AlertDialog" parent="MaterialAlertDialog.Material3">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.MyNotes.AlertDialog</item>
+        <item name="backgroundInsetStart">24dp</item>
+        <item name="backgroundInsetEnd">24dp</item>
+    </style>
+
+    <style name="ThemeOverlay.MyNotes.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/Widget.MyNotes.AlertDialog</item>
+        <item name="colorSurface">@color/surface_raised</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_raised</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="dialogCornerRadius">@dimen/radius_sheet_top</item>
+    </style>
 </resources>
