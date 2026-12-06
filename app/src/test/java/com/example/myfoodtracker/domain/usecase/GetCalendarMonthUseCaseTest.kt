@@ -19,6 +19,7 @@ class GetCalendarMonthUseCaseTest {
 
     private lateinit var periodRepository: FakePeriodRepository
     private lateinit var dailyEntryRepository: FakeDailyEntryRepository
+    private lateinit var cyclePreferencesStore: FakeCyclePreferencesStore
     private lateinit var useCase: GetCalendarMonthUseCase
 
     private val gridStart = LocalDate.of(2026, 11, 1)
@@ -28,7 +29,12 @@ class GetCalendarMonthUseCaseTest {
     fun setUp() {
         periodRepository = FakePeriodRepository()
         dailyEntryRepository = FakeDailyEntryRepository()
-        useCase = GetCalendarMonthUseCase(periodRepository, dailyEntryRepository)
+        cyclePreferencesStore = FakeCyclePreferencesStore()
+        useCase = GetCalendarMonthUseCase(
+            periodRepository = periodRepository,
+            dailyEntryRepository = dailyEntryRepository,
+            predictCyclesUseCase = PredictCyclesUseCase(periodRepository, cyclePreferencesStore)
+        )
     }
 
     @Test
@@ -197,6 +203,77 @@ class GetCalendarMonthUseCaseTest {
         assertEquals(listOf(StatusDotCategory.NOTE), day.statusDots)
     }
 
+    @Test
+    fun `projected future span renders as unconfirmed period pill with null flow`() {
+        // Confirmed span 11/1..5; baseline 28d projects 11/29..12/3 (inside the grid).
+        (1..5).forEach { dayOfMonth ->
+            periodRepository.seed(
+                PeriodLog(date = LocalDate.of(2026, 11, dayOfMonth), flowIntensity = FlowIntensity.MEDIUM)
+            )
+        }
+
+        val summaries = useCase(gridStart, gridEnd)
+
+        val projectedStart = summaries[LocalDate.of(2026, 11, 29)]!!
+        assertTrue(projectedStart.isPeriodActive)
+        assertTrue(projectedStart.isPeriodStart)
+        assertFalse(projectedStart.isPeriodEnd)
+        assertFalse(projectedStart.isPeriodConfirmed)
+        assertNull(projectedStart.periodFlow)
+
+        val projectedMiddle = summaries[LocalDate.of(2026, 12, 1)]!!
+        assertTrue(projectedMiddle.isPeriodActive)
+        assertFalse(projectedMiddle.isPeriodStart)
+        assertFalse(projectedMiddle.isPeriodEnd)
+        assertFalse(projectedMiddle.isPeriodConfirmed)
+        assertNull(projectedMiddle.periodFlow)
+
+        val projectedEnd = summaries[LocalDate.of(2026, 12, 3)]!!
+        assertTrue(projectedEnd.isPeriodActive)
+        assertFalse(projectedEnd.isPeriodStart)
+        assertTrue(projectedEnd.isPeriodEnd)
+        assertFalse(projectedEnd.isPeriodConfirmed)
+    }
+
+    @Test
+    fun `confirmed days take precedence over overlapping projected days`() {
+        // Long confirmed span 11/1..11/20 with a short custom baseline (18d cycle, 3d
+        // duration) projects 11/19..11/21, overlapping confirmed days 11/19-20.
+        cyclePreferencesStore.storedBaselineCycleLength = 18
+        cyclePreferencesStore.storedBaselinePeriodDuration = 3
+        (1..20).forEach { dayOfMonth ->
+            periodRepository.seed(
+                PeriodLog(date = LocalDate.of(2026, 11, dayOfMonth), flowIntensity = FlowIntensity.MEDIUM)
+            )
+        }
+
+        val summaries = useCase(gridStart, gridEnd)
+
+        val confirmedOverlap = summaries[LocalDate.of(2026, 11, 19)]!!
+        assertTrue(confirmedOverlap.isPeriodActive)
+        assertFalse(confirmedOverlap.isPeriodEnd)
+        assertTrue(confirmedOverlap.isPeriodConfirmed)
+        assertEquals(FlowIntensity.MEDIUM, confirmedOverlap.periodFlow)
+
+        val confirmedOverlap2 = summaries[LocalDate.of(2026, 11, 20)]!!
+        assertTrue(confirmedOverlap2.isPeriodConfirmed)
+        assertEquals(FlowIntensity.MEDIUM, confirmedOverlap2.periodFlow)
+
+        val projectedTail = summaries[LocalDate.of(2026, 11, 21)]!!
+        assertTrue(projectedTail.isPeriodActive)
+        assertTrue(projectedTail.isPeriodStart)
+        assertTrue(projectedTail.isPeriodEnd)
+        assertFalse(projectedTail.isPeriodConfirmed)
+        assertNull(projectedTail.periodFlow)
+    }
+
+    @Test
+    fun `no confirmed spans produce no projected days in the grid`() {
+        val summaries = useCase(gridStart, gridEnd)
+
+        assertTrue(summaries.isEmpty())
+    }
+
     private class FakePeriodRepository : PeriodRepository {
         private val logs = mutableListOf<PeriodLog>()
 
@@ -223,6 +300,38 @@ class GetCalendarMonthUseCaseTest {
         }
 
         override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
+    }
+
+    private class FakeCyclePreferencesStore : com.example.myfoodtracker.domain.repository.CyclePreferencesStore {
+        var storedBaselineCycleLength: Int = 28
+        var storedBaselinePeriodDuration: Int = 5
+        var storedIncludedAnomalyStartDates: Set<java.time.LocalDate> = emptySet()
+
+        override fun getBaselineCycleLength(): Int = storedBaselineCycleLength
+
+        override fun setBaselineCycleLength(days: Int) {
+            storedBaselineCycleLength = days
+        }
+
+        override fun getBaselinePeriodDuration(): Int = storedBaselinePeriodDuration
+
+        override fun setBaselinePeriodDuration(days: Int) {
+            storedBaselinePeriodDuration = days
+        }
+
+        override fun getIncludedAnomalyStartDates(): Set<java.time.LocalDate> = storedIncludedAnomalyStartDates
+
+        override fun setAnomalyIncluded(cycleStartDate: java.time.LocalDate, included: Boolean) {
+            storedIncludedAnomalyStartDates = if (included) {
+                storedIncludedAnomalyStartDates + cycleStartDate
+            } else {
+                storedIncludedAnomalyStartDates - cycleStartDate
+            }
+        }
+
+        override fun pruneStaleAnomalyOverrides(validCycleStartDates: Set<java.time.LocalDate>) {
+            storedIncludedAnomalyStartDates = storedIncludedAnomalyStartDates intersect validCycleStartDates
+        }
     }
 
     private class FakeDailyEntryRepository : DailyEntryRepository {

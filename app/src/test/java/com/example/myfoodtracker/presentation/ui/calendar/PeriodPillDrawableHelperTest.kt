@@ -1,6 +1,7 @@
 package com.example.myfoodtracker.presentation.ui.calendar
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PeriodPillDrawableHelperTest {
@@ -82,6 +83,56 @@ class PeriodPillDrawableHelperTest {
             expected,
             PeriodPillDrawableHelper.computeCornerRadii(isStart = true, isEnd = true, isRtl = true, outerRadiusPx = radius),
             0.01f
+        )
+    }
+
+    private val stroke = 3
+
+    @Test
+    fun `stroke insets single-day pill keeps both edges in LTR and RTL`() {
+        assertEquals(
+            0 to 0,
+            PeriodPillDrawableHelper.computeStrokeEdgeInsets(true, true, isRtl = false, strokeWidthPx = stroke)
+        )
+        assertEquals(
+            0 to 0,
+            PeriodPillDrawableHelper.computeStrokeEdgeInsets(true, true, isRtl = true, strokeWidthPx = stroke)
+        )
+    }
+
+    @Test
+    fun `stroke insets start-only pill hides right edge in LTR and left edge in RTL`() {
+        assertEquals(
+            0 to -stroke,
+            PeriodPillDrawableHelper.computeStrokeEdgeInsets(true, false, isRtl = false, strokeWidthPx = stroke)
+        )
+        assertEquals(
+            -stroke to 0,
+            PeriodPillDrawableHelper.computeStrokeEdgeInsets(true, false, isRtl = true, strokeWidthPx = stroke)
+        )
+    }
+
+    @Test
+    fun `stroke insets middle pill hides both edges in LTR and RTL`() {
+        assertEquals(
+            -stroke to -stroke,
+            PeriodPillDrawableHelper.computeStrokeEdgeInsets(false, false, isRtl = false, strokeWidthPx = stroke)
+        )
+        assertEquals(
+            -stroke to -stroke,
+            PeriodPillDrawableHelper.computeStrokeEdgeInsets(false, false, isRtl = true, strokeWidthPx = stroke)
+        )
+    }
+
+    @Test
+    fun `stroke insets end-only pill hides left edge in LTR and right edge in RTL`() {
+        assertEquals(
+            -stroke to 0,
+            PeriodPillDrawableHelper.computeStrokeEdgeInsets(false, true, isRtl = false, strokeWidthPx = stroke)
+        )
+        assertEquals(
+            0 to -stroke,
+            PeriodPillDrawableHelper.computeStrokeEdgeInsets(false, true, isRtl = true, strokeWidthPx = stroke)
         )
     }
 }

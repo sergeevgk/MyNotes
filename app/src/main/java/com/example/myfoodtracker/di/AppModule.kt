@@ -34,6 +34,7 @@ import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.EnsureImplicitLocalProfileUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
 import com.example.myfoodtracker.domain.usecase.GetCalendarMonthUseCase
+import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
 import com.example.myfoodtracker.domain.usecase.GetDailyRecordUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesByDateUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesUseCase
@@ -65,9 +66,11 @@ import com.example.myfoodtracker.presentation.viewmodel.RecipeViewModel
 import com.example.myfoodtracker.presentation.viewmodel.SettingsViewModel
 import android.content.Context
 import com.example.myfoodtracker.data.local.SharedPrefsPasscodeLockStore
+import com.example.myfoodtracker.data.local.SharedPrefsCyclePreferencesStore
 import com.example.myfoodtracker.data.local.SharedPrefsSessionStorage
 import com.example.myfoodtracker.data.local.SharedPrefsPasscodeAttemptTracker
 import com.example.myfoodtracker.domain.repository.PasscodeAttemptStore
+import com.example.myfoodtracker.domain.repository.CyclePreferencesStore
 import com.example.myfoodtracker.domain.repository.PasscodeLockStore
 import com.example.myfoodtracker.domain.repository.SessionStorage
 import com.example.myfoodtracker.presentation.navigation.WarmResumeLockGate
@@ -141,6 +144,7 @@ val appModule = module {
     single<WaterRepository> { WaterRepositoryImpl(get(), get()) }
     single<PeriodRepository> { PeriodRepositoryImpl(get()) }
     single<DailyEntryRepository> { DailyEntryRepositoryImpl(get()) }
+    single<CyclePreferencesStore> { SharedPrefsCyclePreferencesStore(get()) }
 
     // Use Cases
     factory { GetMealEntriesUseCase(get()) }
@@ -166,7 +170,8 @@ val appModule = module {
     factory { LogRecipeUseCase(get(), get()) }
     factory { ExportLogsUseCase(get(), get()) }
     factory { BackupDatabaseUseCase() }
-    factory { GetCalendarMonthUseCase(get(), get()) }
+    factory { GetCalendarMonthUseCase(get(), get(), get()) }
+    factory { PredictCyclesUseCase(get(), get()) }
     factory { GetDailyRecordUseCase(get(), get()) }
     factory { SaveDailyRecordUseCase(get()) }
     factory { HasCalendarHistoryUseCase(get(), get()) }

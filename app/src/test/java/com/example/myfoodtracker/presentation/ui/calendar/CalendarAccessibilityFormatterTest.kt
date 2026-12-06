@@ -13,6 +13,7 @@ class CalendarAccessibilityFormatterTest {
     private val englishLabels = CalendarAccessibilityFormatter.Labels(
         todayTemplate = { date -> "$date, Today" },
         periodActive = "Period active",
+        periodProjected = "Projected period day",
         periodActiveFlowTemplate = { flow -> "Period active, $flow flow" },
         notesLoggedTemplate = { items -> "$items logged" },
         categoryWellness = "wellness",
@@ -93,6 +94,7 @@ class CalendarAccessibilityFormatterTest {
         val germanLabels = CalendarAccessibilityFormatter.Labels(
             todayTemplate = { date -> "$date, Heute" },
             periodActive = "Periode aktiv",
+            periodProjected = "Prognostizierter Periodentag",
             periodActiveFlowTemplate = { flow -> "Periode aktiv, $flow" },
             notesLoggedTemplate = { items -> "$items protokolliert" },
             categoryWellness = "Wohlbefinden",
@@ -126,5 +128,60 @@ class CalendarAccessibilityFormatterTest {
             "Dienstag, 3. November 2026, Heute. Periode aktiv, Stark. Tagebucheintrag protokolliert.",
             result
         )
+    }
+
+    @Test
+    fun `projected period day announces projected label instead of period active`() {
+        val day = CalendarDay(
+            date = LocalDate.of(2026, 12, 1),
+            dayNumber = "1",
+            isCurrentMonth = true,
+            isToday = false,
+            contentDescription = "Tuesday, December 1, 2026",
+            periodPill = PeriodPillUiModel(isStart = true, isEnd = false, isConfirmed = false),
+            periodFlow = null
+        )
+
+        val result = CalendarAccessibilityFormatter.formatDayDescription(day, englishLabels, Locale.US)
+
+        assertEquals("Tuesday, December 1, 2026. Projected period day.", result)
+    }
+
+    @Test
+    fun `projected period day with logged journal note combines both extras`() {
+        val day = CalendarDay(
+            date = LocalDate.of(2026, 12, 2),
+            dayNumber = "2",
+            isCurrentMonth = true,
+            isToday = false,
+            contentDescription = "Wednesday, December 2, 2026",
+            periodPill = PeriodPillUiModel(isStart = false, isEnd = false, isConfirmed = false),
+            periodFlow = null,
+            hasFreeformNote = true
+        )
+
+        val result = CalendarAccessibilityFormatter.formatDayDescription(day, englishLabels, Locale.US)
+
+        assertEquals(
+            "Wednesday, December 2, 2026. Projected period day. Journal note logged.",
+            result
+        )
+    }
+
+    @Test
+    fun `projected period day never announces flow labels even when flow is set`() {
+        val day = CalendarDay(
+            date = LocalDate.of(2026, 12, 3),
+            dayNumber = "3",
+            isCurrentMonth = true,
+            isToday = false,
+            contentDescription = "Thursday, December 3, 2026",
+            periodPill = PeriodPillUiModel(isStart = false, isEnd = true, isConfirmed = false),
+            periodFlow = FlowIntensity.HEAVY
+        )
+
+        val result = CalendarAccessibilityFormatter.formatDayDescription(day, englishLabels, Locale.US)
+
+        assertEquals("Thursday, December 3, 2026. Projected period day.", result)
     }
 }

@@ -7,8 +7,10 @@ import com.example.myfoodtracker.domain.model.FlowIntensity
 import com.example.myfoodtracker.domain.model.PeriodLog
 import com.example.myfoodtracker.domain.repository.DailyEntryRepository
 import com.example.myfoodtracker.domain.repository.PeriodRepository
+import com.example.myfoodtracker.domain.repository.CyclePreferencesStore
 import com.example.myfoodtracker.domain.usecase.GetCalendarMonthUseCase
 import com.example.myfoodtracker.domain.usecase.HasCalendarHistoryUseCase
+import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
 import com.example.myfoodtracker.presentation.ui.calendar.CalendarMonthHelper
 import com.example.myfoodtracker.presentation.ui.calendar.CalendarPagerAdapter
 import org.junit.After
@@ -31,6 +33,7 @@ class CalendarViewModelTest {
     private lateinit var originalLocale: Locale
     private lateinit var periodRepository: FakePeriodRepository
     private lateinit var dailyEntryRepository: FakeDailyEntryRepository
+    private lateinit var cyclePreferencesStore: FakeCyclePreferencesStore
     private lateinit var getCalendarMonthUseCase: GetCalendarMonthUseCase
     private lateinit var hasCalendarHistoryUseCase: HasCalendarHistoryUseCase
 
@@ -40,7 +43,12 @@ class CalendarViewModelTest {
         Locale.setDefault(Locale.US)
         periodRepository = FakePeriodRepository()
         dailyEntryRepository = FakeDailyEntryRepository()
-        getCalendarMonthUseCase = GetCalendarMonthUseCase(periodRepository, dailyEntryRepository)
+        cyclePreferencesStore = FakeCyclePreferencesStore()
+        getCalendarMonthUseCase = GetCalendarMonthUseCase(
+            periodRepository = periodRepository,
+            dailyEntryRepository = dailyEntryRepository,
+            predictCyclesUseCase = PredictCyclesUseCase(periodRepository, cyclePreferencesStore)
+        )
         hasCalendarHistoryUseCase = HasCalendarHistoryUseCase(periodRepository, dailyEntryRepository)
     }
 
@@ -202,12 +210,41 @@ class CalendarViewModelTest {
         val observer = Observer<CalendarUiState> { }
         viewModel.uiState.observeForever(observer)
         try {
-            assertEquals(1, periodRepository.rangeQueryCount)
+            assertEquals(1, periodRepository.allLogsQueryCount)
             assertEquals(1, dailyEntryRepository.rangeQueryCount)
 
             viewModel.getMonthDays(anchor)
-            assertEquals(1, periodRepository.rangeQueryCount)
+            assertEquals(1, periodRepository.allLogsQueryCount)
             assertEquals(1, dailyEntryRepository.rangeQueryCount)
+        } finally {
+            viewModel.uiState.removeObserver(observer)
+        }
+    }
+
+    @Test
+    fun `logging confirmed period in month 1 and refreshing projects unconfirmed pills in month 2`() {
+        val anchor = YearMonth.of(2026, 11)
+        val viewModel = createViewModel(anchor)
+        val observer = Observer<CalendarUiState> { }
+        viewModel.uiState.observeForever(observer)
+        try {
+            // Confirmed period 11/10..11/11; baseline 28d projects the next span at 12/8..12/12.
+            periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 10), flowIntensity = FlowIntensity.MEDIUM))
+            periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 11), flowIntensity = FlowIntensity.MEDIUM))
+            viewModel.refreshMonthData()
+
+            val december = viewModel.getMonthDays(YearMonth.of(2026, 12))
+            val projectedStart = december.first { it.date == LocalDate.of(2026, 12, 8) }
+            val projectedEnd = december.first { it.date == LocalDate.of(2026, 12, 12) }
+
+            assertNotNull(projectedStart.periodPill)
+            assertFalse(projectedStart.periodPill!!.isConfirmed)
+            assertTrue(projectedStart.periodPill!!.isStart)
+            assertTrue(projectedStart.periodPill!!.isEnd == false)
+
+            assertNotNull(projectedEnd.periodPill)
+            assertFalse(projectedEnd.periodPill!!.isConfirmed)
+            assertTrue(projectedEnd.periodPill!!.isEnd)
         } finally {
             viewModel.uiState.removeObserver(observer)
         }
@@ -257,13 +294,17 @@ class CalendarViewModelTest {
     private class FakePeriodRepository : PeriodRepository {
         private val logs = mutableListOf<PeriodLog>()
         var rangeQueryCount: Int = 0
+        var allLogsQueryCount: Int = 0
 
         override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> {
             rangeQueryCount++
             return logs.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
         }
 
-        override fun getAllLogs(): List<PeriodLog> = logs.toList()
+        override fun getAllLogs(): List<PeriodLog> {
+            allLogsQueryCount++
+            return logs.toList()
+        }
 
         override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
 
@@ -278,6 +319,38 @@ class CalendarViewModelTest {
         }
 
         override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
+    }
+
+    private class FakeCyclePreferencesStore : CyclePreferencesStore {
+        var storedBaselineCycleLength: Int = 28
+        var storedBaselinePeriodDuration: Int = 5
+        var storedIncludedAnomalyStartDates: Set<LocalDate> = emptySet()
+
+        override fun getBaselineCycleLength(): Int = storedBaselineCycleLength
+
+        override fun setBaselineCycleLength(days: Int) {
+            storedBaselineCycleLength = days
+        }
+
+        override fun getBaselinePeriodDuration(): Int = storedBaselinePeriodDuration
+
+        override fun setBaselinePeriodDuration(days: Int) {
+            storedBaselinePeriodDuration = days
+        }
+
+        override fun getIncludedAnomalyStartDates(): Set<LocalDate> = storedIncludedAnomalyStartDates
+
+        override fun setAnomalyIncluded(cycleStartDate: LocalDate, included: Boolean) {
+            storedIncludedAnomalyStartDates = if (included) {
+                storedIncludedAnomalyStartDates + cycleStartDate
+            } else {
+                storedIncludedAnomalyStartDates - cycleStartDate
+            }
+        }
+
+        override fun pruneStaleAnomalyOverrides(validCycleStartDates: Set<LocalDate>) {
+            storedIncludedAnomalyStartDates = storedIncludedAnomalyStartDates intersect validCycleStartDates
+        }
     }
 
     private class FakeDailyEntryRepository : DailyEntryRepository {

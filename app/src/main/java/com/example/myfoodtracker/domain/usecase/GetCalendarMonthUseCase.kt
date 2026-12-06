@@ -2,21 +2,19 @@ package com.example.myfoodtracker.domain.usecase
 
 import com.example.myfoodtracker.domain.model.CalendarDaySummary
 import com.example.myfoodtracker.domain.model.DailyEntry
-import com.example.myfoodtracker.domain.model.PeriodLog
-import com.example.myfoodtracker.domain.model.PeriodSpan
 import com.example.myfoodtracker.domain.model.StatusDotCategory
 import com.example.myfoodtracker.domain.repository.DailyEntryRepository
 import com.example.myfoodtracker.domain.repository.PeriodRepository
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 /**
- * Pure domain use case that reconstructs confirmed period spans (bridging 1-day gaps without
- * mutating underlying records) and computes deterministic status dot categories for a date range.
+ * Pure domain use case that computes per-day calendar summaries, delegating confirmed period
+ * span reconstruction and projected span computation to [PredictCyclesUseCase] (AD-11).
  */
 class GetCalendarMonthUseCase(
     private val periodRepository: PeriodRepository,
-    private val dailyEntryRepository: DailyEntryRepository
+    private val dailyEntryRepository: DailyEntryRepository,
+    private val predictCyclesUseCase: PredictCyclesUseCase
 ) {
 
     operator fun invoke(
@@ -25,14 +23,11 @@ class GetCalendarMonthUseCase(
     ): Map<LocalDate, CalendarDaySummary> {
         if (gridStartDate.isAfter(gridEndDate)) return emptyMap()
 
-        val confirmedLogs = periodRepository
-            .getLogsByDateRange(
-                startDate = gridStartDate.minusDays(SPAN_LOOKAHEAD_DAYS),
-                endDate = gridEndDate.plusDays(SPAN_LOOKAHEAD_DAYS)
-            )
-            .filter { it.isConfirmed }
-
-        val spans = reconstructPeriodSpans(confirmedLogs)
+        val confirmedLogs = periodRepository.getAllLogs().filter { it.isConfirmed }
+        val prediction =
+            predictCyclesUseCase.computeFromLogs(confirmedLogs, horizonEndDate = gridEndDate)
+        val confirmedSpans = prediction.confirmedSpans
+        val projectedSpans = prediction.projectedSpans
         val logsByDate = confirmedLogs.associateBy { it.date }
 
         val entriesByDate = dailyEntryRepository
@@ -42,7 +37,9 @@ class GetCalendarMonthUseCase(
         val summaries = LinkedHashMap<LocalDate, CalendarDaySummary>()
         var cursor = gridStartDate
         while (!cursor.isAfter(gridEndDate)) {
-            val span = spans.firstOrNull { it.contains(cursor) }
+            // Confirmed spans always take precedence over projected spans.
+            val confirmedSpan = confirmedSpans.firstOrNull { it.contains(cursor) }
+            val span = confirmedSpan ?: projectedSpans.firstOrNull { it.contains(cursor) }
             val entry = entriesByDate[cursor]
             if (span != null || entry != null) {
                 val hasWellness = entry != null &&
@@ -51,13 +48,24 @@ class GetCalendarMonthUseCase(
                 val hasSymptoms = entry != null && entry.symptoms.any { it.isNotBlank() }
                 val hasFreeformNote = entry != null && !entry.freeformNote.isNullOrBlank()
 
+                val isPeriodStart = when {
+                    span == null -> false
+                    span.isConfirmed -> cursor == span.startDate
+                    else -> cursor == span.startDate || confirmedSpans.any { it.contains(cursor.minusDays(1)) }
+                }
+                val isPeriodEnd = when {
+                    span == null -> false
+                    span.isConfirmed -> cursor == span.endDate
+                    else -> cursor == span.endDate || confirmedSpans.any { it.contains(cursor.plusDays(1)) }
+                }
+
                 summaries[cursor] = CalendarDaySummary(
                     date = cursor,
                     isPeriodActive = span != null,
-                    isPeriodStart = span != null && cursor == span.startDate,
-                    isPeriodEnd = span != null && cursor == span.endDate,
+                    isPeriodStart = isPeriodStart,
+                    isPeriodEnd = isPeriodEnd,
                     isPeriodConfirmed = span?.isConfirmed ?: true,
-                    periodFlow = if (span != null) logsByDate[cursor]?.flowIntensity else null,
+                    periodFlow = if (span != null && span.isConfirmed) logsByDate[cursor]?.flowIntensity else null,
                     statusDots = computeStatusDots(entry),
                     hasWellness = hasWellness,
                     hasMood = hasMood,
@@ -68,42 +76,6 @@ class GetCalendarMonthUseCase(
             cursor = cursor.plusDays(1)
         }
         return summaries
-    }
-
-    internal fun reconstructPeriodSpans(logs: List<PeriodLog>): List<PeriodSpan> {
-        val confirmed = logs.filter { it.isConfirmed }
-        if (confirmed.isEmpty()) return emptyList()
-        val sorted = confirmed.sortedBy { it.date }
-        val spans = mutableListOf<PeriodSpan>()
-        var groupStart = sorted.first()
-        var groupEnd = sorted.first()
-
-        for (index in 1 until sorted.size) {
-            val current = sorted[index]
-            val gapDays = ChronoUnit.DAYS.between(groupEnd.date, current.date) - 1
-            if (gapDays <= MAX_BRIDGED_GAP_DAYS) {
-                groupEnd = current
-            } else {
-                spans.add(
-                    PeriodSpan(
-                        startDate = groupStart.date,
-                        endDate = groupEnd.date,
-                        isConfirmed = true
-                    )
-                )
-                groupStart = current
-                groupEnd = current
-            }
-        }
-
-        spans.add(
-            PeriodSpan(
-                startDate = groupStart.date,
-                endDate = groupEnd.date,
-                isConfirmed = true
-            )
-        )
-        return spans
     }
 
     internal fun computeStatusDots(entry: DailyEntry?): List<StatusDotCategory> {
@@ -125,8 +97,6 @@ class GetCalendarMonthUseCase(
     }
 
     private companion object {
-        const val SPAN_LOOKAHEAD_DAYS = 14L
-        const val MAX_BRIDGED_GAP_DAYS = 1L
         const val MAX_STATUS_DOTS = 3
     }
 }

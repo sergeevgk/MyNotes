@@ -270,6 +270,7 @@
     <string name="cd_next_month">Next month</string>
     <string name="cd_calendar_today">%1$s, Today</string>
     <string name="cd_period_active">Period active</string>
+    <string name="cd_period_projected">Projected period day</string>
     <string name="cd_period_active_flow">Period active, %1$s flow</string>
     <string name="cd_notes_logged">%1$s logged</string>
     <string name="cd_category_wellness">wellness</string>

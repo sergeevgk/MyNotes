@@ -14,6 +14,7 @@ object CalendarAccessibilityFormatter {
     internal data class Labels(
         val todayTemplate: (String) -> String,
         val periodActive: String,
+        val periodProjected: String,
         val periodActiveFlowTemplate: (String) -> String,
         val notesLoggedTemplate: (String) -> String,
         val categoryWellness: String,
@@ -31,6 +32,7 @@ object CalendarAccessibilityFormatter {
         val labels = Labels(
             todayTemplate = { date -> context.getString(R.string.cd_calendar_today, date) },
             periodActive = context.getString(R.string.cd_period_active),
+            periodProjected = context.getString(R.string.cd_period_projected),
             periodActiveFlowTemplate = { flow -> context.getString(R.string.cd_period_active_flow, flow) },
             notesLoggedTemplate = { items -> context.getString(R.string.cd_notes_logged, items) },
             categoryWellness = context.getString(R.string.cd_category_wellness),
@@ -63,12 +65,16 @@ object CalendarAccessibilityFormatter {
 
         val extras = mutableListOf<String>()
         if (day.periodPill != null) {
-            val flow = day.periodFlow
-            if (flow != null) {
-                val flowText = labels.flowLabels[flow] ?: flow.name
-                extras.add(labels.periodActiveFlowTemplate(flowText))
+            if (!day.periodPill.isConfirmed) {
+                extras.add(labels.periodProjected)
             } else {
-                extras.add(labels.periodActive)
+                val flow = day.periodFlow
+                if (flow != null) {
+                    val flowText = labels.flowLabels[flow] ?: flow.name
+                    extras.add(labels.periodActiveFlowTemplate(flowText))
+                } else {
+                    extras.add(labels.periodActive)
+                }
             }
         }
 
