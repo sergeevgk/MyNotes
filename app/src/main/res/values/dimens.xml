@@ -31,6 +31,10 @@
     <dimen name="calendar_margin_tablet">24dp</dimen>
     <dimen name="calendar_outer_margin">0dp</dimen>
 
+    <!-- Settings responsive layout (Story 4.2) -->
+    <dimen name="settings_max_width">640dp</dimen>
+    <dimen name="settings_horizontal_padding">16dp</dimen>
+
     <!-- Daily Entry Bottom Sheet (Story 3.3) -->
     <dimen name="radius_sheet_top">16dp</dimen>
     <dimen name="bottom_sheet_max_width">560dp</dimen>

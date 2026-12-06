@@ -6,9 +6,13 @@ import com.example.myfoodtracker.domain.model.DailyGoal
 import com.example.myfoodtracker.domain.model.ExportFormat
 import com.example.myfoodtracker.domain.model.ExportPayload
 import com.example.myfoodtracker.domain.model.Food
+import com.example.myfoodtracker.domain.model.FlowIntensity
 import com.example.myfoodtracker.domain.model.MealEntry
+import com.example.myfoodtracker.domain.model.PeriodLog
 import com.example.myfoodtracker.domain.model.UserProfile
+import com.example.myfoodtracker.domain.repository.CyclePreferencesStore
 import com.example.myfoodtracker.domain.repository.MealRepository
+import com.example.myfoodtracker.domain.repository.PeriodRepository
 import com.example.myfoodtracker.domain.repository.SessionRepository
 import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase
 import com.example.myfoodtracker.domain.model.WaterLog
@@ -21,7 +25,10 @@ import com.example.myfoodtracker.domain.usecase.FakeAuthUserRepository
 import com.example.myfoodtracker.domain.usecase.FakePasscodeAttemptStore
 import com.example.myfoodtracker.domain.usecase.FakePasscodeLockStore
 import com.example.myfoodtracker.domain.usecase.LogoutUseCase
+import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
 import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
+import com.example.myfoodtracker.presentation.ui.settings.model.CycleBaselineError
+import com.example.myfoodtracker.presentation.ui.settings.model.CycleSettingsUiState
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
 import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
 import com.example.myfoodtracker.presentation.ui.settings.model.RestoreState
@@ -63,6 +70,9 @@ class SettingsViewModelTest {
     private lateinit var logoutUseCase: LogoutUseCase
     private lateinit var enablePasscodeLockUseCase: EnablePasscodeLockUseCase
     private lateinit var disablePasscodeLockUseCase: DisablePasscodeLockUseCase
+    private lateinit var fakePeriodRepository: FakePeriodRepository
+    private lateinit var fakeCyclePreferencesStore: FakeCyclePreferencesStore
+    private lateinit var predictCyclesUseCase: PredictCyclesUseCase
     private lateinit var viewModel: SettingsViewModel
 
     private lateinit var testUser: UserProfile
@@ -94,6 +104,9 @@ class SettingsViewModelTest {
             fakeLockStore,
             fakeAttemptStore
         )
+        fakePeriodRepository = FakePeriodRepository()
+        fakeCyclePreferencesStore = FakeCyclePreferencesStore()
+        predictCyclesUseCase = PredictCyclesUseCase(fakePeriodRepository, fakeCyclePreferencesStore)
         viewModel = SettingsViewModel(
             exportLogsUseCase = exportLogsUseCase,
             sessionRepository = fakeSessionRepository,
@@ -102,6 +115,8 @@ class SettingsViewModelTest {
             passcodeLockStore = fakeLockStore,
             enablePasscodeLockUseCase = enablePasscodeLockUseCase,
             disablePasscodeLockUseCase = disablePasscodeLockUseCase,
+            cyclePreferencesStore = fakeCyclePreferencesStore,
+            predictCyclesUseCase = predictCyclesUseCase,
             backgroundDispatcher = testDispatcher
         )
     }
@@ -610,6 +625,171 @@ class SettingsViewModelTest {
     }
 
 
+    // --- Cycle & Rhythm (Story 4.2) --------------------------------------------------
+
+    private fun seedSpan(start: LocalDate, lengthDays: Int) {
+        (0 until lengthDays).forEach { offset ->
+            fakePeriodRepository.seed(
+                PeriodLog(date = start.plusDays(offset.toLong()), flowIntensity = FlowIntensity.MEDIUM)
+            )
+        }
+    }
+
+    @Test
+    fun init_cycleSettingsStateLoadsColdStartDefaults() {
+        val state = viewModel.cycleSettingsState.value
+
+        assertNotNull(state)
+        assertEquals(28, state!!.baselineCycleLengthDays)
+        assertEquals(5, state.baselinePeriodDurationDays)
+        assertEquals("28", state.cycleLengthInput)
+        assertEquals("5", state.periodDurationInput)
+        assertFalse(state.usedAdaptiveAverage)
+        assertEquals(0, state.validCyclesUsed)
+        assertEquals(28, state.predictedCycleLengthDays)
+        assertEquals(5, state.predictedBleedingDurationDays)
+        assertTrue(state.anomalyCycles.isEmpty())
+        assertNull(state.cycleLengthError)
+        assertNull(state.periodDurationError)
+    }
+
+    @Test
+    fun onBaselineCycleLengthChanged_boundaryValidValuesPersistAndClearError() {
+        listOf("18", "28", "60").forEach { raw ->
+            viewModel.onBaselineCycleLengthChanged(raw)
+
+            val state = viewModel.cycleSettingsState.value!!
+            assertEquals(raw.toInt(), state.baselineCycleLengthDays)
+            assertEquals(raw, state.cycleLengthInput)
+            assertNull(state.cycleLengthError)
+            assertEquals(raw.toInt(), fakeCyclePreferencesStore.storedBaselineCycleLength)
+            // Cold start: the prediction engine uses the persisted baseline directly.
+            assertEquals(raw.toInt(), state.predictedCycleLengthDays)
+        }
+    }
+
+    @Test
+    fun onBaselineCycleLengthChanged_invalidValuesSetErrorAndNeverPersist() {
+        listOf("", "   ", "abc", "17", "61", "-5").forEach { raw ->
+            viewModel.onBaselineCycleLengthChanged(raw)
+
+            val state = viewModel.cycleSettingsState.value!!
+            assertEquals(CycleBaselineError.OUT_OF_RANGE, state.cycleLengthError)
+            assertEquals(raw, state.cycleLengthInput)
+            // The previously persisted valid value must stay untouched.
+            assertEquals(28, fakeCyclePreferencesStore.storedBaselineCycleLength)
+            assertEquals(28, state.baselineCycleLengthDays)
+        }
+    }
+
+    @Test
+    fun onBaselinePeriodDurationChanged_boundaryValidValuesPersistAndClearError() {
+        listOf("1", "5", "15").forEach { raw ->
+            viewModel.onBaselinePeriodDurationChanged(raw)
+
+            val state = viewModel.cycleSettingsState.value!!
+            assertEquals(raw.toInt(), state.baselinePeriodDurationDays)
+            assertEquals(raw, state.periodDurationInput)
+            assertNull(state.periodDurationError)
+            assertEquals(raw.toInt(), fakeCyclePreferencesStore.storedBaselinePeriodDuration)
+            assertEquals(raw.toInt(), state.predictedBleedingDurationDays)
+        }
+    }
+
+    @Test
+    fun onBaselinePeriodDurationChanged_invalidValuesSetErrorAndNeverPersist() {
+        listOf("", "0", "16", "abc").forEach { raw ->
+            viewModel.onBaselinePeriodDurationChanged(raw)
+
+            val state = viewModel.cycleSettingsState.value!!
+            assertEquals(CycleBaselineError.OUT_OF_RANGE, state.periodDurationError)
+            assertEquals(raw, state.periodDurationInput)
+            // The previously persisted valid value must stay untouched.
+            assertEquals(5, fakeCyclePreferencesStore.storedBaselinePeriodDuration)
+            assertEquals(5, state.baselinePeriodDurationDays)
+        }
+    }
+
+    @Test
+    fun refreshCycleSettings_listsOnlyAnomalyCyclesMostRecentFirst() {
+        // Cycle lengths between consecutive span starts: 15 (anomaly), 28, 29, 65 (anomaly).
+        seedSpan(LocalDate.of(2026, 8, 1), 5)
+        seedSpan(LocalDate.of(2026, 8, 16), 5)
+        seedSpan(LocalDate.of(2026, 9, 13), 5)
+        seedSpan(LocalDate.of(2026, 10, 12), 5)
+        seedSpan(LocalDate.of(2026, 12, 16), 5)
+
+        viewModel.refreshCycleSettings()
+
+        val state = viewModel.cycleSettingsState.value!!
+        assertEquals(2, state.anomalyCycles.size)
+
+        val recent = state.anomalyCycles[0]
+        assertEquals(LocalDate.of(2026, 10, 12), recent.startDate)
+        assertEquals(LocalDate.of(2026, 12, 15), recent.endDate)
+        assertEquals(65, recent.cycleLengthDays)
+        assertFalse(recent.isIncludedInPrediction)
+
+        val older = state.anomalyCycles[1]
+        assertEquals(LocalDate.of(2026, 8, 1), older.startDate)
+        assertEquals(LocalDate.of(2026, 8, 15), older.endDate)
+        assertEquals(15, older.cycleLengthDays)
+        assertFalse(older.isIncludedInPrediction)
+    }
+
+    @Test
+    fun setAnomalyIncluded_recalculatesAdaptiveAverageTransitionImmediately() {
+        // Cycles: 28, 28, 15 (anomaly) — 2 valid cycles, cold start.
+        seedSpan(LocalDate.of(2026, 8, 1), 5)
+        seedSpan(LocalDate.of(2026, 8, 29), 5)
+        seedSpan(LocalDate.of(2026, 9, 26), 5)
+        seedSpan(LocalDate.of(2026, 10, 11), 5)
+
+        viewModel.refreshCycleSettings()
+        var state = viewModel.cycleSettingsState.value!!
+        assertFalse(state.usedAdaptiveAverage)
+        assertEquals(2, state.validCyclesUsed)
+        assertEquals(1, state.anomalyCycles.size)
+        assertFalse(state.anomalyCycles.single().isIncludedInPrediction)
+
+        viewModel.setAnomalyIncluded(LocalDate.of(2026, 9, 26), true)
+
+        state = viewModel.cycleSettingsState.value!!
+        assertTrue(
+            fakeCyclePreferencesStore.storedIncludedAnomalyStartDates
+                .contains(LocalDate.of(2026, 9, 26))
+        )
+        assertTrue(state.anomalyCycles.single().isIncludedInPrediction)
+        assertTrue(state.usedAdaptiveAverage)
+        assertEquals(3, state.validCyclesUsed)
+
+        viewModel.setAnomalyIncluded(LocalDate.of(2026, 9, 26), false)
+
+        state = viewModel.cycleSettingsState.value!!
+        assertFalse(state.anomalyCycles.single().isIncludedInPrediction)
+        assertFalse(state.usedAdaptiveAverage)
+        assertEquals(2, state.validCyclesUsed)
+    }
+
+    @Test
+    fun refreshCycleSettings_preservesInProgressInvalidInputWhileRefreshingAnomalies() {
+        seedSpan(LocalDate.of(2026, 8, 1), 5)
+        seedSpan(LocalDate.of(2026, 8, 16), 5) // 15-day anomaly cycle
+        viewModel.refreshCycleSettings()
+
+        viewModel.onBaselineCycleLengthChanged("abc")
+        viewModel.onBaselinePeriodDurationChanged("0")
+
+        viewModel.refreshCycleSettings()
+
+        val state = viewModel.cycleSettingsState.value!!
+        assertEquals("abc", state.cycleLengthInput)
+        assertEquals(CycleBaselineError.OUT_OF_RANGE, state.cycleLengthError)
+        assertEquals("0", state.periodDurationInput)
+        assertEquals(CycleBaselineError.OUT_OF_RANGE, state.periodDurationError)
+        assertEquals(1, state.anomalyCycles.size)
+    }
+
     // --- Logout & Water Export (Story 8.4) ------------------------------------------
 
     @Test
@@ -709,5 +889,67 @@ class SettingsViewModelTest {
 
         override fun restoreMealEntry(entry: MealEntry): List<MealEntry> =
             throw UnsupportedOperationException("Not used by the export path")
+    }
+
+    private class FakePeriodRepository : PeriodRepository {
+        private val logs = mutableListOf<PeriodLog>()
+
+        fun seed(log: PeriodLog) {
+            logs.add(log)
+        }
+
+        override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> =
+            logs.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
+                .sortedBy { it.date }
+
+        override fun getAllLogs(): List<PeriodLog> = logs.sortedBy { it.date }
+
+        override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
+
+        override fun upsertLog(log: PeriodLog): Long {
+            logs.removeAll { it.date == log.date }
+            logs.add(log)
+            return log.id
+        }
+
+        override fun deleteLogByDate(date: LocalDate) {
+            logs.removeAll { it.date == date }
+        }
+
+        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
+    }
+
+    private class FakeCyclePreferencesStore : CyclePreferencesStore {
+        // Named `stored*` to avoid a JVM platform declaration clash with the
+        // interface getters (Story 4.1 pitfall).
+        var storedBaselineCycleLength: Int = 28
+        var storedBaselinePeriodDuration: Int = 5
+        var storedIncludedAnomalyStartDates: Set<LocalDate> = emptySet()
+
+        override fun getBaselineCycleLength(): Int = storedBaselineCycleLength
+
+        override fun setBaselineCycleLength(days: Int) {
+            storedBaselineCycleLength = days
+        }
+
+        override fun getBaselinePeriodDuration(): Int = storedBaselinePeriodDuration
+
+        override fun setBaselinePeriodDuration(days: Int) {
+            storedBaselinePeriodDuration = days
+        }
+
+        override fun getIncludedAnomalyStartDates(): Set<LocalDate> = storedIncludedAnomalyStartDates
+
+        override fun setAnomalyIncluded(cycleStartDate: LocalDate, included: Boolean) {
+            storedIncludedAnomalyStartDates = if (included) {
+                storedIncludedAnomalyStartDates + cycleStartDate
+            } else {
+                storedIncludedAnomalyStartDates - cycleStartDate
+            }
+        }
+
+        override fun pruneStaleAnomalyOverrides(validCycleStartDates: Set<LocalDate>) {
+            storedIncludedAnomalyStartDates = storedIncludedAnomalyStartDates intersect validCycleStartDates
+        }
     }
 }

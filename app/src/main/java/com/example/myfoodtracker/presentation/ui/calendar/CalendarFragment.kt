@@ -50,6 +50,11 @@ class CalendarFragment : Fragment() {
 
         hasCompletedInitialResume = false
         calendarViewModel.refreshLocale()
+        // Invalidate the ViewModel month cache before the pager renders: the
+        // ViewModel survives Calendar → Settings → Calendar tab switches, so
+        // baseline/anomaly changes made in Settings must not be shadowed by a
+        // stale cached projection (story 4.2 AC #7).
+        calendarViewModel.refreshMonthData()
         childFragmentManager.setFragmentResultListener(
             DailyEntryBottomSheet.REQUEST_KEY_SAVED,
             viewLifecycleOwner

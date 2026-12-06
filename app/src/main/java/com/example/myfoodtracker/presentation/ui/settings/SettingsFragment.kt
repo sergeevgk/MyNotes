@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.myfoodtracker.R
@@ -19,6 +20,7 @@ import com.example.myfoodtracker.data.backup.DatabaseBackupManager
 import com.example.myfoodtracker.data.export.LogExportFileWriter
 import com.example.myfoodtracker.databinding.DialogPasscodePinBinding
 import com.example.myfoodtracker.databinding.FragmentSettingsBinding
+import com.example.myfoodtracker.databinding.ItemSettingsAnomalyCycleBinding
 import com.example.myfoodtracker.domain.model.BackupErrorReason
 import com.example.myfoodtracker.domain.model.BackupValidation
 import com.example.myfoodtracker.domain.model.ExportFormat
@@ -27,6 +29,7 @@ import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.presentation.navigation.WarmResumeLockGate
 import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
+import com.example.myfoodtracker.presentation.ui.settings.model.CycleSettingsUiState
 import com.example.myfoodtracker.presentation.ui.settings.model.DateRange
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
 import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
@@ -74,6 +77,20 @@ class SettingsFragment : Fragment() {
     private var pinDialog: AlertDialog? = null
     private var pinDialogBinding: DialogPasscodePinBinding? = null
     private var suppressSwitchListener: Boolean = false
+
+    /**
+     * Guards the baseline text fields: programmatic `setText` from the
+     * `cycleSettingsState` observer must not re-enter the ViewModel
+     * (feedback loop / cursor jump prevention).
+     */
+    private var suppressBaselineTextWatchers: Boolean = false
+
+    /**
+     * Cached anomaly row bindings keyed by cycle start date in display order so
+     * toggling a switch or editing baseline inputs updates rows in place without
+     * detaching active views (preserves switch animation and TalkBack focus).
+     */
+    private val anomalyRowBindings = linkedMapOf<LocalDate, ItemSettingsAnomalyCycleBinding>()
 
     private val createDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -244,6 +261,20 @@ class SettingsFragment : Fragment() {
                 getString(R.string.a11y_export_date_range, label)
         }
 
+        binding.etBaselineCycleLength.doAfterTextChanged { editable ->
+            if (suppressBaselineTextWatchers) return@doAfterTextChanged
+            viewModel.onBaselineCycleLengthChanged(editable?.toString().orEmpty())
+        }
+
+        binding.etBaselinePeriodDuration.doAfterTextChanged { editable ->
+            if (suppressBaselineTextWatchers) return@doAfterTextChanged
+            viewModel.onBaselinePeriodDurationChanged(editable?.toString().orEmpty())
+        }
+
+        viewModel.cycleSettingsState.observe(viewLifecycleOwner) { state ->
+            renderCycleSettings(state)
+        }
+
         viewModel.exportState.observe(viewLifecycleOwner) { state ->
             when (state) {
                 is ExportState.Ready -> handleReady(state.payload)
@@ -278,6 +309,8 @@ class SettingsFragment : Fragment() {
         super.onResume()
         // The profile may have changed while the screen was in the background.
         viewModel.refreshProfile()
+        // Periods logged on the Calendar tab must appear here immediately.
+        viewModel.refreshCycleSettings()
     }
 
     // --- Export --------------------------------------------------------------------
@@ -600,6 +633,119 @@ class SettingsFragment : Fragment() {
         )
     }
 
+    // --- Cycle & Rhythm (Story 4.2) --------------------------------------------------
+
+    /**
+     * Renders the Cycle & Rhythm card. The text fields are only touched when
+     * their content differs from the state — programmatic `setText` is guarded
+     * by [suppressBaselineTextWatchers] so no feedback loop or cursor jump
+     * happens while the user is typing.
+     */
+    private fun renderCycleSettings(state: CycleSettingsUiState) {
+        suppressBaselineTextWatchers = true
+        try {
+            if (binding.etBaselineCycleLength.text?.toString() != state.cycleLengthInput) {
+                binding.etBaselineCycleLength.setText(state.cycleLengthInput)
+                binding.etBaselineCycleLength.setSelection(
+                    binding.etBaselineCycleLength.text?.length ?: 0
+                )
+            }
+            if (binding.etBaselinePeriodDuration.text?.toString() != state.periodDurationInput) {
+                binding.etBaselinePeriodDuration.setText(state.periodDurationInput)
+                binding.etBaselinePeriodDuration.setSelection(
+                    binding.etBaselinePeriodDuration.text?.length ?: 0
+                )
+            }
+        } finally {
+            suppressBaselineTextWatchers = false
+        }
+
+        binding.tilBaselineCycleLength.error =
+            if (state.cycleLengthError != null) {
+                getString(R.string.settings_cycle_length_error)
+            } else {
+                null
+            }
+        binding.tilBaselinePeriodDuration.error =
+            if (state.periodDurationError != null) {
+                getString(R.string.settings_period_duration_error)
+            } else {
+                null
+            }
+
+        binding.tvCyclePredictionStatus.text =
+            if (state.usedAdaptiveAverage) {
+                getString(
+                    R.string.settings_cycle_adaptive_status,
+                    state.validCyclesUsed,
+                    state.predictedCycleLengthDays,
+                    state.predictedBleedingDurationDays
+                )
+            } else {
+                getString(
+                    R.string.settings_cycle_cold_start_status,
+                    state.baselineCycleLengthDays
+                )
+            }
+
+        renderAnomalyCycles(state)
+    }
+
+    /**
+     * Updates anomaly rows in place when the ordered set of anomaly start dates
+     * is unchanged; only rebuilds child views when the list membership or order
+     * changes. Hides the entire section when empty.
+     */
+    private fun renderAnomalyCycles(state: CycleSettingsUiState) {
+        binding.containerAnomaliesSection.visibility =
+            if (state.anomalyCycles.isEmpty()) View.GONE else View.VISIBLE
+
+        val desiredKeys = state.anomalyCycles.map { it.startDate }
+        if (anomalyRowBindings.keys.toList() != desiredKeys) {
+            anomalyRowBindings.clear()
+            binding.listAnomalyCycles.removeAllViews()
+            state.anomalyCycles.forEach { item ->
+                val rowBinding = ItemSettingsAnomalyCycleBinding.inflate(
+                    layoutInflater,
+                    binding.listAnomalyCycles,
+                    false
+                )
+                anomalyRowBindings[item.startDate] = rowBinding
+                binding.listAnomalyCycles.addView(rowBinding.root)
+            }
+        }
+
+        state.anomalyCycles.forEach { item ->
+            val rowBinding = anomalyRowBindings[item.startDate] ?: return@forEach
+            val rangeLabel = formatRange(DateRange(item.startDate, item.endDate))
+            val startDateLabel = item.startDate.format(rangeEndFormatter)
+            rowBinding.tvAnomalyDateRange.text = rangeLabel
+            rowBinding.tvAnomalyDescription.text = getString(
+                if (item.isIncludedInPrediction) {
+                    R.string.settings_anomaly_included_format
+                } else {
+                    R.string.settings_anomaly_excluded_format
+                },
+                item.cycleLengthDays
+            )
+            rowBinding.switchAnomalyInclude.contentDescription = getString(
+                R.string.a11y_switch_anomaly_include,
+                item.cycleLengthDays,
+                startDateLabel
+            )
+            rowBinding.switchAnomalyInclude.setOnCheckedChangeListener(null)
+            if (rowBinding.switchAnomalyInclude.isChecked != item.isIncludedInPrediction) {
+                rowBinding.switchAnomalyInclude.isChecked = item.isIncludedInPrediction
+            }
+            rowBinding.switchAnomalyInclude.setOnCheckedChangeListener { _, isChecked ->
+                if (isChecked == item.isIncludedInPrediction) {
+                    return@setOnCheckedChangeListener
+                }
+                viewModel.setAnomalyIncluded(item.startDate, isChecked)
+            }
+        }
+    }
+
     // --- Feedback ------------------------------------------------------------------
 
     private fun showSuccess(payload: ExportPayload) {
@@ -737,6 +883,7 @@ class SettingsFragment : Fragment() {
     override fun onDestroyView() {
         dismissRestoreDialog()
         dismissPinDialog()
+        anomalyRowBindings.clear()
         super.onDestroyView()
         _binding = null
     }

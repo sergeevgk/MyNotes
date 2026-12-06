@@ -4,299 +4,442 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface_app_bg"
+    android:background="@color/surface_base"
     android:fillViewport="true">
 
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/padding_screen">
+        android:paddingHorizontal="@dimen/settings_horizontal_padding"
+        android:paddingTop="@dimen/padding_screen"
+        android:paddingBottom="@dimen/padding_screen">
 
-        <!-- Active profile header -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/margin_section"
-            app:cardBackgroundColor="@color/surface_card_bg"
-            app:cardCornerRadius="@dimen/radius_card_medium"
-            app:cardElevation="2dp"
-            app:strokeWidth="0dp">
+            android:orientation="vertical"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="0.0"
+            app:layout_constraintWidth_max="@dimen/settings_max_width">
 
-            <LinearLayout
+            <!-- Active profile header -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/padding_card">
-
-                <TextView
-                    android:id="@+id/tv_settings_username"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/text_primary"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    tools:text="Signed in as Georgii" />
-
-                <TextView
-                    android:id="@+id/tv_settings_profile_id"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_tiny"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp"
-                    tools:text="Active Profile ID: user-1" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_settings_logout"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/settings_lock_now"
-                    android:textColor="@color/danger_red"
-                    android:visibility="gone"
-                    app:strokeColor="@color/danger_red"
-                    android:contentDescription="@string/a11y_settings_lock_now" />
-
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Privacy &amp; Passcode Lock (Story 2.3) -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/margin_section"
-            app:cardBackgroundColor="@color/surface_raised"
-            app:cardCornerRadius="@dimen/radius_card_medium"
-            app:cardElevation="1dp"
-            app:strokeColor="@color/border_hairline"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="@dimen/padding_card">
+                android:layout_marginBottom="@dimen/margin_section"
+                app:cardBackgroundColor="@color/surface_card_bg"
+                app:cardCornerRadius="@dimen/radius_card_medium"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/margin_small"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="@dimen/padding_card">
 
                     <TextView
-                        android:id="@+id/tv_passcode_lock_title"
+                        android:id="@+id/tv_settings_username"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/settings_passcode_lock_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        tools:text="Signed in as Georgii" />
+
+                    <TextView
+                        android:id="@+id/tv_settings_profile_id"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_tiny"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        tools:text="Active Profile ID: user-1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_settings_logout"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:contentDescription="@string/a11y_settings_lock_now"
+                        android:minHeight="@dimen/min_touch_target"
+                        android:text="@string/settings_lock_now"
+                        android:textColor="@color/danger_red"
+                        android:visibility="gone"
+                        app:strokeColor="@color/danger_red" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Privacy &amp; Passcode Lock (Story 2.3) -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/margin_section"
+                app:cardBackgroundColor="@color/surface_raised"
+                app:cardCornerRadius="@dimen/radius_card_medium"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/border_hairline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/padding_card">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/margin_small"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_passcode_lock_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_passcode_lock_title"
+                            android:textColor="@color/ink_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_passcode_lock_summary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/settings_passcode_lock_summary"
+                            android:textColor="@color/ink_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_passcode_lock"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/a11y_switch_passcode_lock"
+                        android:minHeight="@dimen/min_touch_target"
+                        app:trackTint="@color/selector_switch_track_tint" />
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Cycle &amp; Rhythm (Story 4.2) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_cycle_settings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/margin_section"
+                app:cardBackgroundColor="@color/surface_raised"
+                app:cardCornerRadius="@dimen/radius_card_medium"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/border_hairline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/padding_card">
+
+                    <TextView
+                        android:id="@+id/tv_cycle_section_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        android:text="@string/settings_section_cycle"
                         android:textColor="@color/ink_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tv_passcode_lock_summary"
+                        android:id="@+id/tv_cycle_prediction_status"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/settings_passcode_lock_summary"
+                        android:fontFeatureSettings="tnum"
                         android:textColor="@color/ink_secondary"
-                        android:textSize="13sp" />
+                        android:textSize="13sp"
+                        tools:text="Projected using your 28-day baseline. Updates after 3 cycles." />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_baseline_cycle_length"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_section"
+                        android:hint="@string/settings_cycle_length_label"
+                        app:boxCornerRadiusBottomEnd="8dp"
+                        app:boxCornerRadiusBottomStart="8dp"
+                        app:boxCornerRadiusTopEnd="8dp"
+                        app:boxCornerRadiusTopStart="8dp"
+                        app:boxStrokeErrorColor="@color/danger"
+                        app:errorEnabled="true"
+                        app:errorTextColor="@color/danger"
+                        app:suffixText="@string/settings_days_suffix">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_baseline_cycle_length"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:inputType="number"
+                            android:maxLength="3"
+                            android:maxLines="1"
+                            android:minHeight="@dimen/min_touch_target"
+                            android:saveEnabled="false" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_baseline_period_duration"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:hint="@string/settings_period_duration_label"
+                        app:boxCornerRadiusBottomEnd="8dp"
+                        app:boxCornerRadiusBottomStart="8dp"
+                        app:boxCornerRadiusTopEnd="8dp"
+                        app:boxCornerRadiusTopStart="8dp"
+                        app:boxStrokeErrorColor="@color/danger"
+                        app:errorEnabled="true"
+                        app:errorTextColor="@color/danger"
+                        app:suffixText="@string/settings_days_suffix">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_baseline_period_duration"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:inputType="number"
+                            android:maxLength="2"
+                            android:maxLines="1"
+                            android:minHeight="@dimen/min_touch_target"
+                            android:saveEnabled="false" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Anomaly list: hidden unless flagged anomaly cycles exist -->
+                    <LinearLayout
+                        android:id="@+id/container_anomalies_section"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="@dimen/margin_section"
+                            android:layout_marginBottom="@dimen/margin_small"
+                            android:background="@color/border_hairline" />
+
+                        <TextView
+                            android:id="@+id/tv_anomalies_heading"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_anomalies_heading"
+                            android:textColor="@color/ink_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/list_anomaly_cycles"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+
                 </LinearLayout>
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switch_passcode_lock"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@string/a11y_switch_passcode_lock"
-                    android:minHeight="@dimen/min_touch_target"
-                    app:trackTint="@color/selector_switch_track_tint" />
-            </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Export logs -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/margin_section"
-            app:cardBackgroundColor="@color/surface_card_bg"
-            app:cardCornerRadius="@dimen/radius_card_medium"
-            app:cardElevation="2dp"
-            app:strokeWidth="0dp">
-
-            <LinearLayout
+            <!-- Export logs -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/padding_card">
+                android:layout_marginBottom="@dimen/margin_section"
+                app:cardBackgroundColor="@color/surface_card_bg"
+                app:cardCornerRadius="@dimen/radius_card_medium"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
 
-                <TextView
-                    android:id="@+id/tv_export_section_title"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/margin_small"
-                    android:text="@string/settings_section_export"
-                    android:textColor="@color/primary_forest"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/padding_card">
 
-                <TextView
-                    android:id="@+id/tv_format_label"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:text="@string/settings_format_label"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    <TextView
+                        android:id="@+id/tv_export_section_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        android:text="@string/settings_section_export"
+                        android:textColor="@color/primary_forest"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
 
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/toggle_format"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_tiny"
-                    android:contentDescription="@string/settings_format_label"
-                    app:checkedButton="@id/btn_format_csv"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
+                    <TextView
+                        android:id="@+id/tv_format_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:text="@string/settings_format_label"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/toggle_format"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_tiny"
+                        android:contentDescription="@string/settings_format_label"
+                        app:checkedButton="@id/btn_format_csv"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_format_csv"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:minHeight="@dimen/min_touch_target"
+                            android:text="@string/settings_format_csv" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_format_txt"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:minHeight="@dimen/min_touch_target"
+                            android:text="@string/settings_format_txt" />
+
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    <TextView
+                        android:id="@+id/tv_date_range_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_section"
+                        android:text="@string/settings_date_range_label"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_format_csv"
+                        android:id="@+id/btn_date_range"
                         style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:layout_marginTop="@dimen/margin_tiny"
+                        android:fontFeatureSettings="tnum"
                         android:minHeight="@dimen/min_touch_target"
-                        android:text="@string/settings_format_csv" />
+                        android:text="@string/settings_date_range_default"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/text_primary"
+                        app:icon="@drawable/ic_calendar_today"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/primary_forest" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_format_txt"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
+                        android:id="@+id/btn_export_share"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:layout_marginTop="@dimen/margin_section"
                         android:minHeight="@dimen/min_touch_target"
-                        android:text="@string/settings_format_txt" />
+                        android:text="@string/settings_export_share" />
 
-                </com.google.android.material.button.MaterialButtonToggleGroup>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_export_save"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:minHeight="@dimen/min_touch_target"
+                        android:text="@string/settings_export_save" />
 
-                <TextView
-                    android:id="@+id/tv_date_range_label"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_section"
-                    android:text="@string/settings_date_range_label"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_date_range"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_tiny"
-                    android:fontFeatureSettings="tnum"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/settings_date_range_default"
-                    android:textAlignment="viewStart"
-                    android:textColor="@color/text_primary"
-                    app:icon="@drawable/ic_calendar_today"
-                    app:iconGravity="textStart"
-                    app:iconTint="@color/primary_forest" />
+            </com.google.android.material.card.MaterialCardView>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_export_share"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_section"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/settings_export_share" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_export_save"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/settings_export_save" />
-
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Backup &amp; Restore -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/margin_section"
-            app:cardBackgroundColor="@color/surface_card_bg"
-            app:cardCornerRadius="@dimen/radius_card_medium"
-            app:cardElevation="2dp"
-            app:strokeWidth="0dp">
-
-            <LinearLayout
+            <!-- Backup &amp; Restore -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/padding_card">
+                android:layout_marginBottom="@dimen/margin_section"
+                app:cardBackgroundColor="@color/surface_card_bg"
+                app:cardCornerRadius="@dimen/radius_card_medium"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
 
-                <TextView
-                    android:id="@+id/tv_backup_section_title"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/margin_small"
-                    android:text="@string/settings_section_backup"
-                    android:textColor="@color/primary_forest"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/padding_card">
 
-                <TextView
-                    android:id="@+id/tv_backup_description"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_backup_description"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    <TextView
+                        android:id="@+id/tv_backup_section_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        android:text="@string/settings_section_backup"
+                        android:textColor="@color/primary_forest"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_backup_database"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_section"
-                    android:contentDescription="@string/a11y_backup_button"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/settings_backup_button" />
+                    <TextView
+                        android:id="@+id/tv_backup_description"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_backup_description"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_restore_database"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:contentDescription="@string/a11y_restore_button"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/settings_restore_button" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_backup_database"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_section"
+                        android:contentDescription="@string/a11y_backup_button"
+                        android:minHeight="@dimen/min_touch_target"
+                        android:text="@string/settings_backup_button" />
 
-            </LinearLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_restore_database"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:contentDescription="@string/a11y_restore_button"
+                        android:minHeight="@dimen/min_touch_target"
+                        android:text="@string/settings_restore_button" />
 
-        </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
-        <!-- Attribution &amp; privacy notice — closes deferred item 3.5-D1 -->
-        <TextView
-            android:id="@+id/tv_settings_attribution"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="@dimen/margin_small"
-            android:paddingBottom="@dimen/padding_card_large"
-            android:text="@string/settings_attribution"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+            </com.google.android.material.card.MaterialCardView>
 
-    </LinearLayout>
+            <!-- Attribution &amp; privacy notice — closes deferred item 3.5-D1 -->
+            <TextView
+                android:id="@+id/tv_settings_attribution"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="@dimen/margin_small"
+                android:paddingBottom="@dimen/padding_card_large"
+                android:text="@string/settings_attribution"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </ScrollView>

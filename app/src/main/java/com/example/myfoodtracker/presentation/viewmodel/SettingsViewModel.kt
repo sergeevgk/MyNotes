@@ -6,8 +6,10 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myfoodtracker.domain.model.BackupErrorReason
+import com.example.myfoodtracker.domain.model.CycleDefaults
 import com.example.myfoodtracker.domain.model.ExportFormat
 import com.example.myfoodtracker.domain.model.ExportPayload
+import com.example.myfoodtracker.domain.repository.CyclePreferencesStore
 import com.example.myfoodtracker.domain.repository.PasscodeLockStore
 import com.example.myfoodtracker.domain.repository.SessionRepository
 import com.example.myfoodtracker.domain.security.PasscodeLockoutException
@@ -16,7 +18,11 @@ import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
 import com.example.myfoodtracker.domain.usecase.LogoutUseCase
+import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
+import com.example.myfoodtracker.presentation.ui.settings.model.AnomalyCycleItem
 import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
+import com.example.myfoodtracker.presentation.ui.settings.model.CycleBaselineError
+import com.example.myfoodtracker.presentation.ui.settings.model.CycleSettingsUiState
 import com.example.myfoodtracker.presentation.ui.settings.model.DateRange
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
 import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
@@ -44,6 +50,8 @@ class SettingsViewModel(
     private val passcodeLockStore: PasscodeLockStore,
     private val enablePasscodeLockUseCase: EnablePasscodeLockUseCase,
     private val disablePasscodeLockUseCase: DisablePasscodeLockUseCase,
+    private val cyclePreferencesStore: CyclePreferencesStore,
+    private val predictCyclesUseCase: PredictCyclesUseCase,
     private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
@@ -68,8 +76,12 @@ class SettingsViewModel(
     private val _dateRange = MutableLiveData(defaultDateRange())
     val dateRange: LiveData<DateRange> = _dateRange
 
+    private val _cycleSettingsState = MutableLiveData<CycleSettingsUiState>()
+    val cycleSettingsState: LiveData<CycleSettingsUiState> = _cycleSettingsState
+
     init {
         refreshProfile()
+        refreshCycleSettings()
     }
 
     /** Re-reads the active profile and lock state into the header state. */
@@ -79,6 +91,145 @@ class SettingsViewModel(
             username = profile?.username.orEmpty(),
             profileId = profile?.id.orEmpty(),
             isPasscodeLockEnabled = passcodeLockStore.isPasscodeLockEnabled()
+        )
+    }
+
+    // --- Cycle & Rhythm (story 4.2) ---------------------------------------------------
+
+    /**
+     * Re-reads the persisted baseline values and re-runs the prediction engine
+     * into [cycleSettingsState]. `PredictCyclesUseCase` is the single source of
+     * truth (AD-11): no cycle length or anomaly threshold is recomputed here.
+     *
+     * An in-progress invalid input (a field with an error marker) keeps its raw
+     * text and error so a rotation or a re-read does not wipe what the user is
+     * typing; the other field snaps back to the persisted value.
+     */
+    fun refreshCycleSettings() {
+        val current = _cycleSettingsState.value
+        refreshCycleSettingsInternal(
+            cycleLengthError = current?.cycleLengthError,
+            periodDurationError = current?.periodDurationError
+        )
+    }
+
+    /**
+     * Validates the typed baseline cycle length against
+     * [CycleDefaults.MIN_CYCLE_LENGTH_DAYS]..[CycleDefaults.MAX_CYCLE_LENGTH_DAYS].
+     * Out-of-range, blank or non-numeric input shows an inline error marker and
+     * never touches [CyclePreferencesStore] — no silent clamping.
+     */
+    fun onBaselineCycleLengthChanged(rawInput: String) {
+        val trimmed = rawInput.trim()
+        val parsed = trimmed.toIntOrNull()
+        val isValid = parsed != null &&
+            parsed in CycleDefaults.MIN_CYCLE_LENGTH_DAYS..CycleDefaults.MAX_CYCLE_LENGTH_DAYS
+        if (!isValid) {
+            _cycleSettingsState.value = currentCycleSettingsState().copy(
+                cycleLengthInput = rawInput,
+                cycleLengthError = CycleBaselineError.OUT_OF_RANGE
+            )
+            return
+        }
+        if (parsed != cyclePreferencesStore.getBaselineCycleLength()) {
+            cyclePreferencesStore.setBaselineCycleLength(parsed)
+        }
+        refreshCycleSettingsInternal(
+            cycleLengthError = null,
+            periodDurationError = currentCycleSettingsState().periodDurationError,
+            cycleLengthInputOverride = rawInput
+        )
+    }
+
+    /**
+     * Validates the typed baseline period duration against
+     * [CycleDefaults.MIN_PERIOD_DURATION_DAYS]..[CycleDefaults.MAX_PERIOD_DURATION_DAYS].
+     * Out-of-range, blank or non-numeric input shows an inline error marker and
+     * never touches [CyclePreferencesStore] — no silent clamping.
+     */
+    fun onBaselinePeriodDurationChanged(rawInput: String) {
+        val trimmed = rawInput.trim()
+        val parsed = trimmed.toIntOrNull()
+        val isValid = parsed != null &&
+            parsed in CycleDefaults.MIN_PERIOD_DURATION_DAYS..CycleDefaults.MAX_PERIOD_DURATION_DAYS
+        if (!isValid) {
+            _cycleSettingsState.value = currentCycleSettingsState().copy(
+                periodDurationInput = rawInput,
+                periodDurationError = CycleBaselineError.OUT_OF_RANGE
+            )
+            return
+        }
+        if (parsed != cyclePreferencesStore.getBaselinePeriodDuration()) {
+            cyclePreferencesStore.setBaselinePeriodDuration(parsed)
+        }
+        refreshCycleSettingsInternal(
+            cycleLengthError = currentCycleSettingsState().cycleLengthError,
+            periodDurationError = null,
+            periodDurationInputOverride = rawInput
+        )
+    }
+
+    /**
+     * Persists the anomaly inclusion override and immediately re-runs the
+     * prediction so the status microcopy, anomaly list and predicted lengths
+     * update reactively. `CalendarFragment.onViewCreated()` invalidates the
+     * calendar month cache on tab return.
+     */
+    fun setAnomalyIncluded(cycleStartDate: LocalDate, included: Boolean) {
+        cyclePreferencesStore.setAnomalyIncluded(cycleStartDate, included)
+        refreshCycleSettings()
+    }
+
+    private fun currentCycleSettingsState(): CycleSettingsUiState {
+        _cycleSettingsState.value?.let { return it }
+        return CycleSettingsUiState(
+            baselineCycleLengthDays = cyclePreferencesStore.getBaselineCycleLength(),
+            baselinePeriodDurationDays = cyclePreferencesStore.getBaselinePeriodDuration(),
+            cycleLengthInput = cyclePreferencesStore.getBaselineCycleLength().toString(),
+            periodDurationInput = cyclePreferencesStore.getBaselinePeriodDuration().toString()
+        )
+    }
+
+    private fun refreshCycleSettingsInternal(
+        cycleLengthError: CycleBaselineError?,
+        periodDurationError: CycleBaselineError?,
+        cycleLengthInputOverride: String? = null,
+        periodDurationInputOverride: String? = null
+    ) {
+        val persistedCycleLength = cyclePreferencesStore.getBaselineCycleLength()
+        val persistedPeriodDuration = cyclePreferencesStore.getBaselinePeriodDuration()
+        val prediction = predictCyclesUseCase()
+
+        _cycleSettingsState.value = CycleSettingsUiState(
+            baselineCycleLengthDays = persistedCycleLength,
+            baselinePeriodDurationDays = persistedPeriodDuration,
+            cycleLengthInput = when {
+                cycleLengthError != null -> currentCycleSettingsState().cycleLengthInput
+                cycleLengthInputOverride != null -> cycleLengthInputOverride
+                else -> persistedCycleLength.toString()
+            },
+            periodDurationInput = when {
+                periodDurationError != null -> currentCycleSettingsState().periodDurationInput
+                periodDurationInputOverride != null -> periodDurationInputOverride
+                else -> persistedPeriodDuration.toString()
+            },
+            cycleLengthError = cycleLengthError,
+            periodDurationError = periodDurationError,
+            usedAdaptiveAverage = prediction.usedAdaptiveAverage,
+            validCyclesUsed = prediction.validCyclesUsed,
+            predictedCycleLengthDays = prediction.predictedCycleLengthDays,
+            predictedBleedingDurationDays = prediction.predictedBleedingDurationDays,
+            anomalyCycles = prediction.completedCycles
+                .filter { it.isAnomaly }
+                .sortedByDescending { it.startDate }
+                .map { cycle ->
+                    AnomalyCycleItem(
+                        startDate = cycle.startDate,
+                        endDate = cycle.endDate,
+                        cycleLengthDays = cycle.cycleLengthDays,
+                        isIncludedInPrediction = cycle.isIncludedInPrediction
+                    )
+                }
         )
     }
 

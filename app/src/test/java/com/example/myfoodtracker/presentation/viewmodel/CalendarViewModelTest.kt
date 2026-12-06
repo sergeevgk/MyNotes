@@ -291,6 +291,79 @@ class CalendarViewModelTest {
         }
     }
 
+    @Test
+    fun `refreshMonthData invalidates cache after baseline cycle preferences change`() {
+        val anchor = YearMonth.of(2026, 11)
+        periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 1), flowIntensity = FlowIntensity.MEDIUM))
+        periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 2), flowIntensity = FlowIntensity.MEDIUM))
+
+        val viewModel = createViewModel(anchor)
+        val observer = Observer<CalendarUiState> { }
+        viewModel.uiState.observeForever(observer)
+        try {
+            // Default 28d cycle / 5d period projects Nov 29..Dec 3.
+            val beforeNov = viewModel.getMonthDays(anchor)
+            assertNotNull(beforeNov.first { it.date == LocalDate.of(2026, 11, 29) }.periodPill)
+            assertEquals(null, beforeNov.first { it.date == LocalDate.of(2026, 11, 21) }.periodPill)
+
+            // Update baseline in CyclePreferencesStore to 20d cycle / 3d period and invalidate cache.
+            cyclePreferencesStore.setBaselineCycleLength(20)
+            cyclePreferencesStore.setBaselinePeriodDuration(3)
+            viewModel.refreshMonthData()
+
+            val afterNov = viewModel.getMonthDays(anchor)
+            val newStart = afterNov.first { it.date == LocalDate.of(2026, 11, 21) }.periodPill
+            val newEnd = afterNov.first { it.date == LocalDate.of(2026, 11, 23) }.periodPill
+            assertNotNull(newStart)
+            assertFalse(newStart!!.isConfirmed)
+            assertTrue(newStart.isStart)
+            assertNotNull(newEnd)
+            assertTrue(newEnd!!.isEnd)
+            assertEquals(null, afterNov.first { it.date == LocalDate.of(2026, 11, 29) }.periodPill)
+        } finally {
+            viewModel.uiState.removeObserver(observer)
+        }
+    }
+
+    @Test
+    fun `refreshMonthData invalidates cache after anomaly inclusion override toggles`() {
+        // 2 normal cycles (28d, 28d) + 1 anomaly cycle (15d) -> cold-start 28d until anomaly is included,
+        // then 3 valid cycles average round((28 + 28 + 15) / 3.0) = 24d.
+        val starts = listOf(
+            LocalDate.of(2026, 7, 1),
+            LocalDate.of(2026, 7, 29),
+            LocalDate.of(2026, 8, 26),
+            LocalDate.of(2026, 9, 10) // 15d anomaly cycle starting Aug 26
+        )
+        starts.forEach { start ->
+            periodRepository.upsertLog(PeriodLog(date = start, flowIntensity = FlowIntensity.MEDIUM))
+        }
+
+        val anchor = YearMonth.of(2026, 10)
+        val viewModel = createViewModel(anchor)
+        val observer = Observer<CalendarUiState> { }
+        viewModel.uiState.observeForever(observer)
+        try {
+            // Excluded anomaly -> cold-start 28d from Sep 10 = Oct 8.
+            val beforeOct = viewModel.getMonthDays(anchor)
+            assertNotNull(beforeOct.first { it.date == LocalDate.of(2026, 10, 8) }.periodPill)
+            assertEquals(null, beforeOct.first { it.date == LocalDate.of(2026, 10, 4) }.periodPill)
+
+            // Include the Aug 26 anomaly cycle -> adaptive 24d from Sep 10 = Oct 4.
+            cyclePreferencesStore.setAnomalyIncluded(LocalDate.of(2026, 8, 26), true)
+            viewModel.refreshMonthData()
+
+            val afterOct = viewModel.getMonthDays(anchor)
+            val adaptiveStart = afterOct.first { it.date == LocalDate.of(2026, 10, 4) }.periodPill
+            assertNotNull(adaptiveStart)
+            assertFalse(adaptiveStart!!.isConfirmed)
+            assertTrue(adaptiveStart.isStart)
+            assertEquals(null, afterOct.first { it.date == LocalDate.of(2026, 10, 8) }.periodPill)
+        } finally {
+            viewModel.uiState.removeObserver(observer)
+        }
+    }
+
     private class FakePeriodRepository : PeriodRepository {
         private val logs = mutableListOf<PeriodLog>()
         var rangeQueryCount: Int = 0
