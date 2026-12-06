@@ -261,6 +261,68 @@ class BackupDatabaseUseCaseTest {
         )
     }
 
+    // --- v5 lockstep regression guards (AD-9, story 5.2) -------------------------------
+
+    @Test
+    fun expectedUserVersion_isFive() {
+        assertEquals(5, BackupDatabaseUseCase.EXPECTED_USER_VERSION)
+    }
+
+    @Test
+    fun requiredTables_containAllNineAppDatabaseV5Tables() {
+        assertEquals(
+            listOf(
+                "meals",
+                "foods",
+                "users",
+                "user_daily_goals",
+                "water_logs",
+                "recipes",
+                "recipe_ingredients",
+                "daily_entries",
+                "period_logs"
+            ),
+            BackupDatabaseUseCase.REQUIRED_TABLES
+        )
+    }
+
+    @Test
+    fun v4Backup_returnsSchemaVersionMismatch() {
+        assertInvalid(
+            BackupErrorReason.SCHEMA_VERSION_MISMATCH,
+            validFacts().copy(
+                declaredUserVersion = 4,
+                actualUserVersion = 4
+            )
+        )
+    }
+
+    @Test
+    fun missingDailyEntries_returnsMissingTables() {
+        assertInvalid(
+            BackupErrorReason.MISSING_TABLES,
+            validFacts().copy(missingTables = listOf("daily_entries"))
+        )
+    }
+
+    @Test
+    fun missingPeriodLogs_returnsMissingTables() {
+        assertInvalid(
+            BackupErrorReason.MISSING_TABLES,
+            validFacts().copy(missingTables = listOf("period_logs"))
+        )
+    }
+
+    @Test
+    fun formatVersion_isTwoAndIncludesServingUnitsTableConstant() {
+        assertEquals(2, BackupDatabaseUseCase.FORMAT_VERSION)
+        assertEquals(
+            "myfoodtracker_custom_serving_units",
+            BackupDatabaseUseCase.SERVING_UNITS_TABLE
+        )
+        assertEquals(listOf(1, 2), BackupDatabaseUseCase.SUPPORTED_FORMAT_VERSIONS)
+    }
+
     // --- Helpers ---------------------------------------------------------------------
 
     private fun validFacts() = BackupFacts(

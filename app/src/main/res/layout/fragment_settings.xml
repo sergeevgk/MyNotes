@@ -435,13 +435,15 @@
 
             <!-- Backup &amp; Restore -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_backup_restore"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/margin_section"
-                app:cardBackgroundColor="@color/surface_card_bg"
+                app:cardBackgroundColor="@color/surface_raised"
                 app:cardCornerRadius="@dimen/radius_card_medium"
-                app:cardElevation="2dp"
-                app:strokeWidth="0dp">
+                app:cardElevation="1dp"
+                app:strokeColor="@color/border_hairline"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -455,8 +457,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/margin_small"
                         android:text="@string/settings_section_backup"
-                        android:textColor="@color/primary_forest"
-                        android:textSize="18sp"
+                        android:textColor="@color/ink_primary"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -464,17 +466,30 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_backup_description"
-                        android:textColor="@color/text_secondary"
+                        android:textColor="@color/ink_secondary"
                         android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tv_backup_restore_error"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:textColor="@color/danger"
+                        android:textSize="13sp"
+                        android:visibility="gone"
+                        tools:text="The selected file is not a MyNotes backup."
+                        tools:visibility="visible" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_backup_database"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_section"
+                        android:backgroundTint="@color/period_confirmed"
                         android:contentDescription="@string/a11y_backup_button"
                         android:minHeight="@dimen/min_touch_target"
-                        android:text="@string/settings_backup_button" />
+                        android:text="@string/settings_backup_button"
+                        android:textColor="@color/period_confirmed_ink" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_restore_database"
@@ -484,7 +499,9 @@
                         android:layout_marginTop="@dimen/margin_small"
                         android:contentDescription="@string/a11y_restore_button"
                         android:minHeight="@dimen/min_touch_target"
-                        android:text="@string/settings_restore_button" />
+                        android:text="@string/settings_restore_button"
+                        android:textColor="@color/period_confirmed"
+                        app:strokeColor="@color/period_confirmed" />
 
                 </LinearLayout>
 

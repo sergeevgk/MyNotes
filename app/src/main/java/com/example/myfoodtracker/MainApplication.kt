@@ -7,6 +7,7 @@ import com.example.myfoodtracker.data.dao.FoodCatalogDao
 import com.example.myfoodtracker.data.db.RecipeDao
 import com.example.myfoodtracker.di.appModule
 import com.example.myfoodtracker.domain.model.CustomFoodBackup
+import com.example.myfoodtracker.domain.usecase.PruneStaleAnomalyOverridesUseCase
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
@@ -44,6 +45,16 @@ class MainApplication : Application() {
                 )
             } catch (e: Exception) {
                 Log.e(LOG_TAG, "Could not restore custom foods or remap recipe links", e)
+            }
+            // The restored `period_logs` may no longer contain the anomalous
+            // cycles the user previously included, so stale overrides in
+            // `CyclePreferencesStore` are pruned (AD-11). Isolated in its own
+            // try/catch: a pruning error must never crash cold start or
+            // prevent custom food restoration.
+            try {
+                koinApplication.koin.get<PruneStaleAnomalyOverridesUseCase>()()
+            } catch (e: Exception) {
+                Log.e(LOG_TAG, "Could not prune stale anomaly overrides after restore", e)
             }
         }
     }

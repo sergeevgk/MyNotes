@@ -35,14 +35,19 @@ class SharedPrefsPasscodeAttemptTracker(
             .commit()
     }
 
-    private fun countKey(profileId: String) = COUNT_KEY_PREFIX.plus(profileId).plus(COUNT_KEY_SUFFIX)
+    private fun countKey(profileId: String) = LOCKOUT_KEY_PREFIX.plus(profileId).plus(COUNT_KEY_SUFFIX)
     private fun lastFailureAtKey(profileId: String) =
-        LAST_FAILURE_KEY_PREFIX.plus(profileId).plus(LAST_FAILURE_KEY_SUFFIX)
+        LOCKOUT_KEY_PREFIX.plus(profileId).plus(LAST_FAILURE_KEY_SUFFIX)
 
-    private companion object {
-        const val COUNT_KEY_PREFIX = "lockout_"
-        const val COUNT_KEY_SUFFIX = "_count"
-        const val LAST_FAILURE_KEY_PREFIX = "lockout_"
-        const val LAST_FAILURE_KEY_SUFFIX = "_last_failure_at"
+    companion object {
+        /**
+         * Shared prefix of every lockout-tracking key. Exposed so the restore
+         * cleanup (`PendingRestoreApplier`) can clear lockout state selectively
+         * without duplicating the magic string.
+         */
+        const val LOCKOUT_KEY_PREFIX = "lockout_"
+
+        private const val COUNT_KEY_SUFFIX = "_count"
+        private const val LAST_FAILURE_KEY_SUFFIX = "_last_failure_at"
     }
 }

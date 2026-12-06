@@ -38,6 +38,7 @@ import com.example.myfoodtracker.domain.usecase.EnsureImplicitLocalProfileUseCas
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
 import com.example.myfoodtracker.domain.usecase.GetCalendarMonthUseCase
 import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
+import com.example.myfoodtracker.domain.usecase.PruneStaleAnomalyOverridesUseCase
 import com.example.myfoodtracker.domain.usecase.CommitHistoricalImportUseCase
 import com.example.myfoodtracker.domain.usecase.PreviewHistoricalImportUseCase
 import com.example.myfoodtracker.domain.usecase.GetDailyRecordUseCase
@@ -177,6 +178,7 @@ val appModule = module {
     factory { BackupDatabaseUseCase() }
     factory { GetCalendarMonthUseCase(get(), get(), get()) }
     factory { PredictCyclesUseCase(get(), get()) }
+    factory { PruneStaleAnomalyOverridesUseCase(get(), get()) }
     factory { PreviewHistoricalImportUseCase(get(), get(), get(), get()) }
     factory { CommitHistoricalImportUseCase(get(), get()) }
     factory { GetDailyRecordUseCase(get(), get()) }

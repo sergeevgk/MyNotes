@@ -44,7 +44,9 @@ class BackupDatabaseUseCase {
             return BackupValidation.Invalid(BackupErrorReason.INCOMPLETE_BACKUP)
         }
         // 5. It must match the schema version the running app compiles against;
-        //    otherwise `fallbackToDestructiveMigration()` would wipe the data.
+        //    the main database only ships explicit non-destructive migrations
+        //    (`AppDatabaseMigrations.ALL`), so a mismatched file could never be
+        //    migrated and Room would refuse to open it.
         if (facts.actualUserVersion != facts.expectedUserVersion) {
             return BackupValidation.Invalid(BackupErrorReason.SCHEMA_VERSION_MISMATCH)
         }

@@ -490,13 +490,6 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun onRestoreStaged_movesToStaged() {
-        viewModel.onRestoreStaged()
-
-        assertEquals(RestoreState.Staged, viewModel.restoreState.value)
-    }
-
-    @Test
     fun onRestoreFailed_carriesTheReason() {
         viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
 

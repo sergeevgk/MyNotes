@@ -1,6 +1,7 @@
 package com.example.myfoodtracker.data.backup
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.util.Log
@@ -10,6 +11,7 @@ import com.example.myfoodtracker.data.db.RestoredCustomFood
 import com.example.myfoodtracker.data.entity.CatalogFoodEntity
 import com.example.myfoodtracker.data.entity.CatalogFoodNutrientEntity
 import com.example.myfoodtracker.data.entity.CatalogFoodServingUnitEntity
+import com.example.myfoodtracker.data.local.SharedPrefsPasscodeAttemptTracker
 import com.example.myfoodtracker.data.local.SharedPrefsSessionStorage
 import com.example.myfoodtracker.domain.model.CustomFoodBackup
 import com.example.myfoodtracker.domain.model.ServingUnitBackup
@@ -376,13 +378,23 @@ class PendingRestoreApplier(
     /**
      * The restored profile set may differ from this device's, so the stale
      * remembered id is dropped and the user logs in with the restored passcode.
-     * `commit()` (not `apply()`) because the process is killed right after.
+     *
+     * ONLY session and lockout keys are removed: `auth_session_prefs` is shared
+     * by [SharedPrefsSessionStorage], [SharedPrefsPasscodeAttemptTracker],
+     * [SharedPrefsPasscodeLockStore] and [SharedPrefsCyclePreferencesStore] —
+     * a blanket `edit().clear()` would also wipe the user's cycle baselines,
+     * included anomaly dates and passcode lock setting. A restored database
+     * without a passcode hash while the lock is still enabled is handled by
+     * `PasscodeAuthViewModel.loadProfiles()`'s empty-hash guard.
+     *
+     * `commit()` (not `apply()`) so the cleared session/lockout state is
+     * flushed synchronously before Koin initializes the session and auth stores
+     * later in `MainApplication.onCreate()`.
      */
     private fun clearRememberedSession() {
-        context.getSharedPreferences(SharedPrefsSessionStorage.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .clear()
-            .commit()
+        clearSessionAndLockoutPrefs(
+            context.getSharedPreferences(SharedPrefsSessionStorage.PREFS_NAME, Context.MODE_PRIVATE)
+        )
     }
 
     private fun discardStagedRestore() {
@@ -400,5 +412,24 @@ class PendingRestoreApplier(
 
 
         private const val LOG_TAG = "PendingRestoreApplier"
+
+        /**
+         * Selectively clears the post-restore session state from the shared
+         * `auth_session_prefs` file: the remembered profile id (via
+         * [SharedPrefsSessionStorage.clear]) and every `lockout_*` key of
+         * [SharedPrefsPasscodeAttemptTracker]. All other keys living in the
+         * same file — cycle baselines, included anomaly dates, passcode lock
+         * setting — are left untouched. Internal so a pure JVM test can pin
+         * this selective contract down without Android fixtures.
+         */
+        internal fun clearSessionAndLockoutPrefs(prefs: SharedPreferences) {
+            SharedPrefsSessionStorage(prefs).clear()
+            val lockoutKeys = prefs.all.keys
+                .filter { it.startsWith(SharedPrefsPasscodeAttemptTracker.LOCKOUT_KEY_PREFIX) }
+            if (lockoutKeys.isEmpty()) return
+            val editor = prefs.edit()
+            lockoutKeys.forEach { editor.remove(it) }
+            editor.commit()
+        }
     }
 }

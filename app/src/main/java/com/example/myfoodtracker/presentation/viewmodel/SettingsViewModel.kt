@@ -526,22 +526,18 @@ class SettingsViewModel(
         _restoreState.value = RestoreState.Invalid(reason)
     }
 
+    fun onRestoreFailed(reason: BackupErrorReason) {
+        _restoreState.value = RestoreState.Error(reason)
+    }
+
     /**
-     * Advances the state machine to the committed restore.
+     * Advances the state machine to the committed restore after the user
+     * accepts the overwrite warning and staging succeeds.
      *
      * Unlike the export state, [RestoreState.ConfirmRequired] and
      * [RestoreState.Staged] are **not** cleared after being observed: the
      * Fragment re-shows the dialogs from the retained state after a rotation.
      */
-    fun onRestoreStaged() {
-        _restoreState.value = RestoreState.Staged
-    }
-
-    fun onRestoreFailed(reason: BackupErrorReason) {
-        _restoreState.value = RestoreState.Error(reason)
-    }
-
-    /** The user accepted the overwrite warning. */
     fun confirmRestore() {
         if (_restoreState.value is RestoreState.ConfirmRequired) {
             _restoreState.value = RestoreState.Staged

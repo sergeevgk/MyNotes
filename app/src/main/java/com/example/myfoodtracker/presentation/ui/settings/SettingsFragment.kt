@@ -320,15 +320,25 @@ class SettingsFragment : Fragment() {
         binding.btnBackupDatabase.setOnClickListener { startBackup() }
         binding.btnRestoreDatabase.setOnClickListener { launchRestorePicker() }
 
-        // Only the dialog states are rendered from the observer: ConfirmRequired
-        // and Staged deliberately stay in the ViewModel so a rotation re-shows
-        // the prompt instead of stranding the user with a staged restore.
+        // The Backup & Restore card renders errors inline (UX-DR10): both state
+        // flows delegate to a single renderer so a retained BackupState.Error or
+        // RestoreState.Invalid/Error survives screen rotation without clobbering
+        // the shared error TextView.
+        viewModel.backupState.observe(viewLifecycleOwner) {
+            renderBackupRestoreError()
+        }
+
+        // The dialog states are rendered from the retained state so a rotation
+        // re-shows the prompt instead of stranding the user with a staged
+        // restore; any non-dialog state (including Invalid/Error) dismisses an
+        // open restore dialog before rendering the inline danger error (AC #5).
         viewModel.restoreState.observe(viewLifecycleOwner) { state ->
             when (state) {
                 is RestoreState.ConfirmRequired -> showRestoreConfirmDialog(state.candidateName)
                 RestoreState.Staged -> showRestartDialog()
                 else -> dismissRestoreDialog()
             }
+            renderBackupRestoreError()
         }
 
         binding.btnImportHistoricalData.setOnClickListener { launchImportPicker() }
@@ -431,6 +441,11 @@ class SettingsFragment : Fragment() {
      */
     private fun startBackup() {
         if (!isAdded) return
+        if (viewModel.restoreState.value is RestoreState.Invalid ||
+            viewModel.restoreState.value is RestoreState.Error
+        ) {
+            viewModel.cancelRestore()
+        }
         viewModel.onBackupPreparing()
         val fileName = viewModel.backupFileName()
         try {
@@ -443,7 +458,9 @@ class SettingsFragment : Fragment() {
             Log.e(LOG_TAG, "Failed to prepare the database backup [fileName=$fileName]", e)
             backupManager.deleteCachedBackup(fileName)
             viewModel.onBackupFailed(BackupErrorReason.IO_ERROR)
-            showMessage(getString(R.string.backup_error_prepare))
+            // The inline error is rendered by the backupState observer from the
+            // retained Error state (survives rotation); announce for TalkBack.
+            announceBackupRestoreError(R.string.backup_error_failed)
         }
     }
 
@@ -469,12 +486,15 @@ class SettingsFragment : Fragment() {
             Log.e(LOG_TAG, "Failed to write the database backup [fileName=$fileName, uri=$uri]", e)
             backupManager.deleteCachedBackup(fileName)
             viewModel.onBackupFailed(BackupErrorReason.IO_ERROR)
-            showMessage(getString(R.string.backup_error_write))
+            announceBackupRestoreError(R.string.backup_error_failed)
         }
     }
 
     private fun launchRestorePicker() {
         if (!isAdded) return
+        if (viewModel.backupState.value is BackupState.Error) {
+            viewModel.cancelBackup()
+        }
         try {
             warmResumeLockGate.markExternalPickerLaunched()
             openBackupDocumentLauncher.launch(BACKUP_MIME_TYPES)
@@ -482,7 +502,7 @@ class SettingsFragment : Fragment() {
             warmResumeLockGate.clearExternalPickerExemption()
             Log.e(LOG_TAG, "Failed to launch the restore file picker", e)
             viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
-            showMessage(getString(R.string.restore_error_failed))
+            announceBackupRestoreError(R.string.restore_error_failed)
         }
     }
 
@@ -497,7 +517,7 @@ class SettingsFragment : Fragment() {
             Log.e(LOG_TAG, "Failed to read the selected backup [uri=$uri]", e)
             backupManager.deleteCachedCandidate()
             viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
-            showMessage(getString(R.string.backup_error_read))
+            announceBackupRestoreError(R.string.restore_error_failed)
             return
         }
         when (validation) {
@@ -515,33 +535,45 @@ class SettingsFragment : Fragment() {
         // The exact overwrite wording is required; the picked file's display name
         // is appended so the user knows what is about to be restored.
         val message = getString(R.string.restore_confirm_message) + "\n\n" + candidateName
-        restoreDialog = MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_MyNotes_AlertDialog)
             .setTitle(R.string.restore_confirm_title)
             .setMessage(message)
             .setNegativeButton(R.string.action_cancel) { _, _ -> abortRestore() }
-            .setPositiveButton(R.string.restore_confirm_positive) { _, _ ->
-                viewModel.confirmRestore()
-                stageRestore()
-            }
+            .setPositiveButton(R.string.restore_confirm_positive, null)
             .setOnCancelListener { abortRestore() }
-            .show()
+            .create()
+        restoreDialog = dialog
+        dialog.show()
+        // The destructive action is tinted with the danger token (AC #3); the
+        // click is overridden so `confirmRestore()` only fires after staging
+        // succeeds — `Staged` must never be emitted before the candidate is
+        // durably written to disk.
+        val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        positiveButton.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger))
+        positiveButton.setOnClickListener {
+            positiveButton.isEnabled = false
+            stageRestore()
+        }
     }
 
     /**
      * The commit point: the validated candidate is durably written to
-     * `filesDir/pending_restore/` before the restart prompt is shown.
+     * `filesDir/pending_restore/` before the restart prompt is shown. Only a
+     * successful stage advances the ViewModel to `Staged` (via
+     * [SettingsViewModel.confirmRestore]); a failure lands in `Error`, which
+     * the observer renders as the inline danger message.
      */
     private fun stageRestore() {
-        restoreDialog = null
+        dismissRestoreDialog()
         try {
             backupManager.stageRestore(backupManager.cachedCandidateFile())
             backupManager.deleteCachedCandidate()
-            viewModel.onRestoreStaged()
+            viewModel.confirmRestore()
         } catch (e: Exception) {
             Log.e(LOG_TAG, "Failed to stage the database restore", e)
             backupManager.discardStagedRestore()
             viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
-            showMessage(getString(R.string.restore_error_failed))
+            announceBackupRestoreError(R.string.restore_error_failed)
         }
     }
 
@@ -550,16 +582,21 @@ class SettingsFragment : Fragment() {
         // AC #6: the prompt must make clear that the local data is replaced.
         val message = getString(R.string.restore_restart_message) + "\n\n" +
             getString(R.string.restore_restart_message_replace_notice)
-        restoreDialog = MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_MyNotes_AlertDialog)
             .setTitle(R.string.restore_restart_title)
             .setMessage(message)
             .setNegativeButton(R.string.action_cancel) { _, _ -> abortRestore() }
-            .setPositiveButton(R.string.restore_restart_positive) { _, _ ->
-                backupManager.deleteCachedCandidate()
-                Process.killProcess(Process.myPid())
-            }
+            .setPositiveButton(R.string.restore_restart_positive, null)
             .setOnCancelListener { abortRestore() }
-            .show()
+            .create()
+        restoreDialog = dialog
+        dialog.show()
+        val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        positiveButton.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger))
+        positiveButton.setOnClickListener {
+            backupManager.deleteCachedCandidate()
+            Process.killProcess(Process.myPid())
+        }
     }
 
     /** Cancelling either dialog discards the staged restore and cached candidate. */
@@ -588,12 +625,52 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showRestoreError(reason: BackupErrorReason) {
-        if (!isAdded) return
-        val message = getString(restoreErrorString(reason))
+        if (!isAdded || _binding == null) return
+        // The inline danger error is rendered by the restoreState observer from
+        // the retained Invalid/Error state (survives rotation, AC #5); only the
+        // TalkBack announcement happens here — no duplicate Snackbar noise.
         binding.root.announceForAccessibility(
-            getString(R.string.a11y_restore_invalid, message)
+            getString(R.string.a11y_restore_invalid, getString(restoreErrorString(reason)))
         )
-        Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+    }
+
+    private fun announceBackupRestoreError(messageResId: Int) {
+        if (!isAdded || _binding == null) return
+        binding.root.announceForAccessibility(getString(messageResId))
+    }
+
+    /**
+     * Derives the Backup & Restore card's inline `@color/danger` error from
+     * both retained states so a rotation never lets an idle peer observer hide
+     * an active error.
+     */
+    private fun renderBackupRestoreError() {
+        if (!isAdded || _binding == null) return
+        val errorMessage = when (val restore = viewModel.restoreState.value) {
+            is RestoreState.Invalid -> getString(restoreErrorString(restore.reason))
+            is RestoreState.Error -> getString(restoreErrorString(restore.reason))
+            else -> when (viewModel.backupState.value) {
+                is BackupState.Error -> getString(R.string.backup_error_failed)
+                else -> null
+            }
+        }
+        if (errorMessage != null) {
+            showBackupRestoreError(errorMessage)
+        } else {
+            hideBackupRestoreError()
+        }
+    }
+
+    /** Renders the inline `@color/danger` error inside the Backup & Restore card. */
+    private fun showBackupRestoreError(message: String) {
+        if (!isAdded || _binding == null) return
+        binding.tvBackupRestoreError.text = message
+        binding.tvBackupRestoreError.visibility = View.VISIBLE
+    }
+
+    private fun hideBackupRestoreError() {
+        if (!isAdded || _binding == null) return
+        binding.tvBackupRestoreError.visibility = View.GONE
     }
 
     private fun showBackupSuccess(fileName: String) {

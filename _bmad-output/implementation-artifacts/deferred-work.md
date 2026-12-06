@@ -220,3 +220,7 @@
 - Legacy Profile, Export, and Backup cards in `fragment_settings.xml` still use pre-MyNotes card/heading tokens (`@color/surface_card_bg`, `2dp` elevation, `@color/primary_forest`). Pre-existing styling intentionally preserved per Story 4.2 AC #8. [fragment_settings.xml]
 - `SettingsViewModel` Koin registration uses 9 positional `get()` arguments without named parameters or a Koin graph verification test. Pre-existing project-wide DI convention across `AppModule.kt`. [AppModule.kt:193]
 - `CyclePreferencesStore.pruneStaleAnomalyOverrides` is not invoked when refreshing cycle settings or running predictions, so deleted/edited period logs can leave orphaned date keys in `SharedPreferences`. Pre-existing from Story 4.1 lifecycle. [SettingsViewModel.kt:190-229]
+
+## Deferred from: code review of 5-2-unified-offline-database-backup-and-restore-v5-lockstep (2026-12-06)
+
+- **Passcode lock selection edge case on restored DB with mixed hashless/hashed profiles** — In `PasscodeAuthViewModel.loadProfiles()` (`PasscodeAuthViewModel.kt:65-79`), if `passcode_locked_profile_id` happens to match a profile without a passcode hash in a restored database while another restored profile does have a hash, `loadProfiles()` selects the hashless profile first and disables the passcode lock via the empty-hash guard. Pre-existing Story 2.3 behavior; Story 5.2 AC #4 explicitly requires preserving `PasscodeLockStore` across restore.
