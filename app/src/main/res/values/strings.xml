@@ -227,23 +227,35 @@
     <string name="a11y_export_success">Exported %1$d rows to %2$s</string>
     <string name="settings_attribution">Food catalog data: BLS data © Max Rubner-Institut, licensed CC BY 4.0 (DOI 10.25826/Data20251217-134202-0); OFF data © Open Food Facts contributors, licensed ODbL 1.0. All data stays on this device.</string>
 
+    <!-- Cycle &amp; Rhythm settings (Epic 4, Story 4.2) -->
+    <string name="settings_section_cycle">Cycle &amp; Rhythm</string>
+    <string name="settings_cycle_length_label">Baseline cycle length</string>
+    <string name="settings_period_duration_label">Baseline period duration</string>
+    <string name="settings_days_suffix">days</string>
+    <string name="settings_cycle_length_error">Enter a value between 18 and 60 days.</string>
+    <string name="settings_period_duration_error">Enter a value between 1 and 15 days.</string>
+    <string name="settings_cycle_cold_start_status">Projected using your %1$d-day baseline. Updates after 3 cycles.</string>
+    <string name="settings_cycle_adaptive_status">Projected using your last %1$d cycles (%2$d-day average, %3$d-day period).</string>
+    <string name="settings_anomalies_heading">Excluded cycles</string>
+    <string name="settings_anomaly_excluded_format">Cycle of %1$d days excluded from average. Include in predictions?</string>
+    <string name="settings_anomaly_included_format">Cycle of %1$d days included in predictions.</string>
+    <string name="a11y_switch_anomaly_include">Include %1$d-day cycle starting %2$s in predictions</string>
+
     <!-- Backup &amp; Restore (Epic 5, Story 5.2) -->
     <string name="settings_section_backup">Backup &amp; Restore</string>
-    <string name="settings_backup_description">Create a full local copy of your database, or restore one from a backup file. Everything stays on this device.</string>
-    <string name="settings_backup_button">Backup Database</string>
-    <string name="settings_restore_button">Restore Database</string>
+    <string name="settings_backup_description">Create a full local copy of your database (notes, cycles, profiles, and nutrition logs), or restore one from a backup file. Everything stays on this device.</string>
+    <string name="settings_backup_button">Create Backup</string>
+    <string name="settings_restore_button">Restore Backup</string>
     <string name="backup_success_format">Database backed up to %1$s</string>
-    <string name="backup_error_prepare">Could not prepare the database backup</string>
-    <string name="backup_error_write">Could not save the database backup</string>
-    <string name="backup_error_read">Could not read the selected file</string>
+    <string name="backup_error_failed">Could not back up the database</string>
     <string name="restore_confirm_title">Restore Database?</string>
-    <string name="restore_confirm_message">Restoring a database backup will overwrite your current local logs. Proceed?</string>
+    <string name="restore_confirm_message">Restoring a database backup will overwrite all current local logs. Proceed?</string>
     <string name="restore_confirm_positive">Overwrite &amp; Restore</string>
     <string name="restore_restart_title">Restart required</string>
-    <string name="restore_restart_message">MyFoodTracker must restart to apply the restored data. Restart now?</string>
+    <string name="restore_restart_message">MyNotes must restart to apply the restored data. Restart now?</string>
     <string name="restore_restart_message_replace_notice">Your current local data (profiles, logs and custom foods) will be replaced.</string>
     <string name="restore_restart_positive">Restart now</string>
-    <string name="restore_error_not_a_database">The selected file is not a MyFoodTracker backup</string>
+    <string name="restore_error_not_a_database">The selected file is not a MyNotes backup</string>
     <string name="restore_error_integrity">The selected backup is damaged and cannot be restored</string>
     <string name="restore_error_version">This backup was created by an incompatible app version</string>
     <string name="restore_error_schema_version">This backup was created with a different database schema version</string>
@@ -266,6 +278,24 @@
     <string name="calendar_title">Calendar / Notes</string>
     <string name="calendar_empty_prompt">Tap any day to add a note or log your cycle.</string>
     <string name="a11y_date_selected">Selected %1$s</string>
+    <string name="cd_prev_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="cd_calendar_today">%1$s, Today</string>
+    <string name="cd_period_active">Period active</string>
+    <string name="cd_period_projected">Projected period day</string>
+    <string name="cd_period_active_flow">Period active, %1$s flow</string>
+    <string name="cd_notes_logged">%1$s logged</string>
+    <string name="cd_category_wellness">wellness</string>
+    <string name="cd_category_mood">mood</string>
+    <string name="cd_category_symptom">symptom</string>
+    <string name="cd_category_notes">%1$s notes</string>
+    <string name="cd_journal_note">Journal note</string>
+    <string name="cd_list_two">%1$s and %2$s</string>
+    <string name="cd_list_three">%1$s, %2$s, and %3$s</string>
+    <string name="flow_spotting">Spotting</string>
+    <string name="flow_light">Light</string>
+    <string name="flow_medium">Medium</string>
+    <string name="flow_heavy">Heavy</string>
 
     <!-- Optional Passcode Lock & PIN Dialogs (Story 2.3) -->
     <string name="auth_title_enter_passcode">Enter Passcode</string>
@@ -291,4 +321,70 @@
     <string name="a11y_settings_lock_now">Lock app now</string>
     <string name="a11y_app_locked">App locked</string>
     <string name="a11y_switch_passcode_lock">Passcode Lock</string>
+
+    <!-- Unified Daily Entry Sheet (Story 3.3) -->
+    <string name="action_done">Done</string>
+    <string name="daily_entry_period_active">Period active today</string>
+    <string name="daily_entry_flow_label">Flow intensity</string>
+    <string name="daily_entry_section_mood">Mood</string>
+    <string name="daily_entry_section_energy_sleep">Energy &amp; Sleep</string>
+    <string name="daily_entry_section_symptoms">Physical Symptoms</string>
+    <string name="daily_entry_section_journal">Journal</string>
+    <string name="daily_entry_note_hint">Write a note for today…</string>
+    <string name="daily_entry_saved">Saved.</string>
+
+    <string name="mood_pleasant">Pleasant</string>
+    <string name="mood_neutral">Neutral</string>
+    <string name="mood_unpleasant">Unpleasant</string>
+
+    <string name="sleep_well_rested">Well-rested</string>
+    <string name="sleep_tired">Tired</string>
+    <string name="energy_high">High energy</string>
+    <string name="energy_low">Low energy</string>
+
+    <string name="symptom_cramps">Cramps</string>
+    <string name="symptom_headache">Headache</string>
+    <string name="symptom_bloating">Bloating</string>
+    <string name="symptom_backache">Backache</string>
+    <string name="symptom_tender_breasts">Tender breasts</string>
+
+    <string name="cd_daily_entry_done">Done, save and close daily entry</string>
+    <string name="cd_daily_entry_period_switch">Period active today</string>
+    <string name="cd_daily_entry_flow_selector">Flow intensity</string>
+    <string name="cd_daily_entry_note">Daily journal note</string>
+
+    <!-- Historical Data Import (Story 5.1) -->
+    <string name="settings_section_import">Historical Data Import</string>
+    <string name="settings_import_description">Import past period dates and journal notes from a local CSV or JSON file.</string>
+    <string name="settings_import_button">Import Historical Data</string>
+    <string name="a11y_import_button">Import historical period and journal data from a file</string>
+
+    <string name="import_dialog_title">Import Historical Data</string>
+    <string name="import_dialog_summary_format">Found %1$s and %2$s (%3$s). Import to device?</string>
+    <string name="import_dialog_year_range_format">%1$d–%2$d</string>
+    <plurals name="import_cycle_count">
+        <item quantity="one">%1$d cycle</item>
+        <item quantity="other">%1$d cycles</item>
+    </plurals>
+    <plurals name="import_note_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+    <plurals name="import_dialog_conflict_notice">
+        <item quantity="one">%1$d date already has a local entry. Choose how to handle conflicts:</item>
+        <item quantity="other">%1$d dates already have local entries. Choose how to handle conflicts:</item>
+    </plurals>
+    <string name="import_strategy_merge">Merge Non-Empty</string>
+    <string name="import_strategy_overwrite">Overwrite Existing</string>
+    <string name="import_dialog_confirm">Confirm Import</string>
+
+    <string name="import_error_empty">No valid records found in file.</string>
+    <string name="import_error_io">Could not read the selected file.</string>
+    <string name="import_error_invalid_date">Import stopped: invalid date format on line %1$d.</string>
+    <string name="import_error_invalid_record_type">Import stopped: invalid record type on line %1$d.</string>
+    <string name="import_error_invalid_flow">Import stopped: invalid flow intensity on line %1$d.</string>
+    <string name="import_error_invalid_header">Import stopped: missing required columns on line %1$d.</string>
+    <string name="import_error_malformed">Import stopped: malformed file on line %1$d.</string>
+
+    <string name="import_success_format">Imported %1$s and %2$s.</string>
 </resources>

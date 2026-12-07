@@ -22,4 +22,23 @@
 
     <!-- Recipe logging dialog -->
     <dimen name="dialog_log_recipe_ingredients_max_height">240dp</dimen>
+
+    <!-- Calendar grid & responsive layout (Story 3.1) -->
+    <dimen name="calendar_cell_gap">4dp</dimen>
+    <dimen name="calendar_padding_horizontal">8dp</dimen>
+    <dimen name="calendar_cell_min_height">48dp</dimen>
+    <dimen name="calendar_max_width">640dp</dimen>
+    <dimen name="calendar_margin_tablet">24dp</dimen>
+    <dimen name="calendar_outer_margin">0dp</dimen>
+
+    <!-- Settings responsive layout (Story 4.2) -->
+    <dimen name="settings_max_width">640dp</dimen>
+    <dimen name="settings_horizontal_padding">16dp</dimen>
+
+    <!-- Daily Entry Bottom Sheet (Story 3.3) -->
+    <dimen name="radius_sheet_top">16dp</dimen>
+    <dimen name="bottom_sheet_max_width">560dp</dimen>
+    <dimen name="daily_entry_sheet_padding">16dp</dimen>
+    <dimen name="daily_entry_tier_spacing">12dp</dimen>
+    <dimen name="daily_entry_chip_spacing">8dp</dimen>
 </resources>

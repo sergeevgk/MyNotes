@@ -23,4 +23,10 @@ interface PeriodLogDao {
 
     @Query("DELETE FROM period_logs WHERE date = :date")
     fun deleteByDate(date: String)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM period_logs)")
+    fun hasAnyLogs(): Boolean
+
+    @Query("UPDATE period_logs SET flowIntensity = :flowIntensity, isConfirmed = :isConfirmed WHERE date = :date")
+    fun updateByDate(date: String, flowIntensity: String, isConfirmed: Boolean): Int
 }

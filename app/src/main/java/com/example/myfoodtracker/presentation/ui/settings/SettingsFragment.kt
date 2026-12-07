@@ -12,29 +12,43 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.example.myfoodtracker.R
 import com.example.myfoodtracker.data.backup.DatabaseBackupManager
+import com.example.myfoodtracker.data.export.HistoricalImportFileReader
 import com.example.myfoodtracker.data.export.LogExportFileWriter
+import com.example.myfoodtracker.databinding.DialogHistoricalImportBinding
 import com.example.myfoodtracker.databinding.DialogPasscodePinBinding
 import com.example.myfoodtracker.databinding.FragmentSettingsBinding
+import com.example.myfoodtracker.databinding.ItemSettingsAnomalyCycleBinding
 import com.example.myfoodtracker.domain.model.BackupErrorReason
 import com.example.myfoodtracker.domain.model.BackupValidation
 import com.example.myfoodtracker.domain.model.ExportFormat
 import com.example.myfoodtracker.domain.model.ExportPayload
+import com.example.myfoodtracker.domain.model.HistoricalImportError
+import com.example.myfoodtracker.domain.model.ImportConflictStrategy
 import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.presentation.navigation.WarmResumeLockGate
 import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
+import com.example.myfoodtracker.presentation.ui.settings.model.CycleSettingsUiState
 import com.example.myfoodtracker.presentation.ui.settings.model.DateRange
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
+import com.example.myfoodtracker.presentation.ui.settings.model.HistoricalImportState
 import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
 import com.example.myfoodtracker.presentation.ui.settings.model.RestoreState
 import com.example.myfoodtracker.presentation.viewmodel.SettingsViewModel
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.time.Instant
@@ -61,6 +75,7 @@ class SettingsFragment : Fragment() {
     private val viewModel: SettingsViewModel by viewModel()
     private val fileWriter: LogExportFileWriter by inject()
     private val backupManager: DatabaseBackupManager by inject()
+    private val importFileReader: HistoricalImportFileReader by inject()
     private val warmResumeLockGate: WarmResumeLockGate by inject()
 
     /** Which export destination the user asked for. */
@@ -74,6 +89,27 @@ class SettingsFragment : Fragment() {
     private var pinDialog: AlertDialog? = null
     private var pinDialogBinding: DialogPasscodePinBinding? = null
     private var suppressSwitchListener: Boolean = false
+
+    /**
+     * The currently shown historical import dialog. Kept so a re-dispatch of
+     * the retained import state cannot stack a second dialog on top.
+     */
+    private var importDialog: AlertDialog? = null
+    private var importDialogBinding: DialogHistoricalImportBinding? = null
+
+    /**
+     * Guards the baseline text fields: programmatic `setText` from the
+     * `cycleSettingsState` observer must not re-enter the ViewModel
+     * (feedback loop / cursor jump prevention).
+     */
+    private var suppressBaselineTextWatchers: Boolean = false
+
+    /**
+     * Cached anomaly row bindings keyed by cycle start date in display order so
+     * toggling a switch or editing baseline inputs updates rows in place without
+     * detaching active views (preserves switch animation and TalkBack focus).
+     */
+    private val anomalyRowBindings = linkedMapOf<LocalDate, ItemSettingsAnomalyCycleBinding>()
 
     private val createDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -115,6 +151,14 @@ class SettingsFragment : Fragment() {
             // A cancelled picker writes nothing, changes nothing and shows no error.
             if (uri == null) return@registerForActivityResult
             validateAndAskToRestore(uri)
+        }
+
+    /** The system open-document picker for a historical import file (story 5.1). */
+    private val openImportDocumentLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            // A cancelled picker returns silently: zero DB writes, no error shown.
+            if (uri == null) return@registerForActivityResult
+            readAndParseImport(uri)
         }
 
     override fun onCreateView(
@@ -244,6 +288,20 @@ class SettingsFragment : Fragment() {
                 getString(R.string.a11y_export_date_range, label)
         }
 
+        binding.etBaselineCycleLength.doAfterTextChanged { editable ->
+            if (suppressBaselineTextWatchers) return@doAfterTextChanged
+            viewModel.onBaselineCycleLengthChanged(editable?.toString().orEmpty())
+        }
+
+        binding.etBaselinePeriodDuration.doAfterTextChanged { editable ->
+            if (suppressBaselineTextWatchers) return@doAfterTextChanged
+            viewModel.onBaselinePeriodDurationChanged(editable?.toString().orEmpty())
+        }
+
+        viewModel.cycleSettingsState.observe(viewLifecycleOwner) { state ->
+            renderCycleSettings(state)
+        }
+
         viewModel.exportState.observe(viewLifecycleOwner) { state ->
             when (state) {
                 is ExportState.Ready -> handleReady(state.payload)
@@ -262,15 +320,33 @@ class SettingsFragment : Fragment() {
         binding.btnBackupDatabase.setOnClickListener { startBackup() }
         binding.btnRestoreDatabase.setOnClickListener { launchRestorePicker() }
 
-        // Only the dialog states are rendered from the observer: ConfirmRequired
-        // and Staged deliberately stay in the ViewModel so a rotation re-shows
-        // the prompt instead of stranding the user with a staged restore.
+        // The Backup & Restore card renders errors inline (UX-DR10): both state
+        // flows delegate to a single renderer so a retained BackupState.Error or
+        // RestoreState.Invalid/Error survives screen rotation without clobbering
+        // the shared error TextView.
+        viewModel.backupState.observe(viewLifecycleOwner) {
+            renderBackupRestoreError()
+        }
+
+        // The dialog states are rendered from the retained state so a rotation
+        // re-shows the prompt instead of stranding the user with a staged
+        // restore; any non-dialog state (including Invalid/Error) dismisses an
+        // open restore dialog before rendering the inline danger error (AC #5).
         viewModel.restoreState.observe(viewLifecycleOwner) { state ->
             when (state) {
                 is RestoreState.ConfirmRequired -> showRestoreConfirmDialog(state.candidateName)
                 RestoreState.Staged -> showRestartDialog()
                 else -> dismissRestoreDialog()
             }
+            renderBackupRestoreError()
+        }
+
+        binding.btnImportHistoricalData.setOnClickListener { launchImportPicker() }
+
+        // ConfirmRequired is rendered from the retained state, so a rotation
+        // re-shows the summary dialog with the chosen strategy intact.
+        viewModel.importState.observe(viewLifecycleOwner) { state ->
+            renderImportState(state)
         }
     }
 
@@ -278,6 +354,8 @@ class SettingsFragment : Fragment() {
         super.onResume()
         // The profile may have changed while the screen was in the background.
         viewModel.refreshProfile()
+        // Periods logged on the Calendar tab must appear here immediately.
+        viewModel.refreshCycleSettings()
     }
 
     // --- Export --------------------------------------------------------------------
@@ -363,6 +441,11 @@ class SettingsFragment : Fragment() {
      */
     private fun startBackup() {
         if (!isAdded) return
+        if (viewModel.restoreState.value is RestoreState.Invalid ||
+            viewModel.restoreState.value is RestoreState.Error
+        ) {
+            viewModel.cancelRestore()
+        }
         viewModel.onBackupPreparing()
         val fileName = viewModel.backupFileName()
         try {
@@ -375,7 +458,9 @@ class SettingsFragment : Fragment() {
             Log.e(LOG_TAG, "Failed to prepare the database backup [fileName=$fileName]", e)
             backupManager.deleteCachedBackup(fileName)
             viewModel.onBackupFailed(BackupErrorReason.IO_ERROR)
-            showMessage(getString(R.string.backup_error_prepare))
+            // The inline error is rendered by the backupState observer from the
+            // retained Error state (survives rotation); announce for TalkBack.
+            announceBackupRestoreError(R.string.backup_error_failed)
         }
     }
 
@@ -401,12 +486,15 @@ class SettingsFragment : Fragment() {
             Log.e(LOG_TAG, "Failed to write the database backup [fileName=$fileName, uri=$uri]", e)
             backupManager.deleteCachedBackup(fileName)
             viewModel.onBackupFailed(BackupErrorReason.IO_ERROR)
-            showMessage(getString(R.string.backup_error_write))
+            announceBackupRestoreError(R.string.backup_error_failed)
         }
     }
 
     private fun launchRestorePicker() {
         if (!isAdded) return
+        if (viewModel.backupState.value is BackupState.Error) {
+            viewModel.cancelBackup()
+        }
         try {
             warmResumeLockGate.markExternalPickerLaunched()
             openBackupDocumentLauncher.launch(BACKUP_MIME_TYPES)
@@ -414,7 +502,7 @@ class SettingsFragment : Fragment() {
             warmResumeLockGate.clearExternalPickerExemption()
             Log.e(LOG_TAG, "Failed to launch the restore file picker", e)
             viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
-            showMessage(getString(R.string.restore_error_failed))
+            announceBackupRestoreError(R.string.restore_error_failed)
         }
     }
 
@@ -429,7 +517,7 @@ class SettingsFragment : Fragment() {
             Log.e(LOG_TAG, "Failed to read the selected backup [uri=$uri]", e)
             backupManager.deleteCachedCandidate()
             viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
-            showMessage(getString(R.string.backup_error_read))
+            announceBackupRestoreError(R.string.restore_error_failed)
             return
         }
         when (validation) {
@@ -447,33 +535,45 @@ class SettingsFragment : Fragment() {
         // The exact overwrite wording is required; the picked file's display name
         // is appended so the user knows what is about to be restored.
         val message = getString(R.string.restore_confirm_message) + "\n\n" + candidateName
-        restoreDialog = MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_MyNotes_AlertDialog)
             .setTitle(R.string.restore_confirm_title)
             .setMessage(message)
             .setNegativeButton(R.string.action_cancel) { _, _ -> abortRestore() }
-            .setPositiveButton(R.string.restore_confirm_positive) { _, _ ->
-                viewModel.confirmRestore()
-                stageRestore()
-            }
+            .setPositiveButton(R.string.restore_confirm_positive, null)
             .setOnCancelListener { abortRestore() }
-            .show()
+            .create()
+        restoreDialog = dialog
+        dialog.show()
+        // The destructive action is tinted with the danger token (AC #3); the
+        // click is overridden so `confirmRestore()` only fires after staging
+        // succeeds — `Staged` must never be emitted before the candidate is
+        // durably written to disk.
+        val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        positiveButton.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger))
+        positiveButton.setOnClickListener {
+            positiveButton.isEnabled = false
+            stageRestore()
+        }
     }
 
     /**
      * The commit point: the validated candidate is durably written to
-     * `filesDir/pending_restore/` before the restart prompt is shown.
+     * `filesDir/pending_restore/` before the restart prompt is shown. Only a
+     * successful stage advances the ViewModel to `Staged` (via
+     * [SettingsViewModel.confirmRestore]); a failure lands in `Error`, which
+     * the observer renders as the inline danger message.
      */
     private fun stageRestore() {
-        restoreDialog = null
+        dismissRestoreDialog()
         try {
             backupManager.stageRestore(backupManager.cachedCandidateFile())
             backupManager.deleteCachedCandidate()
-            viewModel.onRestoreStaged()
+            viewModel.confirmRestore()
         } catch (e: Exception) {
             Log.e(LOG_TAG, "Failed to stage the database restore", e)
             backupManager.discardStagedRestore()
             viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
-            showMessage(getString(R.string.restore_error_failed))
+            announceBackupRestoreError(R.string.restore_error_failed)
         }
     }
 
@@ -482,16 +582,21 @@ class SettingsFragment : Fragment() {
         // AC #6: the prompt must make clear that the local data is replaced.
         val message = getString(R.string.restore_restart_message) + "\n\n" +
             getString(R.string.restore_restart_message_replace_notice)
-        restoreDialog = MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_MyNotes_AlertDialog)
             .setTitle(R.string.restore_restart_title)
             .setMessage(message)
             .setNegativeButton(R.string.action_cancel) { _, _ -> abortRestore() }
-            .setPositiveButton(R.string.restore_restart_positive) { _, _ ->
-                backupManager.deleteCachedCandidate()
-                Process.killProcess(Process.myPid())
-            }
+            .setPositiveButton(R.string.restore_restart_positive, null)
             .setOnCancelListener { abortRestore() }
-            .show()
+            .create()
+        restoreDialog = dialog
+        dialog.show()
+        val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        positiveButton.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger))
+        positiveButton.setOnClickListener {
+            backupManager.deleteCachedCandidate()
+            Process.killProcess(Process.myPid())
+        }
     }
 
     /** Cancelling either dialog discards the staged restore and cached candidate. */
@@ -520,12 +625,52 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showRestoreError(reason: BackupErrorReason) {
-        if (!isAdded) return
-        val message = getString(restoreErrorString(reason))
+        if (!isAdded || _binding == null) return
+        // The inline danger error is rendered by the restoreState observer from
+        // the retained Invalid/Error state (survives rotation, AC #5); only the
+        // TalkBack announcement happens here — no duplicate Snackbar noise.
         binding.root.announceForAccessibility(
-            getString(R.string.a11y_restore_invalid, message)
+            getString(R.string.a11y_restore_invalid, getString(restoreErrorString(reason)))
         )
-        Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+    }
+
+    private fun announceBackupRestoreError(messageResId: Int) {
+        if (!isAdded || _binding == null) return
+        binding.root.announceForAccessibility(getString(messageResId))
+    }
+
+    /**
+     * Derives the Backup & Restore card's inline `@color/danger` error from
+     * both retained states so a rotation never lets an idle peer observer hide
+     * an active error.
+     */
+    private fun renderBackupRestoreError() {
+        if (!isAdded || _binding == null) return
+        val errorMessage = when (val restore = viewModel.restoreState.value) {
+            is RestoreState.Invalid -> getString(restoreErrorString(restore.reason))
+            is RestoreState.Error -> getString(restoreErrorString(restore.reason))
+            else -> when (viewModel.backupState.value) {
+                is BackupState.Error -> getString(R.string.backup_error_failed)
+                else -> null
+            }
+        }
+        if (errorMessage != null) {
+            showBackupRestoreError(errorMessage)
+        } else {
+            hideBackupRestoreError()
+        }
+    }
+
+    /** Renders the inline `@color/danger` error inside the Backup & Restore card. */
+    private fun showBackupRestoreError(message: String) {
+        if (!isAdded || _binding == null) return
+        binding.tvBackupRestoreError.text = message
+        binding.tvBackupRestoreError.visibility = View.VISIBLE
+    }
+
+    private fun hideBackupRestoreError() {
+        if (!isAdded || _binding == null) return
+        binding.tvBackupRestoreError.visibility = View.GONE
     }
 
     private fun showBackupSuccess(fileName: String) {
@@ -549,6 +694,233 @@ class SettingsFragment : Fragment() {
         BackupErrorReason.MISSING_TABLES -> R.string.restore_error_missing_tables
         BackupErrorReason.INCOMPLETE_BACKUP -> R.string.restore_error_incomplete
         BackupErrorReason.IO_ERROR -> R.string.restore_error_failed
+    }
+
+    // --- Historical Data Import (Story 5.1) ------------------------------------------
+
+    /**
+     * Opens the system document picker for a CSV/JSON history file. The picker
+     * is exempt from the warm-resume passcode lock while it is foregrounded.
+     */
+    private fun launchImportPicker() {
+        if (!isAdded) return
+        try {
+            warmResumeLockGate.markExternalPickerLaunched()
+            openImportDocumentLauncher.launch(IMPORT_MIME_TYPES)
+        } catch (e: Exception) {
+            warmResumeLockGate.clearExternalPickerExemption()
+            Log.e(LOG_TAG, "Failed to launch the import file picker", e)
+            showMessage(getString(R.string.import_error_io))
+        }
+    }
+
+    /**
+     * Reads the picked file on `Dispatchers.IO` and hands the raw UTF-8 text to
+     * the ViewModel, which parses it on `ioDispatcher` (AD-2). A cancellation
+     * (view destroyed mid-read) resets the state machine so it never gets
+     * stuck in `Parsing`.
+     */
+    private fun readAndParseImport(uri: Uri) {
+        viewModel.onImportReadingStarted()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (displayName, rawContent) = try {
+                withContext(Dispatchers.IO) {
+                    val name = resolveDisplayName(uri) ?: DEFAULT_IMPORT_NAME
+                    val content = importFileReader.readUtf8(uri)
+                    name to content
+                }
+            } catch (e: CancellationException) {
+                viewModel.cancelHistoricalImport()
+                throw e
+            } catch (e: Exception) {
+                Log.e(LOG_TAG, "Failed to read the selected import file [uri=$uri]", e)
+                viewModel.onImportReadFailed()
+                return@launch
+            }
+            viewModel.parseHistoricalImport(displayName, rawContent)
+        }
+    }
+
+    private fun renderImportState(state: HistoricalImportState) {
+        when (state) {
+            HistoricalImportState.Idle -> {
+                binding.tvImportError.visibility = View.GONE
+                binding.btnImportHistoricalData.isEnabled = true
+                dismissImportDialog()
+            }
+            HistoricalImportState.Parsing -> {
+                binding.tvImportError.visibility = View.GONE
+                binding.btnImportHistoricalData.isEnabled = false
+            }
+            HistoricalImportState.Committing -> {
+                binding.tvImportError.visibility = View.GONE
+                binding.btnImportHistoricalData.isEnabled = false
+                setImportDialogInteractive(false)
+            }
+            is HistoricalImportState.ConfirmRequired -> {
+                binding.tvImportError.visibility = View.GONE
+                showImportConfirmDialog(state)
+            }
+            is HistoricalImportState.Completed -> {
+                dismissImportDialog()
+                binding.btnImportHistoricalData.isEnabled = true
+                val cyclesText = resources.getQuantityString(
+                    R.plurals.import_cycle_count,
+                    state.result.importedCycles,
+                    state.result.importedCycles
+                )
+                val notesText = resources.getQuantityString(
+                    R.plurals.import_note_count,
+                    state.result.importedNotes,
+                    state.result.importedNotes
+                )
+                val message = getString(R.string.import_success_format, cyclesText, notesText)
+                Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+                viewModel.clearImportState()
+            }
+            is HistoricalImportState.Error -> {
+                dismissImportDialog()
+                binding.btnImportHistoricalData.isEnabled = true
+                val errorText = importErrorText(state.error)
+                binding.tvImportError.text = errorText
+                binding.tvImportError.visibility = View.VISIBLE
+                binding.root.announceForAccessibility(errorText)
+            }
+        }
+    }
+
+    /** Maps a validation/I/O error to its calm, exact inline message. */
+    private fun importErrorText(error: HistoricalImportError): String = when (error) {
+        HistoricalImportError.EmptyFile -> getString(R.string.import_error_empty)
+        HistoricalImportError.IoError -> getString(R.string.import_error_io)
+        is HistoricalImportError.InvalidHeader ->
+            getString(R.string.import_error_invalid_header, error.lineNumber)
+        is HistoricalImportError.InvalidDateFormat ->
+            getString(R.string.import_error_invalid_date, error.lineNumber)
+        is HistoricalImportError.InvalidRecordType ->
+            getString(R.string.import_error_invalid_record_type, error.lineNumber)
+        is HistoricalImportError.InvalidFlowIntensity ->
+            getString(R.string.import_error_invalid_flow, error.lineNumber)
+        is HistoricalImportError.MalformedFile ->
+            getString(R.string.import_error_malformed, error.lineNumber)
+    }
+
+    /**
+     * Shows or updates the Historical Import Summary Dialog. The conflict
+     * strategy toggle is initialized from the retained state *before* its
+     * checked listener is attached, so a rotation restores the user's choice
+     * without a feedback loop.
+     */
+    private fun showImportConfirmDialog(state: HistoricalImportState.ConfirmRequired) {
+        if (!isAdded) return
+        if (importDialog?.isShowing == true) {
+            updateImportDialog(state)
+            return
+        }
+        val dialogBinding = DialogHistoricalImportBinding.inflate(layoutInflater)
+        importDialogBinding = dialogBinding
+
+        val toggle = dialogBinding.toggleImportStrategy
+        toggle.check(
+            if (state.selectedStrategy == ImportConflictStrategy.OVERWRITE_EXISTING) {
+                R.id.btn_import_overwrite
+            } else {
+                R.id.btn_import_merge
+            }
+        )
+        toggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            viewModel.selectImportConflictStrategy(
+                if (checkedId == R.id.btn_import_overwrite) {
+                    ImportConflictStrategy.OVERWRITE_EXISTING
+                } else {
+                    ImportConflictStrategy.MERGE_NON_EMPTY
+                }
+            )
+        }
+        updateImportDialog(state)
+
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_MyNotes_AlertDialog)
+            .setTitle(R.string.import_dialog_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.action_cancel) { _, _ -> viewModel.cancelHistoricalImport() }
+            .setPositiveButton(R.string.import_dialog_confirm, null)
+            .setOnCancelListener { viewModel.cancelHistoricalImport() }
+            .create()
+        importDialog = dialog
+        dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            viewModel.confirmHistoricalImport()
+        }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(
+            ContextCompat.getColor(requireContext(), R.color.period_confirmed)
+        )
+    }
+
+    /** Re-syncs the summary and conflict section of an already-showing dialog from state. */
+    private fun updateImportDialog(state: HistoricalImportState.ConfirmRequired) {
+        val dialogBinding = importDialogBinding ?: return
+        val summary = state.preview.summary
+        dialogBinding.tvImportFileName.text = state.preview.fileName
+        val yearRange = if (summary.startYear == summary.endYear) {
+            summary.startYear.toString()
+        } else {
+            getString(
+                R.string.import_dialog_year_range_format,
+                summary.startYear,
+                summary.endYear
+            )
+        }
+        val cyclesText = resources.getQuantityString(
+            R.plurals.import_cycle_count,
+            summary.cycleCount,
+            summary.cycleCount
+        )
+        val notesText = resources.getQuantityString(
+            R.plurals.import_note_count,
+            summary.noteCount,
+            summary.noteCount
+        )
+        dialogBinding.tvImportSummary.text = getString(
+            R.string.import_dialog_summary_format,
+            cyclesText,
+            notesText,
+            yearRange
+        )
+        val conflictCount = summary.conflictingDateCount
+        dialogBinding.containerImportConflict.visibility =
+            if (conflictCount > 0) View.VISIBLE else View.GONE
+        if (conflictCount > 0) {
+            dialogBinding.tvImportConflictNotice.text = resources.getQuantityString(
+                R.plurals.import_dialog_conflict_notice,
+                conflictCount,
+                conflictCount
+            )
+        }
+        val checkedId = if (state.selectedStrategy == ImportConflictStrategy.OVERWRITE_EXISTING) {
+            R.id.btn_import_overwrite
+        } else {
+            R.id.btn_import_merge
+        }
+        if (dialogBinding.toggleImportStrategy.checkedButtonId != checkedId) {
+            dialogBinding.toggleImportStrategy.check(checkedId)
+        }
+    }
+
+    private fun setImportDialogInteractive(interactive: Boolean) {
+        importDialog?.setCancelable(interactive)
+        importDialog?.setCanceledOnTouchOutside(interactive)
+        importDialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = interactive
+        importDialog?.getButton(AlertDialog.BUTTON_NEGATIVE)?.isEnabled = interactive
+        importDialogBinding?.toggleImportStrategy?.isEnabled = interactive
+        importDialogBinding?.btnImportMerge?.isEnabled = interactive
+        importDialogBinding?.btnImportOverwrite?.isEnabled = interactive
+    }
+
+    private fun dismissImportDialog() {
+        importDialog?.dismiss()
+        importDialog = null
+        importDialogBinding = null
     }
 
     // --- Date range ----------------------------------------------------------------
@@ -598,6 +970,119 @@ class SettingsFragment : Fragment() {
             range.from.format(startFormatter),
             range.to.format(rangeEndFormatter)
         )
+    }
+
+    // --- Cycle & Rhythm (Story 4.2) --------------------------------------------------
+
+    /**
+     * Renders the Cycle & Rhythm card. The text fields are only touched when
+     * their content differs from the state — programmatic `setText` is guarded
+     * by [suppressBaselineTextWatchers] so no feedback loop or cursor jump
+     * happens while the user is typing.
+     */
+    private fun renderCycleSettings(state: CycleSettingsUiState) {
+        suppressBaselineTextWatchers = true
+        try {
+            if (binding.etBaselineCycleLength.text?.toString() != state.cycleLengthInput) {
+                binding.etBaselineCycleLength.setText(state.cycleLengthInput)
+                binding.etBaselineCycleLength.setSelection(
+                    binding.etBaselineCycleLength.text?.length ?: 0
+                )
+            }
+            if (binding.etBaselinePeriodDuration.text?.toString() != state.periodDurationInput) {
+                binding.etBaselinePeriodDuration.setText(state.periodDurationInput)
+                binding.etBaselinePeriodDuration.setSelection(
+                    binding.etBaselinePeriodDuration.text?.length ?: 0
+                )
+            }
+        } finally {
+            suppressBaselineTextWatchers = false
+        }
+
+        binding.tilBaselineCycleLength.error =
+            if (state.cycleLengthError != null) {
+                getString(R.string.settings_cycle_length_error)
+            } else {
+                null
+            }
+        binding.tilBaselinePeriodDuration.error =
+            if (state.periodDurationError != null) {
+                getString(R.string.settings_period_duration_error)
+            } else {
+                null
+            }
+
+        binding.tvCyclePredictionStatus.text =
+            if (state.usedAdaptiveAverage) {
+                getString(
+                    R.string.settings_cycle_adaptive_status,
+                    state.validCyclesUsed,
+                    state.predictedCycleLengthDays,
+                    state.predictedBleedingDurationDays
+                )
+            } else {
+                getString(
+                    R.string.settings_cycle_cold_start_status,
+                    state.baselineCycleLengthDays
+                )
+            }
+
+        renderAnomalyCycles(state)
+    }
+
+    /**
+     * Updates anomaly rows in place when the ordered set of anomaly start dates
+     * is unchanged; only rebuilds child views when the list membership or order
+     * changes. Hides the entire section when empty.
+     */
+    private fun renderAnomalyCycles(state: CycleSettingsUiState) {
+        binding.containerAnomaliesSection.visibility =
+            if (state.anomalyCycles.isEmpty()) View.GONE else View.VISIBLE
+
+        val desiredKeys = state.anomalyCycles.map { it.startDate }
+        if (anomalyRowBindings.keys.toList() != desiredKeys) {
+            anomalyRowBindings.clear()
+            binding.listAnomalyCycles.removeAllViews()
+            state.anomalyCycles.forEach { item ->
+                val rowBinding = ItemSettingsAnomalyCycleBinding.inflate(
+                    layoutInflater,
+                    binding.listAnomalyCycles,
+                    false
+                )
+                anomalyRowBindings[item.startDate] = rowBinding
+                binding.listAnomalyCycles.addView(rowBinding.root)
+            }
+        }
+
+        state.anomalyCycles.forEach { item ->
+            val rowBinding = anomalyRowBindings[item.startDate] ?: return@forEach
+            val rangeLabel = formatRange(DateRange(item.startDate, item.endDate))
+            val startDateLabel = item.startDate.format(rangeEndFormatter)
+            rowBinding.tvAnomalyDateRange.text = rangeLabel
+            rowBinding.tvAnomalyDescription.text = getString(
+                if (item.isIncludedInPrediction) {
+                    R.string.settings_anomaly_included_format
+                } else {
+                    R.string.settings_anomaly_excluded_format
+                },
+                item.cycleLengthDays
+            )
+            rowBinding.switchAnomalyInclude.contentDescription = getString(
+                R.string.a11y_switch_anomaly_include,
+                item.cycleLengthDays,
+                startDateLabel
+            )
+            rowBinding.switchAnomalyInclude.setOnCheckedChangeListener(null)
+            if (rowBinding.switchAnomalyInclude.isChecked != item.isIncludedInPrediction) {
+                rowBinding.switchAnomalyInclude.isChecked = item.isIncludedInPrediction
+            }
+            rowBinding.switchAnomalyInclude.setOnCheckedChangeListener { _, isChecked ->
+                if (isChecked == item.isIncludedInPrediction) {
+                    return@setOnCheckedChangeListener
+                }
+                viewModel.setAnomalyIncluded(item.startDate, isChecked)
+            }
+        }
     }
 
     // --- Feedback ------------------------------------------------------------------
@@ -737,6 +1222,8 @@ class SettingsFragment : Fragment() {
     override fun onDestroyView() {
         dismissRestoreDialog()
         dismissPinDialog()
+        dismissImportDialog()
+        anomalyRowBindings.clear()
         super.onDestroyView()
         _binding = null
     }
@@ -747,7 +1234,22 @@ class SettingsFragment : Fragment() {
         private const val LOG_TAG = "SettingsFragment"
         private const val TAG_DATE_RANGE_PICKER = "EXPORT_DATE_RANGE"
         private const val DEFAULT_CANDIDATE_NAME = "backup"
+        private const val DEFAULT_IMPORT_NAME = "import"
         private const val MIME_TYPE_SQLITE = "application/vnd.sqlite3"
+
+        /**
+         * CSV/JSON history files are often reported as `text/plain` or
+         * `application/octet-stream` by providers, so the filter accepts the
+         * broad set (story 5.1 AC #1).
+         */
+        private val IMPORT_MIME_TYPES = arrayOf(
+            "text/csv",
+            "text/comma-separated-values",
+            "application/csv",
+            "application/json",
+            "text/plain",
+            "application/octet-stream"
+        )
 
         /**
          * Many providers report `.db` files as `application/octet-stream`, so the

@@ -206,3 +206,21 @@
 ## Deferred from: code review of 2-3-optional-passcode-lock-and-implicit-single-local-profile (2026-11-28)
 
 - **2.3-D1: `MaterialDatePicker` shown on `parentFragmentManager` is not dismissed when navigating away on warm-resume lock** - `SettingsFragment.showDateRangePicker()` shows `MaterialDatePicker` on `parentFragmentManager` (pre-existing from Story 5.1/8.2) and does not dismiss it in `onDestroyView()`. If the user backgrounds the app while the date picker is open and Passcode Lock is ON, warm-resume navigates to `passcodeAuthFragment` while the picker dialog can remain floating above it. [SettingsFragment.kt:562]
+
+## Deferred from: code review of 3-2-confirmed-period-pill-bars-and-category-status-dots-on-calendar.md (2026-11-29)
+
+- **Month navigation chevrons lack `android:autoMirrored="true"` in RTL locales** — `ic_chevron_left.xml` and `ic_chevron_right.xml` used by `btn_prev_month`/`btn_next_month` in `fragment_calendar.xml` (pre-existing drawables / Story 3.1) point inward toward the month header in RTL layouts. [fragment_calendar.xml:34]
+- **Empty-state prompt card (`card_empty_prompt`) remains permanently visible when data exists** — Story 3.1 placeholder card in `fragment_calendar.xml` is never hidden when period or note entries exist; tie visibility logic to Story 3.3 when day tapping opens the daily entry sheet. [fragment_calendar.xml:183]
+- **Unguarded `LocalDate.parse` and `OnConflictStrategy.REPLACE` PK regeneration in period/daily-entry repositories** — `PeriodRepositoryImpl` and `DailyEntryRepositoryImpl` parse stored ISO-8601 strings without error recovery, and `PeriodLogDao.upsert` (`REPLACE`) regenerates auto-generated `id` if upserting by date with `id = 0`; harden when write/import flows land in Stories 3.3 and 5.1. [PeriodRepositoryImpl.kt:24]
+- **Process death across a month boundary shifts restored pager month** — `CalendarViewModel.anchorYearMonth` defaults to `YearMonth.now()` without `SavedStateHandle` persistence while `ViewPager2` restores its integer `mCurrentItem` (pre-existing Story 3.1 behavior). [CalendarViewModel.kt:21]
+
+
+## Deferred from: code review of 4-2-cycle-baseline-and-anomaly-inclusion-controls-in-settings (2026-12-06)
+
+- Legacy Profile, Export, and Backup cards in `fragment_settings.xml` still use pre-MyNotes card/heading tokens (`@color/surface_card_bg`, `2dp` elevation, `@color/primary_forest`). Pre-existing styling intentionally preserved per Story 4.2 AC #8. [fragment_settings.xml]
+- `SettingsViewModel` Koin registration uses 9 positional `get()` arguments without named parameters or a Koin graph verification test. Pre-existing project-wide DI convention across `AppModule.kt`. [AppModule.kt:193]
+- `CyclePreferencesStore.pruneStaleAnomalyOverrides` is not invoked when refreshing cycle settings or running predictions, so deleted/edited period logs can leave orphaned date keys in `SharedPreferences`. Pre-existing from Story 4.1 lifecycle. [SettingsViewModel.kt:190-229]
+
+## Deferred from: code review of 5-2-unified-offline-database-backup-and-restore-v5-lockstep (2026-12-06)
+
+- **Passcode lock selection edge case on restored DB with mixed hashless/hashed profiles** — In `PasscodeAuthViewModel.loadProfiles()` (`PasscodeAuthViewModel.kt:65-79`), if `passcode_locked_profile_id` happens to match a profile without a passcode hash in a restored database while another restored profile does have a hash, `loadProfiles()` selects the hashless profile first and disables the passcode lock via the empty-hash guard. Pre-existing Story 2.3 behavior; Story 5.2 AC #4 explicitly requires preserving `PasscodeLockStore` across restore.

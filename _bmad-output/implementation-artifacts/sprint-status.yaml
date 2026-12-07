@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-11-14T19:28:58+01:00
-last_updated: 2026-11-28T21:22:30+01:00
+last_updated: 2026-12-06T22:06:00+0100
 project: MyFoodTracker
 project_key: NOKEY
 tracking_system: file-system
@@ -58,20 +58,20 @@ development_status:
   2-3-optional-passcode-lock-and-implicit-single-local-profile: done
   epic-2-retrospective: optional
 
-  epic-3: backlog
-  3-1-month-calendar-grid-and-navigation: backlog
-  3-2-confirmed-period-pill-bars-and-category-status-dots-on-calendar: backlog
-  3-3-unified-daily-entry-sheet-period-flow-check-in-chips-and-freeform-journal: backlog
+  epic-3: in-progress
+  3-1-month-calendar-grid-and-navigation: done
+  3-2-confirmed-period-pill-bars-and-category-status-dots-on-calendar: done
+  3-3-unified-daily-entry-sheet-period-flow-check-in-chips-and-freeform-journal: done
   epic-3-retrospective: optional
 
-  epic-4: backlog
-  4-1-cycle-prediction-engine-and-projected-pill-bars-on-calendar: backlog
-  4-2-cycle-baseline-and-anomaly-inclusion-controls-in-settings: backlog
+  epic-4: in-progress
+  4-1-cycle-prediction-engine-and-projected-pill-bars-on-calendar: done
+  4-2-cycle-baseline-and-anomaly-inclusion-controls-in-settings: done
   epic-4-retrospective: optional
 
-  epic-5: backlog
-  5-1-historical-csv-json-data-import-with-atomic-validation-and-conflict-resolution: backlog
-  5-2-unified-offline-database-backup-and-restore-v5-lockstep: backlog
+  epic-5: in-progress
+  5-1-historical-csv-json-data-import-with-atomic-validation-and-conflict-resolution: done
+  5-2-unified-offline-database-backup-and-restore-v5-lockstep: done
   epic-5-retrospective: optional
 
 action_items:
@@ -82,7 +82,7 @@ action_items:
   - epic: 8
     action: "Preserve custom food serving units (catalog_food_serving_units) in backup format (deferred 5.2-F1)"
     owner: "Amelia (Developer)"
-    status: open
+    status: done
   - epic: 8
     action: "Refactor Dashboard UI hierarchy to place calendar navigation at the top and compact macro/water/user cards to maximize diary viewport"
     owner: "Sally (UX Designer)"
