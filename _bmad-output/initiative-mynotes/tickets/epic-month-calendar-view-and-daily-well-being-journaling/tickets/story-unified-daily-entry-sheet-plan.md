@@ -196,7 +196,7 @@ so that I can complete a daily check-in in under 15 seconds with automatic local
 ### Why This Story Exists (Root Cause & Goals)
 - Stories 3.1 and 3.2 built the 7-column monthly calendar grid, confirmed period pill bars, and category status dots, plus the `PeriodRepository`/`DailyEntryRepository` foundation. Currently, tapping a day cell in `CalendarFragment` only calls `calendarViewModel.selectDay(day)` and opens nothing, and `card_empty_prompt` stays permanently visible.
 - Story 3.3 delivers the complete interactive journaling loop (FR-4, FR-5, FR-6, FR-7; UX-DR7, UX-DR11, UX-DR12): tapping any calendar date opens `DailyEntryBottomSheet` in `<= 100ms`, lets the user log period flow, mood, energy & sleep, physical symptoms, and a freeform note in under 15 seconds, commits atomically to Room DB on `Done` or dismiss, and immediately refreshes the calendar cell's pill bar, status dots, and empty-state prompt.
-- This story also resolves two Story 3.2 deferred items explicitly earmarked for Story 3.3 in `_bmad-output/implementation-artifacts/deferred-work.md`:
+- This story also resolves two Story 3.2 deferred items explicitly earmarked for Story 3.3 in `_bmad-output/initiative-mynotes/deferred-work.md`:
   1. Hiding `card_empty_prompt` once period or daily-entry history exists.
   2. Hardening `LocalDate.parse` and preventing `PeriodLogDao`'s `OnConflictStrategy.REPLACE` from regenerating auto-generated PK `id` when updating flow intensity for an existing date.
 
@@ -318,14 +318,14 @@ Must align verbatim with `DailyEntryEntity.kt`, `EXPERIENCE.md В§5`, `addendum
   - `app/src/test/...` (JVM unit tests) and `app/src/androidTest/.../DailyEntryDaoTest.kt` (Room in-memory DAO test)
 
 ### References
-- [Source: _bmad-output/planning-artifacts/epics.md#Story 3.3]
-- [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/prd.md#FR-4, FR-5, FR-6, FR-7, NFR-2, NFR-3]
-- [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/addendum.md#1.1 New Room Database Entities]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md#AD-1, AD-2, AD-3, AD-4, AD-5, AD-6, AD-9, AD-10, AD-11]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md#5. Unified Daily Entry Sheet]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#5. Unified Daily Entry Sheet, State Patterns, Accessibility Floor, Responsive & Platform, Flow 1, Flow 2]
+- [Source: _bmad-output/initiative-mynotes/archive-v6/epics.md#Story 3.3]
+- [Source: _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/prd-MyFoodTracker-2026-10-31.md#FR-4, FR-5, FR-6, FR-7, NFR-2, NFR-3]
+- [Source: _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/addendum.md#1.1 New Room Database Entities]
+- [Source: _bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md#AD-1, AD-2, AD-3, AD-4, AD-5, AD-6, AD-9, AD-10, AD-11]
+- [Source: _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md#5. Unified Daily Entry Sheet]
+- [Source: _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#5. Unified Daily Entry Sheet, State Patterns, Accessibility Floor, Responsive & Platform, Flow 1, Flow 2]
 - [Source: _bmad-output/implementation-artifacts/3-2-confirmed-period-pill-bars-and-category-status-dots-on-calendar.md]
-- [Source: _bmad-output/implementation-artifacts/deferred-work.md#Deferred from: code review of 3-2]
+- [Source: _bmad-output/initiative-mynotes/deferred-work.md#Deferred from: code review of 3-2]
 - [Source: _bmad-output/project-context.md#Technology Stack & Critical Implementation Rules]
 
 ## Dev Agent Record

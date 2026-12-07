@@ -106,8 +106,8 @@ so that unlocking the app and navigating to the main screen is instantaneous and
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 1.1: Offload PBKDF2 Passcode Hashing to Background Dispatcher`]
-- [Source: `_bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md#AD-1, AD-2, AD-4, AD-5, AD-6`]
+- [Source: `_bmad-output/initiative-mynotes/archive-v6/epics.md#Story 1.1: Offload PBKDF2 Passcode Hashing to Background Dispatcher`]
+- [Source: `_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md#AD-1, AD-2, AD-4, AD-5, AD-6`]
 - [Source: `_bmad-output/project-context.md#Critical Implementation Rules`]
 - [Source: `app/src/main/java/com/example/myfoodtracker/domain/security/PasscodeHasher.kt`]
 - [Source: `app/src/main/java/com/example/myfoodtracker/presentation/viewmodel/PasscodeAuthViewModel.kt`]
@@ -144,7 +144,7 @@ Gemini 4 Hydrogen (Medium)
 - `app/src/test/java/com/example/myfoodtracker/presentation/viewmodel/PasscodeAuthViewModelTest.kt`
 - `app/src/test/java/com/example/myfoodtracker/presentation/viewmodel/ProfileSetupViewModelTest.kt`
 - `_bmad-output/implementation-artifacts/1-1-offload-pbkdf2-passcode-hashing-to-background-dispatcher.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/initiative-mynotes/archive-v6/sprint-status.yaml`
 
 ### Change Log
 

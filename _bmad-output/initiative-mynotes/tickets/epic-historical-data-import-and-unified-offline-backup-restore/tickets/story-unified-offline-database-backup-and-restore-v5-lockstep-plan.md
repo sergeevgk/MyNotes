@@ -108,7 +108,7 @@ so that all my personal records remain portable and safe across device changes w
     - Verifies `clearSessionAndLockoutPrefs(prefs)` removes `remembered_profile_id` and all `lockout_*` keys while **preserving** `cycle_baseline_*`, `cycle_included_anomaly_dates`, and `passcode_lock_*`.
   - [x] Verify all existing tests in `SettingsViewModelTest.kt`, `RecipeIngredientLinkRemapperTest.kt`, and `SharedPrefsCyclePreferencesStoreTest.kt` remain green without regression.
   - [x] Run `.\gradlew.bat testDebugUnitTest compileDebugSources :app:assembleDebug :app:assembleDebugAndroidTest` and verify all tests pass with zero errors.
-  - [x] Update `_bmad-output/implementation-artifacts/sprint-status.yaml` action item (`Preserve custom food serving units (catalog_food_serving_units) in backup format (deferred 5.2-F1)`) to `done` once verified.
+  - [x] Update `_bmad-output/initiative-mynotes/archive-v6/sprint-status.yaml` action item (`Preserve custom food serving units (catalog_food_serving_units) in backup format (deferred 5.2-F1)`) to `done` once verified.
   - [x] Document explicit manual on-device testing checklist in Completion Notes (no Android emulator execution per workspace policy).
 
 ### Review Findings
@@ -227,11 +227,11 @@ A thorough audit of the existing codebase revealed that significant backup/resto
   - `presentation/ui/settings/SettingsFragment.kt`, `res/layout/fragment_settings.xml`, `res/values/strings.xml`
 
 ### References
-- [Source: _bmad-output/planning-artifacts/epics.md#Story 5.2]
-- [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/prd.md#FR-12]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md#AD-6, AD-9, AD-11, AD-13]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md#Settings & Data Controls, Danger Token]
-- [Source: _bmad-output/implementation-artifacts/deferred-work.md#5.2-F1, Story 6.2, Story 6.3]
+- [Source: _bmad-output/initiative-mynotes/archive-v6/epics.md#Story 5.2]
+- [Source: _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/prd-MyFoodTracker-2026-10-31.md#FR-12]
+- [Source: _bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md#AD-6, AD-9, AD-11, AD-13]
+- [Source: _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md#Settings & Data Controls, Danger Token]
+- [Source: _bmad-output/initiative-mynotes/deferred-work.md#5.2-F1, Story 6.2, Story 6.3]
 - [Source: _bmad-output/implementation-artifacts/5-1-historical-csv-json-data-import-with-atomic-validation-and-conflict-resolution.md]
 
 ## Dev Agent Record
@@ -275,7 +275,7 @@ Mistral Medium 3.5 (Mistral Vibe, dev-story workflow)
 - app/src/test/java/com/example/myfoodtracker/domain/usecase/PruneStaleAnomalyOverridesUseCaseTest.kt (new)
 - app/src/test/java/com/example/myfoodtracker/data/backup/PendingRestoreSessionCleanupTest.kt (new)
 - app/src/test/java/com/example/myfoodtracker/domain/usecase/BackupDatabaseUseCaseTest.kt (modified)
-- _bmad-output/implementation-artifacts/sprint-status.yaml (status + 5.2-F1 action item)
+- _bmad-output/initiative-mynotes/archive-v6/sprint-status.yaml (status + 5.2-F1 action item)
 
 ### Change Log
 

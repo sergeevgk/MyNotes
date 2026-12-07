@@ -65,7 +65,7 @@ Inspection of the current codebase shows several places where `passcodeAuthFragm
 
 ## 3. UX Spine (`EXPERIENCE.md`) Findings
 
-Review of [`EXPERIENCE.md`](file:///c:/Users/Xenae/Documents/source/repos/AndroidStudioProjects/MyFoodTracker/_bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md) surfaced **6 gaps** (0 critical, 3 high, 2 medium, 1 low):
+Review of [`EXPERIENCE.md`](file:///c:/Users/Xenae/Documents/source/repos/AndroidStudioProjects/MyFoodTracker/_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md) surfaced **6 gaps** (0 critical, 3 high, 2 medium, 1 low):
 
 | Severity | Finding | Details & Recommendation |
 |---|---|---|

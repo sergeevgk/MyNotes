@@ -4,14 +4,14 @@ title: "Implementation Readiness Report (2026-11-14)"
 created: 2026-11-14
 stepsCompleted: ['step-01-document-discovery', 'step-02-prd-analysis', 'step-03-epic-coverage-validation', 'step-04-ux-alignment', 'step-05-epic-quality-review', 'step-06-final-assessment']
 includedFiles:
-  - 'prds/prd-MyFoodTracker-2026-10-31/prd.md'
-  - 'prds/prd-MyFoodTracker-2026-10-31/addendum.md'
-  - 'prds/prd-MyFoodTracker-2026-10-31/reconcile-design-vision.md'
-  - 'architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md'
-  - 'epics.md'
-  - 'ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md'
-  - 'ux-designs/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md'
-  - 'DESIGN_VISION_AND_REFERENCES.md'
+  - '../prd-MyFoodTracker-2026-10-31/prd-MyFoodTracker-2026-10-31.md'
+  - '../prd-MyFoodTracker-2026-10-31/addendum.md'
+  - '../prd-MyFoodTracker-2026-10-31/reconcile-design-vision.md'
+  - '../architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md'
+  - '../archive-v6/epics.md'
+  - '../ux-MyFoodTracker-2026-09-06/DESIGN.md'
+  - '../ux-MyFoodTracker-2026-09-06/EXPERIENCE.md'
+  - '../DESIGN_VISION_AND_REFERENCES/DESIGN_VISION_AND_REFERENCES.md'
 ---
 # Implementation Readiness Assessment Report
 

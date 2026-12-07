@@ -11,12 +11,12 @@ created: 2026-09-06
 updated: 2026-11-13
 binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, NFR-1, NFR-2, NFR-3, NFR-4]
 sources:
-  - _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-08-08/prd.md
-  - _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-08-08/addendum.md
-  - _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/prd.md
-  - _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/addendum.md
-  - _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md
-  - _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md
+  - _bmad-output/archive/prd-archive-MyFoodTracker-2026-08-08/prd.md
+  - _bmad-output/archive/prd-archive-MyFoodTracker-2026-08-08/addendum.md
+  - _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/prd-MyFoodTracker-2026-10-31.md
+  - _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/addendum.md
+  - _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md
+  - _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md
   - _bmad-output/project-context.md
 companions: []
 ---

@@ -165,11 +165,11 @@ so that I can switch cleanly between journaling and full nutrition tracking with
 - Resource naming follows `fragment_calendar.xml`, `menu_bottom_nav.xml`, `ic_nav_*.xml`, `bottom_nav_*.xml`.
 
 ### References
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 2.2: 3-Tab Bottom Navigation Architecture & Preserved Nutrition Isolation`]
-- [Source: `_bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md#AD-5, AD-10, AD-13`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md#1. Bottom Navigation Bar`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#Information Architecture, Accessibility Floor`]
-- [Source: `_bmad-output/implementation-artifacts/sprint-status.yaml#action_items`]
+- [Source: `_bmad-output/initiative-mynotes/archive-v6/epics.md#Story 2.2: 3-Tab Bottom Navigation Architecture & Preserved Nutrition Isolation`]
+- [Source: `_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md#AD-5, AD-10, AD-13`]
+- [Source: `_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md#1. Bottom Navigation Bar`]
+- [Source: `_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#Information Architecture, Accessibility Floor`]
+- [Source: `_bmad-output/initiative-mynotes/archive-v6/sprint-status.yaml#action_items`]
 - [Source: `app/src/main/java/com/example/myfoodtracker/MainActivity.kt`]
 - [Source: `app/src/main/res/navigation/nav_graph.xml`]
 - [Source: `app/src/main/java/com/example/myfoodtracker/presentation/ui/dashboard/DashboardFragment.kt`]
@@ -217,7 +217,7 @@ Gemini 4 Hydrogen (Medium)
 - `app/src/test/java/com/example/myfoodtracker/presentation/navigation/BottomNavVisibilityTest.kt`
 - `app/src/androidTest/java/com/example/myfoodtracker/presentation/MainActivityBottomNavTest.kt`
 - `_bmad-output/implementation-artifacts/2-2-3-tab-bottom-navigation-architecture-and-preserved-nutrition-isolation.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/initiative-mynotes/archive-v6/sprint-status.yaml`
 
 ### Change Log
 

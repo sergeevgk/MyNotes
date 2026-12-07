@@ -175,11 +175,11 @@ so that I can open my journal immediately without friction, or enable local PIN 
   - Do NOT launch or run the Android emulator. Document `MainActivityBottomNavTest` and manual on-device checks (cold start bypass, Set+Confirm PIN dialog, cold/warm-resume lock, SAF picker exemption, Back button minimize, Verify PIN to disable) in Completion Notes.
 
 ### References
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 2.3: Optional Passcode Lock & Implicit Single Local Profile`]
-- [Source: `_bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md#AD-1, AD-4, AD-5, AD-6, AD-10, AD-13`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md#8. Passcode Lock Screen, #9. Settings & Data Controls`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#8. Passcode Lock Screen, #9. Settings & Data Controls, State Patterns`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/review-passcode-nav.md`]
+- [Source: `_bmad-output/initiative-mynotes/archive-v6/epics.md#Story 2.3: Optional Passcode Lock & Implicit Single Local Profile`]
+- [Source: `_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md#AD-1, AD-4, AD-5, AD-6, AD-10, AD-13`]
+- [Source: `_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md#8. Passcode Lock Screen, #9. Settings & Data Controls`]
+- [Source: `_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#8. Passcode Lock Screen, #9. Settings & Data Controls, State Patterns`]
+- [Source: `_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/review-passcode-nav.md`]
 - [Source: `_bmad-output/implementation-artifacts/2-2-3-tab-bottom-navigation-architecture-and-preserved-nutrition-isolation.md`]
 
 ## Dev Agent Record
@@ -237,7 +237,7 @@ Gemini 4 Hydrogen (Medium)
 - `app/src/test/java/com/example/myfoodtracker/presentation/viewmodel/SettingsViewModelTest.kt`
 - `app/src/androidTest/java/com/example/myfoodtracker/presentation/MainActivityBottomNavTest.kt`
 - `_bmad-output/implementation-artifacts/2-3-optional-passcode-lock-and-implicit-single-local-profile.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/initiative-mynotes/archive-v6/sprint-status.yaml`
 
 ### Change Log
 

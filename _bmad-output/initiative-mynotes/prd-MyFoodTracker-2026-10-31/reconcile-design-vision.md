@@ -1,6 +1,6 @@
 # Input Reconciliation: DESIGN_VISION_AND_REFERENCES.md vs. PRD
 
-**Source Input:** `_bmad-output/planning-artifacts/DESIGN_VISION_AND_REFERENCES.md`
+**Source Input:** `_bmad-output/initiative-mynotes/DESIGN_VISION_AND_REFERENCES/DESIGN_VISION_AND_REFERENCES.md`
 **Target Documents:** `prd.md`, `addendum.md`
 **Timestamp:** 2026-11-13
 

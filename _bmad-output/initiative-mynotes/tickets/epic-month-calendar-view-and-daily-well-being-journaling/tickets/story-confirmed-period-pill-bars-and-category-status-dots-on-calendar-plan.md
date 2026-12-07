@@ -308,11 +308,11 @@ so that I can read my cycle history and well-being patterns at a glance.
   - `presentation/ui/calendar/` -> `PeriodPillDrawableHelper.kt`
 
 ### References
-- [Source: _bmad-output/planning-artifacts/epics.md#Story 3.2]
-- [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/prd.md#FR-2, FR-3]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md#AD-11]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md#Period & Rhythm Tokens, Category Status Dots]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#Calendar / Notes]
+- [Source: _bmad-output/initiative-mynotes/archive-v6/epics.md#Story 3.2]
+- [Source: _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/prd-MyFoodTracker-2026-10-31.md#FR-2, FR-3]
+- [Source: _bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md#AD-11]
+- [Source: _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md#Period & Rhythm Tokens, Category Status Dots]
+- [Source: _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#Calendar / Notes]
 - [Source: _bmad-output/project-context.md#Technology Stack & Critical Implementation Rules]
 
 ## Dev Agent Record
@@ -335,7 +335,7 @@ Gemini 4 Hydrogen (Medium)
 ### File List
 
 - `_bmad-output/implementation-artifacts/3-2-confirmed-period-pill-bars-and-category-status-dots-on-calendar.md` (updated)
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` (updated)
+- `_bmad-output/initiative-mynotes/archive-v6/sprint-status.yaml` (updated)
 - `app/src/main/java/com/example/myfoodtracker/domain/model/FlowIntensity.kt` (new)
 - `app/src/main/java/com/example/myfoodtracker/domain/model/PeriodLog.kt` (new)
 - `app/src/main/java/com/example/myfoodtracker/domain/model/DailyEntry.kt` (new)

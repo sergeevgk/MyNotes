@@ -5,11 +5,11 @@ created: 2026-11-13
 id: SPEC-myfoodtracker
 companions:
   - glossary.md
-  - ../../planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md
-  - ../../planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/addendum.md
+  - ../architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md
+  - ../prd-MyFoodTracker-2026-10-31/addendum.md
   - ../../project-context.md
 sources:
-  - ../../planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/prd.md
+  - ../prd-MyFoodTracker-2026-10-31/prd-MyFoodTracker-2026-10-31.md
 ---
 
 > **Canonical contract.** This SPEC and the files in `companions:` are the complete, preservation-validated contract for what to build, test, and validate. Source documents listed in frontmatter are for traceability only — consult them only if you need narrative rationale or prose color this contract intentionally omits.

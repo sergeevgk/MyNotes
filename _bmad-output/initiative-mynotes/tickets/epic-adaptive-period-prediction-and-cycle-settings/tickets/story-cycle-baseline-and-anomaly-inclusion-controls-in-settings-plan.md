@@ -221,12 +221,12 @@ so that my cycle projections stay accurate and tailored to my body without unsol
   - `res/values/dimens.xml`, `res/values-sw600dp/dimens.xml`, `res/values/strings.xml`
 
 ### References
-- [Source: _bmad-output/planning-artifacts/epics.md#Story 4.2]
-- [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/prd.md#FR-8, FR-9, FR-10, В§5 Explicit Non-Goals]
-- [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/addendum.md#2. Cycle Prediction Math & Anomaly Algorithm]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md#AD-1, AD-2, AD-5, AD-6, AD-9, AD-10, AD-11]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md#Component 9 Settings & Data Controls, Typography, Colors]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#Voice and Tone, Component 9, State Patterns, Responsive & Platform]
+- [Source: _bmad-output/initiative-mynotes/archive-v6/epics.md#Story 4.2]
+- [Source: _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/prd-MyFoodTracker-2026-10-31.md#FR-8, FR-9, FR-10, В§5 Explicit Non-Goals]
+- [Source: _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/addendum.md#2. Cycle Prediction Math & Anomaly Algorithm]
+- [Source: _bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md#AD-1, AD-2, AD-5, AD-6, AD-9, AD-10, AD-11]
+- [Source: _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md#Component 9 Settings & Data Controls, Typography, Colors]
+- [Source: _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#Voice and Tone, Component 9, State Patterns, Responsive & Platform]
 - [Source: _bmad-output/implementation-artifacts/4-1-cycle-prediction-engine-and-projected-pill-bars-on-calendar.md]
 - [Source: _bmad-output/project-context.md#Critical Implementation Rules & Development Workflow Rules]
 

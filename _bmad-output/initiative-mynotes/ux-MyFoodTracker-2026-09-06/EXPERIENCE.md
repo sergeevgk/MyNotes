@@ -2,8 +2,8 @@
 name: MyNotes
 status: final
 sources:
-  - {planning_artifacts}/prds/prd-MyFoodTracker-2026-10-31/prd.md
-  - {planning_artifacts}/prds/prd-MyFoodTracker-2026-10-31/addendum.md
+  - _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/prd-MyFoodTracker-2026-10-31.md
+  - _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/addendum.md
   - {planning_artifacts}/DESIGN_VISION_AND_REFERENCES.md
 updated: 2026-11-13
 ---

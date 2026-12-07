@@ -296,12 +296,12 @@ so that I can migrate years of personal records without manual re-entry or riski
   - `res/layout/fragment_settings.xml`, `res/layout/dialog_historical_import.xml`, `res/values/strings.xml`
 
 ### References
-- [Source: _bmad-output/planning-artifacts/epics.md#Story 5.1]
-- [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/prd.md#FR-11, UJ-5, SM-3]
-- [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/addendum.md#3. Historical Data Import Specification]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md#AD-1, AD-2, AD-3, AD-4, AD-5, AD-6, AD-9, AD-10, AD-11, AD-12, AD-13]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md#Component 6 Historical Import Summary Dialog, Component 9 Settings & Data Controls]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#Flow 5, Component 6, State Patterns, Voice and Tone]
+- [Source: _bmad-output/initiative-mynotes/archive-v6/epics.md#Story 5.1]
+- [Source: _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/prd-MyFoodTracker-2026-10-31.md#FR-11, UJ-5, SM-3]
+- [Source: _bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/addendum.md#3. Historical Data Import Specification]
+- [Source: _bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md#AD-1, AD-2, AD-3, AD-4, AD-5, AD-6, AD-9, AD-10, AD-11, AD-12, AD-13]
+- [Source: _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md#Component 6 Historical Import Summary Dialog, Component 9 Settings & Data Controls]
+- [Source: _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md#Flow 5, Component 6, State Patterns, Voice and Tone]
 - [Source: _bmad-output/implementation-artifacts/4-2-cycle-baseline-and-anomaly-inclusion-controls-in-settings.md]
 - [Source: _bmad-output/project-context.md#Critical Implementation Rules & Development Workflow Rules]
 
@@ -413,7 +413,7 @@ Modified files:
 - app/src/test/java/com/example/myfoodtracker/presentation/viewmodel/CalendarViewModelTest.kt
 - app/src/test/java/com/example/myfoodtracker/presentation/viewmodel/DailyEntryViewModelTest.kt
 - app/src/test/java/com/example/myfoodtracker/data/repository/DailyEntryRepositoryImplTest.kt
-- _bmad-output/implementation-artifacts/sprint-status.yaml
+- _bmad-output/initiative-mynotes/archive-v6/sprint-status.yaml
 
 ### Change Log
 

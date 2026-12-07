@@ -228,10 +228,10 @@ class StringListConverter {
 - All DI bindings belong in `com.example.myfoodtracker.di.AppModule`.
 
 ### References
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 2.1: Non-Destructive Room Database v5 Migration & Warm MyNotes Theme`]
-- [Source: `_bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md#AD-1, AD-2, AD-3, AD-6, AD-9, AD-10`]
-- [Source: `_bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/addendum.md#1. Data Models & Room Schema Extensions`]
-- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md#colors, typography`]
+- [Source: `_bmad-output/initiative-mynotes/archive-v6/epics.md#Story 2.1: Non-Destructive Room Database v5 Migration & Warm MyNotes Theme`]
+- [Source: `_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md#AD-1, AD-2, AD-3, AD-6, AD-9, AD-10`]
+- [Source: `_bmad-output/initiative-mynotes/prd-MyFoodTracker-2026-10-31/addendum.md#1. Data Models & Room Schema Extensions`]
+- [Source: `_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md#colors, typography`]
 - [Source: `_bmad-output/project-context.md#Critical Implementation Rules`]
 - [Source: `app/src/main/java/com/example/myfoodtracker/data/db/AppDatabase.kt`]
 - [Source: `app/src/main/java/com/example/myfoodtracker/di/AppModule.kt`]
@@ -280,7 +280,7 @@ Gemini 4 Hydrogen (Medium)
 - `app/src/androidTest/java/com/example/myfoodtracker/data/AppDatabaseMigrationTest.kt`
 - `app/src/androidTest/java/com/example/myfoodtracker/data/db/converters/StringListConverterTest.kt`
 - `_bmad-output/implementation-artifacts/2-1-non-destructive-room-database-v5-migration-and-warm-mynotes-theme.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/initiative-mynotes/archive-v6/sprint-status.yaml`
 
 ### Change Log
 

@@ -1,6 +1,6 @@
 # Adversarial Divergence Review: Architecture Spine (MyNotes)
 
-**Target Artifact:** [`ARCHITECTURE-SPINE.md`](file:///c:/Users/Xenae/Documents/source/repos/AndroidStudioProjects/MyFoodTracker/_bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md)  
+**Target Artifact:** [`ARCHITECTURE-SPINE.md`](file:///c:/Users/Xenae/Documents/source/repos/AndroidStudioProjects/MyFoodTracker/_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md)  
 **Reviewer:** Adversarial Divergence Reviewer (Architecture Spine Gate)  
 **Date:** 2026-11-13  
 **Verdict:** **REJECT — CRITICAL DIVERGENCE VULNERABILITIES IDENTIFIED**  
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-While [`ARCHITECTURE-SPINE.md`](file:///c:/Users/Xenae/Documents/source/repos/AndroidStudioProjects/MyFoodTracker/_bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md) succeeds at establishing broad Clean Architecture layer boundaries (AD-1), DI rules (AD-6), and FTS5 catalog isolation (AD-8), it contains **severe specification vacuums and self-contradictory boundaries** one level down.
+While [`ARCHITECTURE-SPINE.md`](file:///c:/Users/Xenae/Documents/source/repos/AndroidStudioProjects/MyFoodTracker/_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md) succeeds at establishing broad Clean Architecture layer boundaries (AD-1), DI rules (AD-6), and FTS5 catalog isolation (AD-8), it contains **severe specification vacuums and self-contradictory boundaries** one level down.
 
 An adversary constructing pairing units from this spine can easily produce independently compliant implementations that build without compiler errors but **fail fundamentally at runtime**: clashing state-mutation paths, split-brain backups, corrupted prediction math, orphaned entity lifecycles, and cold-start UI lockouts.
 
@@ -233,7 +233,7 @@ This review presents **7 concrete adversarial divergence attacks** where two uni
 
 ## 4. Concrete Action Plan to Pass Architecture Review Gate
 
-To close all 7 adversarial holes, update [`ARCHITECTURE-SPINE.md`](file:///c:/Users/Xenae/Documents/source/repos/AndroidStudioProjects/MyFoodTracker/_bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md) with the following tightened rules:
+To close all 7 adversarial holes, update [`ARCHITECTURE-SPINE.md`](file:///c:/Users/Xenae/Documents/source/repos/AndroidStudioProjects/MyFoodTracker/_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md) with the following tightened rules:
 
 1. **Tighten AD-2 (Reactive Observation vs. Synchronous Mutation):**  
    Room DAOs observed by ViewModels (`CalendarViewModel`, `DashboardViewModel`) MUST return `LiveData<T>` for automatic UI invalidation. Direct write operations (`insert`, `update`, `delete`) remain synchronous on the main thread via `allowMainThreadQueries()`.
