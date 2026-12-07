@@ -1,7 +1,7 @@
 ---
 type: migration
 title: "Migration v6 to v7 — MyNotes"
-status: draft
+status: done
 created: 2026-12-07
 ---
 
@@ -80,4 +80,17 @@ All tracked files will move with `git mv` so git history follows each file.
 - **Git commits:** Commit current v7 setup state before moving files, then commit each migration step locally (never staging the backup, never pushing).
 
 ## Verification Checklist
-*(To be completed after execution.)*
+1. **PASS** — Every file from v6 `planning-artifacts/`, `implementation-artifacts/`, and `specs/` is under `initiative-mynotes/` (including `archive-v6/`), `backlog/`, or `archive/`, except `project-context.md` which stays in place per migration rules.
+2. **PASS** — Every moved document folder kept its v6 name and files, holds a main file named after the folder (`prd-MyFoodTracker-2026-10-31.md`, `brief-MyFoodTracker-2026-08-02.md`, `architecture-MyFoodTracker-2026-09-06.md`, `DESIGN_VISION_AND_REFERENCES.md`, `implementation-readiness-report-2026-11-14.md`, `spec-myfoodtracker.md`) or router (`ux-MyFoodTracker-2026-09-06.md`); `initiative-mynotes/`, `backlog/` (with `.gitkeep`), and `archive/` all exist.
+3. **PASS** — Superseded dated versions (`prd-archive-MyFoodTracker-2026-08-08/`, `epics-archive-2026-09-06.md`, `implementation-readiness-report-2026-09-06.md`) archived to `_bmad-output/archive/` as approved.
+4. **PASS** — `tickets.py status initiative-mynotes` exited 0 (`epics=5`, `tickets=11`, `problems=0`), matching the 11 stories in archived `sprint-status.yaml`.
+5. **PASS** — All 11 stories have 1 `[[entry]]` and 1 `story-<slug>-plan.md` (with 4 shortened Windows-safe slugs under 260 chars: `story-room-v5-migration-and-warm-theme-plan.md`, `story-3-tab-nav-and-nutrition-isolation-plan.md`, `story-unified-daily-entry-sheet-plan.md`, `story-historical-csv-json-data-import-plan.md`), zero epic story files written, and `tickets.py find 2.1` resolves its joined plan cleanly.
+6. **PASS** — Every plan has build `type` (`feature` or `refactor`), `status: done`, and its recorded `baseline_revision` (zero missing baselines).
+7. **PASS** — Every epic `covers` maps to `initiative-mynotes.md` `R1`–`R15`, every entry `covers` maps to its epic's `R<n>`, and every FR (`FR-1`–`FR-15`) is covered.
+8. **PASS** — No 6.13 pre-release `spec-<slug>/spec-<slug>.md` with `stories.yaml` or unmigrated pre-release spec folders remain; `spec-myfoodtracker/` moved as a canonical spec document folder.
+9. **PASS** — Live references rewritten across 17 moved non-archived files; archived files and `project-context.md` left untouched.
+10. **PASS** — `_bmad/custom/config.user.toml` sets `active_initiative = "initiative-mynotes"` and `_bmad/custom/config.toml` sets `project_name = "MyNotes"`; `resolve_config.py` confirms merged values.
+11. **PASS** — `modules."core-tools".design_system` updated in `_bmad/custom/config.toml` to `_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md`.
+12. **PASS** — Store remains in `MyNotes` git repo with clean step-by-step commits and zero duplicate repo tracking.
+13. **PASS** — `.v6-v7-migration-backup-20261207-2000/` holds `_bmad/` and all 70 `_bmad-output/` files, is gitignored (`*`), and is not in any commit.
+14. **PASS** — This plan records all questions, answers, reasons, backup path, and checklist results.
