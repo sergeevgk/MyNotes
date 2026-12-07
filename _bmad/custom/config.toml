@@ -5,3 +5,9 @@
 #
 # [agents.bmad-agent-pm]
 # description = "Prefers short, bulleted PRDs over narrative drafts."
+
+[core]
+project_name = "MyNotes"
+
+[modules."core-tools"]
+design_system = "_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md"

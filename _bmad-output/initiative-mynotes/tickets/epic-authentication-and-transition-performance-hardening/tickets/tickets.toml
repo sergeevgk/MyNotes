@@ -1,0 +1,11 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Offload PBKDF2 Passcode Hashing to Background Dispatcher"
+description = "Passcode verification and hashing execute on Dispatchers.Default/IO off the Android main UI thread so unlocking and navigating to the main screen is stutter-free at 60fps."
+verify = "PasscodeAuthViewModel unit tests verify successful unlock and invalid passcode states on background coroutine dispatchers with 0ms main-thread PBKDF2 blocking."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-1-offload-pbkdf2-passcode-hashing-to-background-dispatcher"

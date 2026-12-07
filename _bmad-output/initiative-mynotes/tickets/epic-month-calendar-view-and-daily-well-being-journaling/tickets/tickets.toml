@@ -1,0 +1,35 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Month Calendar Grid & Navigation"
+description = "CalendarFragment renders a locale-aware 7-column monthly calendar grid with today highlighted, chevron and horizontal swipe month pagination, calm empty microcopy, 640dp tablet max-width, and 200% font scaling."
+verify = "CalendarFragment unit and layout checks verify locale start day, month pagination, today highlight, empty state microcopy, and responsive tablet constraints."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-1-month-calendar-grid-and-navigation"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Confirmed Period Pill Bars & Category Status Dots on Calendar"
+description = "Contiguous confirmed period logs render as 20dp solid crimson horizontal pill bars breaking cleanly at week boundaries, and up to 3 prioritized category status dots render beneath each date with full TalkBack descriptions."
+verify = "Unit tests verify PeriodSpan reconstruction (gap <= 1 day), deterministic 3-dot priority ordering, and TalkBack content descriptions."
+covers = ["R2", "R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-2-confirmed-period-pill-bars-and-category-status-dots-on-calendar"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Unified Daily Entry Sheet (Period Flow, Check-in Chips & Freeform Journal)"
+description = "Tapping any calendar date opens DailyEntryBottomSheet within <= 100ms with Tier 1 period toggle + 4-state flow selector, Tier 2 Mood/Energy&Sleep/Symptom chips, and Tier 3 expandable plain-text journal, committing atomically on Done/dismissal without creating empty records."
+verify = "Unit tests verify atomic Room persistence, empty-record suppression, period toggle removal, chip state toggles, and immediate Calendar LiveData refresh."
+covers = ["R4", "R5", "R6", "R7"]
+after = []
+hitl = false
+risk = "medium"
+v6_key = "3-3-unified-daily-entry-sheet-period-flow-check-in-chips-and-freeform-journal"

@@ -1,0 +1,23 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Cycle Prediction Engine & Projected Pill Bars on Calendar"
+description = "Single pure-Kotlin Cycle Prediction UseCase computes cold-start baseline or 3-6 cycle rolling-average projections (excluding <18d/>60d anomalies by default) and CalendarFragment renders them as dashed 30% pastel pill bars with TalkBack announcements."
+verify = "Unit tests verify cold-start baseline, 3-6 cycle rolling average, rounding, and anomaly exclusion math; Calendar renders projected pill bars distinctly."
+covers = ["R1", "R3", "R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-1-cycle-prediction-engine-and-projected-pill-bars-on-calendar"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Cycle Baseline & Anomaly Inclusion Controls in Settings"
+description = "Settings & Data exposes validated tnum inputs for Baseline Cycle Length (18-60d) and Period Duration (1-15d), calm <3-cycle microcopy, and per-cycle anomaly 'Include in predictions' switches persisted in CyclePreferencesStore."
+verify = "Unit tests verify range validation errors, CyclePreferencesStore persistence, and immediate prediction recalculation when anomaly switches toggle."
+covers = ["R2", "R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-2-cycle-baseline-and-anomaly-inclusion-controls-in-settings"

@@ -51,3 +51,38 @@ commit `local.properties`.
 - **Explicit manual testing notice**: Every time manual testing or on-device verification is needed (such as instrumented tests like `connectedDebugAndroidTest`, UI walk-throughs, or hardware/device-specific checks), do NOT attempt to run the emulator. Instead, mention this explicitly in the results and deliverables so the developer can perform manual testing.
 - **Automated verification standard**: Rely on JVM unit tests (`./gradlew testDebugUnitTest` or `.\gradlew.bat testDebugUnitTest`), compile checks (`compileDebugSources`), and build assembly (`:app:assembleDebug`, `:app:assembleDebugAndroidTest`).
 
+
+<!-- bmad:context -->
+<!-- Verified 2026-12-07 against b5d0093. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
+
+## MyNotes
+
+Offline-first Android personal journaling, period-tracking, and nutrition app (Kotlin, Material 3 Views + View Binding, Room 3, Koin). Planning, specs, and tickets live in `_bmad-output/initiative-mynotes/` (active initiative: `initiative-mynotes`).
+
+## Policy
+
+- Keep all user data strictly local in Room; never add network calls, ad SDKs, analytics, or telemetry.
+- Never re-add `.fallbackToDestructiveMigration()` in `AppModule.kt`; write an explicit Room `Migration` in `AppDatabaseMigrations.ALL` and keep `exportSchema = true`.
+
+## Where things are
+
+- DI root: `app/src/main/java/com/example/myfoodtracker/di/AppModule.kt` — register all Koin `single`, `factory`, and `viewModel` bindings here; never scatter modules.
+- Main DB: `app/src/main/java/com/example/myfoodtracker/data/db/AppDatabase.kt` (v5) and `BackupDatabaseUseCase.kt` — any schema version bump must update `EXPECTED_USER_VERSION` and `REQUIRED_TABLES` in lockstep.
+- Architecture & UX contracts: `_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md` and `_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/` (`DESIGN.md`, `EXPERIENCE.md`).
+
+## Conventions that differ from defaults
+
+- Keep `domain/` pure Kotlin with zero Android or Room imports; map Room entities to domain models via private mappers inside `data/` repositories and never leak entities into `domain/` or `presentation/`.
+- Write single-purpose UseCases as Koin `factory` classes with `operator fun invoke()`.
+- Keep local Room DAO reads/writes synchronous (`.allowMainThreadQueries()`); offload CPU/IO-heavy work (PBKDF2 passcode hashing, CSV/JSON import) to `Dispatchers.Default` / `Dispatchers.IO`.
+- Keep all SQL inside DAO interfaces, enforce `ForeignKey.CASCADE` + indexed FK columns on child entities, and let SQLite handle cascade deletes.
+- In Fragments, nullify `_binding = null` in `onDestroyView()` and observe `LiveData` with `viewLifecycleOwner`; never hold Android `Context` or Views in ViewModels (pass string resource IDs).
+- Use `activity_`, `fragment_`, `item_` prefixes and `snake_case` view IDs in XML layouts.
+- Mock repository interfaces in JVM unit tests (`testDebugUnitTest`); run DAO integration tests in `androidTest` with `Room.inMemoryDatabaseBuilder` closed in `tearDown()`.
+
+## Known pitfalls
+
+- Keep `BundledSQLiteDriver()` on `FoodCatalogDatabase` in `AppModule.kt` — platform SQLite lacks FTS5 and breaks food search.
+- Room 3 `@Relation` requires plural `parentColumns`/`entityColumns` arrays plus explicit `entity = X::class`.
+
+<!-- /bmad:context -->
