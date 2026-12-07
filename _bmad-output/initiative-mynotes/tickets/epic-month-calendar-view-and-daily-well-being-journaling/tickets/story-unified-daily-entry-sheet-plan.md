@@ -1,5 +1,8 @@
 ---
-baseline_commit: b212efd4f90c32c01e204c5d5aa5f512df7fd2fb
+ticket: 3
+status: done
+type: feature
+baseline_revision: b212efd4f90c32c01e204c5d5aa5f512df7fd2fb
 ---
 # Story 3.3: Unified Daily Entry Sheet (Period Flow, Check-in Chips & Freeform Journal)
 
@@ -23,8 +26,8 @@ so that I can complete a daily check-in in under 15 seconds with automatic local
    - **Mood** (single-select, tap active chip again to deselect): `Pleasant` (`"pleasant"`), `Neutral` (`"neutral"`), `Unpleasant` (`"unpleasant"`), styled with `@color/dot_mood` accent when selected.
    - **Energy & Sleep** (two independent mutually-exclusive pairs so one sleep chip and one energy chip can be active simultaneously): `Well-rested` (`sleepQuality = "well_rested"`) / `Tired` (`sleepQuality = "poor"`), and `High energy` (`energyLevel = "high"`) / `Low energy` (`energyLevel = "low"`), styled with `@color/dot_wellness` accent when selected.
    - **Physical Symptoms** (multi-select): `Cramps` (`"cramps"`), `Headache` (`"headache"`), `Bloating` (`"bloating"`), `Backache` (`"backache"`), `Tender breasts` (`"tender_breasts"`), styled with `@color/dot_symptom` accent when selected.
-4. **And** Tier 3 provides an expandable `{colors.surface-subtle}` (`#F3EFEA` light / `#2B2723` dark) plain-text journal canvas (`{rounded.md}` `12dp` card with `1dp` `@color/border_hairline` stroke, `16sp`, `1.5` line height, no formatting toolbar, no character limit, placeholder `"Write a note for today…"`), remaining accessible above the soft keyboard via API 35/36 window IME insets.
-5. **And** tapping `Done` or dismissing the sheet (backdrop tap, swipe down, or Back press) commits all changes atomically across `daily_entries` and `period_logs` in a single Room `@Transaction` within `<= 100ms` — creating **no** empty `DailyEntry` record if nothing was selected or entered, deleting an existing `DailyEntry` row if all fields were cleared, preserving existing `PeriodLogEntity.id` when updating flow intensity for an already-logged date, skipping writes when nothing changed, and immediately updating the calendar cell's pill bar, status dots, and empty-state prompt card (`card_empty_prompt` hides once any history exists).
+4. **And** Tier 3 provides an expandable `{colors.surface-subtle}` (`#F3EFEA` light / `#2B2723` dark) plain-text journal canvas (`{rounded.md}` `12dp` card with `1dp` `@color/border_hairline` stroke, `16sp`, `1.5` line height, no formatting toolbar, no character limit, placeholder `"Write a note for todayвЂ¦"`), remaining accessible above the soft keyboard via API 35/36 window IME insets.
+5. **And** tapping `Done` or dismissing the sheet (backdrop tap, swipe down, or Back press) commits all changes atomically across `daily_entries` and `period_logs` in a single Room `@Transaction` within `<= 100ms` вЂ” creating **no** empty `DailyEntry` record if nothing was selected or entered, deleting an existing `DailyEntry` row if all fields were cleared, preserving existing `PeriodLogEntity.id` when updating flow intensity for an already-logged date, skipping writes when nothing changed, and immediately updating the calendar cell's pill bar, status dots, and empty-state prompt card (`card_empty_prompt` hides once any history exists).
 6. **And** draft state survives screen rotation via `DailyEntryViewModel` without premature mid-rotation commits, double-tap on a date cell cannot stack duplicate sheets, and hosting the sheet on `CalendarFragment`'s `childFragmentManager` ensures warm-resume Passcode Lock never leaves the sheet floating over `PasscodeAuthFragment`.
 
 ## Tasks / Subtasks
@@ -46,10 +49,10 @@ so that I can complete a daily check-in in under 15 seconds with automatic local
     - Add `fun hasAnyLogs(): Boolean`.
   - [x] Update `app/src/main/java/com/example/myfoodtracker/data/repository/DailyEntryRepositoryImpl.kt`:
     - Implement `hasAnyEntries()` and `saveDailyRecord(...)` delegating to `dailyEntryDao.saveDailyRecord(...)` (mapping `DailyEntry` and `PeriodLog` to entities via private mappers per AD-3).
-    - Harden `LocalDate.parse(date)` via `runCatching` (`mapNotNull` in range queries, `null` fallback in `getEntryByDate`) — resolves Story 3.2 deferred item.
+    - Harden `LocalDate.parse(date)` via `runCatching` (`mapNotNull` in range queries, `null` fallback in `getEntryByDate`) вЂ” resolves Story 3.2 deferred item.
   - [x] Update `app/src/main/java/com/example/myfoodtracker/data/repository/PeriodRepositoryImpl.kt`:
     - Implement `hasAnyLogs()`.
-    - In `upsertLog(log)`: if `log.id == 0L`, check `periodLogDao.getByDate(dateStr)` — if found, call `periodLogDao.updateByDate(dateStr, log.flowIntensity.name, log.isConfirmed)` and return `existing.id` instead of letting `OnConflictStrategy.REPLACE` regenerate the primary key — resolves Story 3.2 deferred item.
+    - In `upsertLog(log)`: if `log.id == 0L`, check `periodLogDao.getByDate(dateStr)` вЂ” if found, call `periodLogDao.updateByDate(dateStr, log.flowIntensity.name, log.isConfirmed)` and return `existing.id` instead of letting `OnConflictStrategy.REPLACE` regenerate the primary key вЂ” resolves Story 3.2 deferred item.
     - Harden `LocalDate.parse(date)` via `runCatching` (`mapNotNull` / `null`).
   - [x] Update existing unit test fakes and add coverage in:
     - `app/src/test/java/com/example/myfoodtracker/data/repository/DailyEntryRepositoryImplTest.kt` (test `saveDailyRecord` delegation, `hasAnyEntries`, malformed date handling).
@@ -66,7 +69,7 @@ so that I can complete a daily check-in in under 15 seconds with automatic local
       - Symptoms: `SYMPTOM_CRAMPS = "cramps"`, `SYMPTOM_HEADACHE = "headache"`, `SYMPTOM_BLOATING = "bloating"`, `SYMPTOM_BACKACHE = "backache"`, `SYMPTOM_TENDER_BREASTS = "tender_breasts"`
   - [x] Create `app/src/main/java/com/example/myfoodtracker/domain/usecase/GetDailyRecordUseCase.kt`:
     - Injects `PeriodRepository`, `DailyEntryRepository`.
-    - `operator fun invoke(date: LocalDate): DailyRecord` — queries `periodRepository.getLogByDate(date)` (actual DB row only, never bridged gap days per AD-11!) and `dailyEntryRepository.getEntryByDate(date)`.
+    - `operator fun invoke(date: LocalDate): DailyRecord` вЂ” queries `periodRepository.getLogByDate(date)` (actual DB row only, never bridged gap days per AD-11!) and `dailyEntryRepository.getEntryByDate(date)`.
   - [x] Create `app/src/main/java/com/example/myfoodtracker/domain/usecase/SaveDailyRecordUseCase.kt`:
     - Injects `DailyEntryRepository`.
     - `operator fun invoke(date: LocalDate, isPeriodActive: Boolean, flowIntensity: FlowIntensity, mood: String?, sleepQuality: String?, energyLevel: String?, symptoms: List<String>, freeformNote: String?, nowMillis: Long = System.currentTimeMillis())`
@@ -132,18 +135,18 @@ so that I can complete a daily check-in in under 15 seconds with automatic local
     - Add `ThemeOverlay.MyNotes.BottomSheetDialog` (parent `ThemeOverlay.Material3.BottomSheetDialog`) referencing `Widget.MyNotes.BottomSheet.Modal` (`android:maxWidth="@dimen/bottom_sheet_max_width"`, `backgroundTint="@color/surface_raised"`, `shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.MyNotes.BottomSheetTop"` with `16dp` rounded top corners and `0dp` bottom corners).
   - [x] Update `app/src/main/res/values/strings.xml`:
     - Reuse existing `flow_spotting`, `flow_light`, `flow_medium`, `flow_heavy` (do NOT duplicate!).
-    - Add Daily Entry Sheet strings: `action_done` (`"Done"`), `daily_entry_period_active` (`"Period active today"`), `daily_entry_flow_label` (`"Flow intensity"`), `daily_entry_section_mood` (`"Mood"`), `daily_entry_section_energy_sleep` (`"Energy & Sleep"`), `daily_entry_section_symptoms` (`"Physical Symptoms"`), `daily_entry_section_journal` (`"Journal"`), `daily_entry_note_hint` (`"Write a note for today…"`), `daily_entry_saved` (`"Saved."`), chip labels (`mood_pleasant`, `mood_neutral`, `mood_unpleasant`, `sleep_well_rested`, `sleep_tired`, `energy_high`, `energy_low`, `symptom_cramps`, `symptom_headache`, `symptom_bloating`, `symptom_backache`, `symptom_tender_breasts`), and accessibility content descriptions (`cd_daily_entry_done`, `cd_daily_entry_period_switch`, `cd_daily_entry_flow_selector`, `cd_daily_entry_note`).
+    - Add Daily Entry Sheet strings: `action_done` (`"Done"`), `daily_entry_period_active` (`"Period active today"`), `daily_entry_flow_label` (`"Flow intensity"`), `daily_entry_section_mood` (`"Mood"`), `daily_entry_section_energy_sleep` (`"Energy & Sleep"`), `daily_entry_section_symptoms` (`"Physical Symptoms"`), `daily_entry_section_journal` (`"Journal"`), `daily_entry_note_hint` (`"Write a note for todayвЂ¦"`), `daily_entry_saved` (`"Saved."`), chip labels (`mood_pleasant`, `mood_neutral`, `mood_unpleasant`, `sleep_well_rested`, `sleep_tired`, `energy_high`, `energy_low`, `symptom_cramps`, `symptom_headache`, `symptom_bloating`, `symptom_backache`, `symptom_tender_breasts`), and accessibility content descriptions (`cd_daily_entry_done`, `cd_daily_entry_period_switch`, `cd_daily_entry_flow_selector`, `cd_daily_entry_note`).
   - [x] Create `app/src/main/res/layout/fragment_daily_entry_bottom_sheet.xml`:
     - Root container (`@color/surface_raised`), subtle centered drag handle (`32dp x 4dp`, `@color/border_hairline`, `importantForAccessibility="no"`).
     - Sticky Header row: formatted date `TextView` (`@+id/tv_entry_date`, `TextAppearance.Material3.TitleMedium`, `@color/ink_primary`) + `Done` `MaterialButton` (`@+id/btn_done`, `Widget.Material3.Button.TextButton`, `minHeight="@dimen/min_touch_target"`, `@color/period_confirmed`).
     - `1dp` `@color/border_hairline` divider below header.
     - `NestedScrollView` (`@+id/scroll_daily_entry_content`, `clipToPadding="false"`, `16dp` padding) containing:
       - **Tier 1 (`@+id/card_period_section`)**: `MaterialCardView` (`12dp` radius, `1dp` hairline stroke, `0dp` elevation) with `"Period active today"` label + `MaterialSwitch` (`@+id/switch_period_active`, `minHeight="48dp"`) and collapsible flow container (`@+id/layout_flow_selector`, `visibility="gone"`): 4 `{rounded.sm}` (`8dp`) selectable `MaterialButton` segments (`@+id/btn_flow_spotting`, `@+id/btn_flow_light`, `@+id/btn_flow_medium`, `@+id/btn_flow_heavy`, each `minHeight="48dp"`) laid out in a wrapping `ChipGroup` or horizontal `Flow` / `HorizontalScrollView` (`fillViewport="true"`) so 200% font scale never clips labels.
-      - **Tier 2 — Quick Check-in Chips**:
+      - **Tier 2 вЂ” Quick Check-in Chips**:
         - **Mood**: Section header (`TitleMedium`) + `ChipGroup` (`@+id/chip_group_mood`, `singleSelection="true"`, `selectionRequired="false"`, `chipSpacing="8dp"`) with 3 filter `Chip`s (`@+id/chip_mood_pleasant`, `@+id/chip_mood_neutral`, `@+id/chip_mood_unpleasant`, `8dp` corner radius, `ensureMinTouchTargetSize="true"`, `chipMinTouchTargetSize="48dp"`).
-        - **Energy & Sleep**: Section header (`TitleMedium`) + `ChipGroup` (`@+id/chip_group_energy_sleep`, **`singleSelection="false"`** — ViewModel enforces sleep-pair and energy-pair exclusivity!) with 4 filter `Chip`s (`@+id/chip_sleep_well_rested`, `@+id/chip_sleep_tired`, `@+id/chip_energy_high`, `@+id/chip_energy_low`).
+        - **Energy & Sleep**: Section header (`TitleMedium`) + `ChipGroup` (`@+id/chip_group_energy_sleep`, **`singleSelection="false"`** вЂ” ViewModel enforces sleep-pair and energy-pair exclusivity!) with 4 filter `Chip`s (`@+id/chip_sleep_well_rested`, `@+id/chip_sleep_tired`, `@+id/chip_energy_high`, `@+id/chip_energy_low`).
         - **Physical Symptoms**: Section header (`TitleMedium`) + `ChipGroup` (`@+id/chip_group_symptoms`, `singleSelection="false"`) with 5 filter `Chip`s (`@+id/chip_symptom_cramps`, `@+id/chip_symptom_headache`, `@+id/chip_symptom_bloating`, `@+id/chip_symptom_backache`, `@+id/chip_symptom_tender_breasts`).
-      - **Tier 3 — Freeform Journal Canvas**:
+      - **Tier 3 вЂ” Freeform Journal Canvas**:
         - Section header (`TitleMedium`, `@string/daily_entry_section_journal`).
         - `MaterialCardView` (`@color/surface_subtle`, `12dp` radius, `1dp` `@color/border_hairline` stroke, `0dp` elevation) containing expandable plain-text `EditText` (`@+id/et_freeform_note`, transparent background, `16sp`, `lineSpacingMultiplier="1.5"`, `minLines="4"`, no `maxLines`, no `maxLength`, `inputType="textMultiLine|textCapSentences"`, hint `@string/daily_entry_note_hint`).
 
@@ -160,7 +163,7 @@ so that I can complete a daily check-in in under 15 seconds with automatic local
     - Bind UI controls bidirectionally with guards to prevent feedback loops (`isUpdatingFromState` flag when setting checked states programmatically; restore `etFreeformNote` text from `viewModel.uiState` **before** attaching `doAfterTextChanged` listener so rotation preserves draft text cleanly).
     - Update `cardPeriodSection` card background color between `@color/period_predicted` (active) and `@color/surface_subtle` (inactive).
     - Commit lifecycle:
-      - `commitAndNotifyIfNeeded()` calls `viewModel.commitChangesIfNeeded()`; if `true` and `isAdded`, calls `setFragmentResult(REQUEST_KEY_SAVED, bundleOf(EXTRA_SAVED_DATE to targetDate.toString()))` (which routes via `parentFragmentManager` directly to `CalendarFragment.childFragmentManager.setFragmentResultListener(...)` — do NOT use `requireActivity().supportFragmentManager`).
+      - `commitAndNotifyIfNeeded()` calls `viewModel.commitChangesIfNeeded()`; if `true` and `isAdded`, calls `setFragmentResult(REQUEST_KEY_SAVED, bundleOf(EXTRA_SAVED_DATE to targetDate.toString()))` (which routes via `parentFragmentManager` directly to `CalendarFragment.childFragmentManager.setFragmentResultListener(...)` вЂ” do NOT use `requireActivity().supportFragmentManager`).
       - Call `commitAndNotifyIfNeeded()` on `Done` click (followed by `dismiss()`), in `onDismiss(dialog)` when `activity?.isChangingConfigurations != true`, and in `onStop()` when `activity?.isChangingConfigurations != true` (so backgrounding/warm-resume lock never drops typed notes). Because `commitChangesIfNeeded()` resets `isDirty = false`, repeated calls are safe no-ops!
   - [x] Update `app/src/main/java/com/example/myfoodtracker/presentation/ui/calendar/CalendarFragment.kt`:
     - In `onViewCreated`: register `childFragmentManager.setFragmentResultListener(DailyEntryBottomSheet.REQUEST_KEY_SAVED, viewLifecycleOwner)` -> calls `calendarViewModel.refreshMonthData()` and announces `@string/daily_entry_saved` for TalkBack on `binding.root`.
@@ -170,8 +173,8 @@ so that I can complete a daily check-in in under 15 seconds with automatic local
 - [x] Task 6: Instrumented DAO Test & Automated Verification (AC: #1..#6)
   - [x] Create `app/src/androidTest/java/com/example/myfoodtracker/data/dao/DailyEntryDaoTest.kt`:
     - Uses `Room.inMemoryDatabaseBuilder` (closed in `tearDown()`) to verify `DailyEntryDao.saveDailyRecord` atomic commit of `daily_entries` + `period_logs`, deletion when `entry == null` / `periodLog == null`, and PK `id` preservation on `period_logs` flow update.
-  - [x] Run `.\gradlew.bat testDebugUnitTest` — verify ALL existing and new JVM unit tests pass.
-  - [x] Run `.\gradlew.bat compileDebugSources :app:assembleDebug :app:assembleDebugAndroidTest` — verify clean compilation and APK/test-APK assembly with zero warnings/errors.
+  - [x] Run `.\gradlew.bat testDebugUnitTest` вЂ” verify ALL existing and new JVM unit tests pass.
+  - [x] Run `.\gradlew.bat compileDebugSources :app:assembleDebug :app:assembleDebugAndroidTest` вЂ” verify clean compilation and APK/test-APK assembly with zero warnings/errors.
   - [x] Document explicit manual on-device testing checklist in Completion Notes (no Android emulator execution per workspace policy).
 
 ### Review Findings
@@ -200,7 +203,7 @@ so that I can complete a daily check-in in under 15 seconds with automatic local
 ### Architecture Compliance & Guardrails
 - **AD-1 (Clean Architecture Layer Boundaries):**
   - `DailyRecord`, `DailyEntryOptions`, `GetDailyRecordUseCase`, `SaveDailyRecordUseCase`, and `HasCalendarHistoryUseCase` live in `domain/` with **zero** `android.*` or `androidx.room3.*` imports.
-  - `DailyEntryBottomSheet` and `DailyEntryViewModel` never reference Room DAOs or Entities directly — all persistence routes through UseCases.
+  - `DailyEntryBottomSheet` and `DailyEntryViewModel` never reference Room DAOs or Entities directly вЂ” all persistence routes through UseCases.
 - **AD-2 (Synchronous Room 3.0.3 DB Access & Transactions):**
   - `AppDatabase` (`version = 5`, `exportSchema = true`) runs with `.allowMainThreadQueries()`. **Do NOT use `suspend` or coroutines** for local Room DAO calls, and **do NOT use legacy `RoomDatabase.runInTransaction`** (Room 3.0.3 uses `androidx.room3` + `@Transaction` default-body methods on `@Dao` interfaces, established in `MealDao.insertMealWithFoods`, `RecipeDao.insertRecipeWithIngredients`, and `UserProfileDao.insertUserWithGoal`).
   - Place `@Transaction fun saveDailyRecord(date: String, entry: DailyEntryEntity?, periodLog: PeriodLogEntity?)` on `DailyEntryDao` (same `AppDatabase`, zero schema version bump!).
@@ -219,8 +222,8 @@ so that I can complete a daily check-in in under 15 seconds with automatic local
 - **AD-11 (Bridged Gap Day Contract):**
   - `GetCalendarMonthUseCase` visually bridges 1-day gaps between logged period days in the calendar pill bar without mutating `period_logs`. `GetDailyRecordUseCase` MUST query `PeriodRepository.getLogByDate(date)` directly so tapping a bridged gap day opens the sheet with *"Period active today"* OFF (reflecting the actual `period_logs` table).
 
-### Canonical Data Mapping Contract (CRITICAL — Prevent Misalignment!)
-Must align verbatim with `DailyEntryEntity.kt`, `EXPERIENCE.md §5`, `addendum.md`, and `GetCalendarMonthUseCase.kt`:
+### Canonical Data Mapping Contract (CRITICAL вЂ” Prevent Misalignment!)
+Must align verbatim with `DailyEntryEntity.kt`, `EXPERIENCE.md В§5`, `addendum.md`, and `GetCalendarMonthUseCase.kt`:
 - **Period (`PeriodLog`):** `date: LocalDate`, `flowIntensity: FlowIntensity` (`SPOTTING`, `LIGHT`, `MEDIUM` [default], `HEAVY`), `isConfirmed = true`. Toggling OFF deletes the `period_logs` row for `date`.
 - **Mood (`DailyEntry.mood`, single-select nullable):**
   - `Pleasant` -> `"pleasant"`
@@ -275,7 +278,7 @@ Must align verbatim with `DailyEntryEntity.kt`, `EXPERIENCE.md §5`, `addendum.m
    - **What changes:** Register `GetDailyRecordUseCase`, `SaveDailyRecordUseCase`, `HasCalendarHistoryUseCase`, `DailyEntryViewModel`, and update `CalendarViewModel(get(), get())`.
    - **Preserve:** All DB builders, Nutrition, Auth, Backup, and Settings registrations.
 8. `app/src/main/res/values/colors.xml`, `values-night/colors.xml`, `values/dimens.xml`, `values/themes.xml`, `values/strings.xml` (**UPDATE**):
-   - **Current state:** Warm MyNotes light/dark palette, `flow_spotting`..`flow_heavy` strings already defined at lines 282–285 of `strings.xml`, `Theme.MyFoodTracker` base theme.
+   - **Current state:** Warm MyNotes light/dark palette, `flow_spotting`..`flow_heavy` strings already defined at lines 282вЂ“285 of `strings.xml`, `Theme.MyFoodTracker` base theme.
    - **What changes:** Add chip selected fill tokens, bottom sheet dimensions, `ThemeOverlay.MyNotes.BottomSheetDialog` (`16dp` top corners, `560dp` max width, `@color/surface_raised`), and Daily Entry Sheet strings/a11y labels.
    - **Preserve:** All existing tokens, legacy aliases, and `flow_*` strings (reuse, don't duplicate).
 
@@ -286,21 +289,21 @@ Must align verbatim with `DailyEntryEntity.kt`, `EXPERIENCE.md §5`, `addendum.m
 - **Warm-Resume Passcode Lock Compatibility:** Showing `DailyEntryBottomSheet` via `CalendarFragment`'s **`childFragmentManager`** (NOT `parentFragmentManager`) guarantees that if Passcode Lock triggers on warm-resume (`MainActivity.routeToPasscodeGate` pops `calendarFragment`), the sheet is torn down with its parent fragment and never leaks journal content over the lock screen. Committing in `onStop()` (when `activity?.isChangingConfigurations != true`) ensures typed text is still safely persisted before teardown.
 - **Rotation Draft Preservation (Lesson from Story 8.2):** Restore `etFreeformNote` text from `viewModel.uiState` **before** attaching `doAfterTextChanged` so View restoration / rotation never triggers spurious `isDirty` writes or overwrites draft text.
 
-### Previous Story & Git Intelligence (Stories 3.1 & 3.2 — commit `b212efd`)
+### Previous Story & Git Intelligence (Stories 3.1 & 3.2 вЂ” commit `b212efd`)
 - Commit `b212efd` introduced the full Calendar package (`presentation/ui/calendar/`, `CalendarViewModel`, `GetCalendarMonthUseCase`, `PeriodRepositoryImpl`, `DailyEntryRepositoryImpl`).
 - Key review lessons from Story 3.2 to follow from the start:
   1. Keep `domain/` 100% free of `presentation/` and Android `R` imports (Story 3.2 review caught Android `R` leakage into `GetCalendarMonthUseCase`).
-  2. Never hardcode English UI strings or colors in Kotlin/XML — centralize everything in `res/values/strings.xml`, `res/values/colors.xml`, `res/values-night/colors.xml`, and `res/color/*.xml`.
+  2. Never hardcode English UI strings or colors in Kotlin/XML вЂ” centralize everything in `res/values/strings.xml`, `res/values/colors.xml`, `res/values-night/colors.xml`, and `res/color/*.xml`.
   3. Update ALL 4 test files containing hand-rolled fakes (`DailyEntryRepositoryImplTest`, `PeriodRepositoryImplTest`, `GetCalendarMonthUseCaseTest`, `CalendarViewModelTest`) whenever repository/DAO interfaces gain methods.
   4. `CalendarFragment.observeUiState()` compares `lastRenderedMonthData != state.monthData` before notifying `CalendarPagerAdapter`. Any mutation that adds/removes a period pill, changes flow intensity, or changes dot/note presence alters `CalendarDay` (a `data class`) and automatically refreshes `[targetPosition - 1, targetPosition + 1]`.
 
 ### Anti-Patterns to Avoid
 - **DO NOT** use `suspend` functions or coroutines for local Room DB queries/writes (violates AD-2 and `project-context.md`).
-- **DO NOT** bump `AppDatabase` version or change `DailyEntryEntity`/`PeriodLogEntity` schema — v5 already has both tables.
-- **DO NOT** set `app:singleSelection="true"` on the Energy & Sleep `ChipGroup` — sleep (`Well-rested`/`Tired`) and energy (`High energy`/`Low energy`) are independent pairs.
-- **DO NOT** show `DailyEntryBottomSheet` on `parentFragmentManager` — always use `childFragmentManager` so warm-resume Passcode Lock tears it down cleanly.
-- **DO NOT** commit changes in `onDestroyView()` — that fires during screen rotation; commit only on `Done`, `onDismiss` (`!isChangingConfigurations`), and `onStop` (`!isChangingConfigurations`) using idempotent `commitChangesIfNeeded()`.
-- **DO NOT** duplicate `flow_spotting`/`flow_light`/`flow_medium`/`flow_heavy` strings — they already exist in `strings.xml`.
+- **DO NOT** bump `AppDatabase` version or change `DailyEntryEntity`/`PeriodLogEntity` schema вЂ” v5 already has both tables.
+- **DO NOT** set `app:singleSelection="true"` on the Energy & Sleep `ChipGroup` вЂ” sleep (`Well-rested`/`Tired`) and energy (`High energy`/`Low energy`) are independent pairs.
+- **DO NOT** show `DailyEntryBottomSheet` on `parentFragmentManager` вЂ” always use `childFragmentManager` so warm-resume Passcode Lock tears it down cleanly.
+- **DO NOT** commit changes in `onDestroyView()` вЂ” that fires during screen rotation; commit only on `Done`, `onDismiss` (`!isChangingConfigurations`), and `onStop` (`!isChangingConfigurations`) using idempotent `commitChangesIfNeeded()`.
+- **DO NOT** duplicate `flow_spotting`/`flow_light`/`flow_medium`/`flow_heavy` strings вЂ” they already exist in `strings.xml`.
 - **DO NOT** add streak counters, celebratory toasts, fertility cues, or Nutrition palette colors (`#1B4D3E`, `#0288D1`).
 - **DO NOT** launch or run the Android emulator (workspace no-emulator policy; verify with JVM tests + compile/APK assembly + manual on-device test notice).
 

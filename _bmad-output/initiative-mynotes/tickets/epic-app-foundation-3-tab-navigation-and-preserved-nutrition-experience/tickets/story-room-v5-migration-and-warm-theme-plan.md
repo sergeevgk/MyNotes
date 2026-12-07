@@ -1,5 +1,8 @@
 ---
-baseline_commit: 29bab7c9e99eb0eb2625299dd748ec09bb399201
+ticket: 1
+status: done
+type: feature
+baseline_revision: 29bab7c9e99eb0eb2625299dd748ec09bb399201
 ---
 
 # Story 2.1: Non-Destructive Room Database v5 Migration & Warm MyNotes Theme
@@ -79,12 +82,12 @@ so that my historical nutrition data stays intact while the app adopts a calm, w
 - [x] [Review][Decision] PeriodLogEntity primary key design: preserve surrogate key `id: Long = 0` and unique index on `date` per user decision (conforms to Story 2.1 spec)
 - [x] [Review][Patch] Verify v4 data preservation and DDL structure in companion JVM unit test [app/src/test/java/com/example/myfoodtracker/data/db/AppDatabaseMigration4To5Test.kt:29]
 - [x] [Review][Patch] Guard against null array elements in StringListConverter.toStringList() [app/src/main/java/com/example/myfoodtracker/data/db/converters/StringListConverter.kt:25]
-- [x] [Review][Ignored] Add .fallbackToDestructiveMigrationFrom(1, 2, 3) — ignored per user directive (no pre-v4 devices exist in the wild) [app/src/main/java/com/example/myfoodtracker/di/AppModule.kt:70]
+- [x] [Review][Ignored] Add .fallbackToDestructiveMigrationFrom(1, 2, 3) вЂ” ignored per user directive (no pre-v4 devices exist in the wild) [app/src/main/java/com/example/myfoodtracker/di/AppModule.kt:70]
 - [x] [Review][Patch] Relocate StringListConverterTest to src/test and add test dependency to execute under JVM unit tests [app/src/test/java/com/example/myfoodtracker/data/db/converters/StringListConverterTest.kt:1]
-- [x] [Review][Defer] Add missing macro_fat dark token and symmetric Theme.MyFoodTracker in night resources [app/src/main/res/values-night/colors.xml:33] — deferred per user directive
-- [x] [Review][Defer] Adjust night mode period_confirmed_ink to #12100E to achieve >= 4.5:1 WCAG AA contrast [app/src/main/res/values-night/colors.xml:14] — deferred per user directive
-- [x] [Review][Defer] Migrate AppDatabaseMigrationTest to MigrationTestHelper [app/src/androidTest/java/com/example/myfoodtracker/data/AppDatabaseMigrationTest.kt:37] — deferred, pre-existing
-- [x] [Review][Defer] Squash Room database schema migrations to version 1 baseline before release — deferred as one of the final development tasks before v1.0 release
+- [x] [Review][Defer] Add missing macro_fat dark token and symmetric Theme.MyFoodTracker in night resources [app/src/main/res/values-night/colors.xml:33] вЂ” deferred per user directive
+- [x] [Review][Defer] Adjust night mode period_confirmed_ink to #12100E to achieve >= 4.5:1 WCAG AA contrast [app/src/main/res/values-night/colors.xml:14] вЂ” deferred per user directive
+- [x] [Review][Defer] Migrate AppDatabaseMigrationTest to MigrationTestHelper [app/src/androidTest/java/com/example/myfoodtracker/data/AppDatabaseMigrationTest.kt:37] вЂ” deferred, pre-existing
+- [x] [Review][Defer] Squash Room database schema migrations to version 1 baseline before release вЂ” deferred as one of the final development tasks before v1.0 release
   - [x] Run `.\gradlew.bat compileDebugSources` and ensure schema `5.json` is exported to `app/schemas/com.example.myfoodtracker.data.db.AppDatabase/5.json`.
   - [x] Run `.\gradlew.bat testDebugUnitTest` and verify all tests pass.
   - [x] Run `.\gradlew.bat assembleDebug` and `.\gradlew.bat assembleDebugAndroidTest`.

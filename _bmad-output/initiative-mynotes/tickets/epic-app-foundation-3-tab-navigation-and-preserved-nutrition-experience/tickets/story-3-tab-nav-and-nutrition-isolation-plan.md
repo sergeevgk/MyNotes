@@ -1,5 +1,8 @@
 ---
-baseline_commit: 84c53f21f0d7b39476a3b4c5d8b4675efcc1d6c2
+ticket: 2
+status: done
+type: feature
+baseline_revision: 84c53f21f0d7b39476a3b4c5d8b4675efcc1d6c2
 ---
 
 # Story 2.2: 3-Tab Bottom Navigation Architecture & Preserved Nutrition Isolation
@@ -27,7 +30,7 @@ so that I can switch cleanly between journaling and full nutrition tracking with
 
 - [x] Task 1: Create `CalendarFragment` landing shell for the `Calendar / Notes` tab (AC: #1, #3)
   - [x] Create `app/src/main/java/com/example/myfoodtracker/presentation/ui/calendar/CalendarFragment.kt` using View Binding (`_binding = null` in `onDestroyView()`).
-  - [x] Create `app/src/main/res/layout/fragment_calendar.xml` using warm MyNotes tokens (`@color/surface_base`, `@color/ink_primary`, `@color/ink_secondary`) and calm empty-state microcopy (`"Tap any day to add a note or log your cycle."` — no Nutrition Bio-Green/Water-Blue tokens, no streak badges, no ads).
+  - [x] Create `app/src/main/res/layout/fragment_calendar.xml` using warm MyNotes tokens (`@color/surface_base`, `@color/ink_primary`, `@color/ink_secondary`) and calm empty-state microcopy (`"Tap any day to add a note or log your cycle."` вЂ” no Nutrition Bio-Green/Water-Blue tokens, no streak badges, no ads).
   - [x] Add `calendarFragment` title and placeholder string resources to `app/src/main/res/values/strings.xml`.
 - [x] Task 2: Create Bottom Navigation resources, icons, color selectors, and menu (AC: #1)
   - [x] Create `24dp` Material vector drawables in `app/src/main/res/drawable/`:
@@ -79,8 +82,8 @@ so that I can switch cleanly between journaling and full nutrition tracking with
 - [x] [Review][Patch] Use `layout_height="wrap_content"` with `minHeight="80dp"` on `BottomNavigationView` to prevent clipped labels under enlarged accessibility font scales [`app/src/main/res/layout/content_main.xml:27`]
 - [x] [Review][Patch] Remove orphaned `menu_main.xml` and unused `action_settings` string resource [`app/src/main/res/menu/menu_main.xml:1`]
 - [x] [Review][Patch] Use `app:backgroundTint="@color/surface_raised"` on `BottomNavigationView` and remove redundant no-op inset listener in `MainActivity.kt` [`app/src/main/res/layout/content_main.xml:29`]
-- [x] [Review][Defer] Align `settingsFragment` ActionBar label (`Settings` vs `Settings & Data`) and deduplicate `calendar_title` [`app/src/main/res/navigation/nav_graph.xml:56`] — deferred, pre-existing
-- [x] [Review][Defer] Consolidate pre-existing `fitsSystemWindows` and IME window-inset handling in `activity_main.xml` / `MainActivity.kt` [`app/src/main/res/layout/activity_main.xml:7`] — deferred, pre-existing
+- [x] [Review][Defer] Align `settingsFragment` ActionBar label (`Settings` vs `Settings & Data`) and deduplicate `calendar_title` [`app/src/main/res/navigation/nav_graph.xml:56`] вЂ” deferred, pre-existing
+- [x] [Review][Defer] Consolidate pre-existing `fitsSystemWindows` and IME window-inset handling in `activity_main.xml` / `MainActivity.kt` [`app/src/main/res/layout/activity_main.xml:7`] вЂ” deferred, pre-existing
 
 ## Dev Notes
 
@@ -144,7 +147,7 @@ so that I can switch cleanly between journaling and full nutrition tracking with
 - Do **NOT** modify `DashboardViewModel` or Nutrition meal/water/recipe/search logic.
 
 ### Previous Story Intelligence (from Story 2.1)
-- Warm MyNotes color tokens (`surface_base`, `surface_raised`, `border_hairline`, `period_predicted`, `period_confirmed`, `ink_primary`, `ink_secondary`) are already defined in both `res/values/colors.xml` and `res/values-night/colors.xml` — reuse them directly without duplicating hex values.
+- Warm MyNotes color tokens (`surface_base`, `surface_raised`, `border_hairline`, `period_predicted`, `period_confirmed`, `ink_primary`, `ink_secondary`) are already defined in both `res/values/colors.xml` and `res/values-night/colors.xml` вЂ” reuse them directly without duplicating hex values.
 - `testDebugUnitTest` currently has 434 passing tests; all 434+ tests must continue passing.
 - `androidTest` files must compile cleanly under `assembleDebugAndroidTest`, and manual on-device testing must be noted in Completion Notes per the No-Emulator Policy.
 
