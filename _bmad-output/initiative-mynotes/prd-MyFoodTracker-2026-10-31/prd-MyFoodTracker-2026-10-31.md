@@ -1,4 +1,5 @@
 ---
+type: prd
 title: MyNotes PRD
 status: final
 created: 2026-10-31

@@ -1,4 +1,5 @@
 ---
+type: brief
 title: MyFoodTracker Product Brief
 status: complete
 created: 2026-08-02

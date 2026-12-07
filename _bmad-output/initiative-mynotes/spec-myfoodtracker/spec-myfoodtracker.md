@@ -1,4 +1,7 @@
 ---
+type: spec
+title: "MyNotes (MyFoodTracker) Canonical Spec"
+created: 2026-11-13
 id: SPEC-myfoodtracker
 companions:
   - glossary.md

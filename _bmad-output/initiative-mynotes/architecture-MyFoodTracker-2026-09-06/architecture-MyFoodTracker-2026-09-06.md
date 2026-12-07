@@ -1,5 +1,6 @@
 ---
 name: MyFoodTracker (MyNotes)
+title: "MyNotes (MyFoodTracker) Architecture Spine"
 type: architecture-spine
 purpose: build-substrate
 altitude: feature

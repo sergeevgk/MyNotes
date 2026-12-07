@@ -1,3 +1,9 @@
+---
+type: design-vision
+title: "App Vision & UI Design Reference Specification"
+created: 2026-10-31
+---
+
 # App Vision & UI Design Reference Specification
 
 ## 1. Synthesis & Recommended Design Vision
