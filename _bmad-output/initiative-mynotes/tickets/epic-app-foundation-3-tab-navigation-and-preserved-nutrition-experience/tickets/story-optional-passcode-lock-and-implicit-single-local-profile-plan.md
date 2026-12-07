@@ -1,5 +1,8 @@
 ---
-baseline_commit: e7e7a94eba2ce5149d6121cee6b2e0e8d191f6b1
+ticket: 3
+status: done
+type: feature
+baseline_revision: e7e7a94eba2ce5149d6121cee6b2e0e8d191f6b1
 ---
 
 # Story 2.3: Optional Passcode Lock & Implicit Single Local Profile
@@ -57,12 +60,12 @@ so that I can open my journal immediately without friction, or enable local PIN 
       - If `!passcodeLockStore.isPasscodeLockEnabled()`, call `ensureImplicitLocalProfileUseCase()` and emit `PasscodeAuthState.Authenticated(profile)` immediately (zero PBKDF2 work, zero lock screen flash).
       - If `passcodeLockStore.isPasscodeLockEnabled()`, load/ensure the single local profile, check `LockoutPolicy` remaining wait via `attemptStore`, and emit `Content` for PIN entry.
     - Keep `authenticate(passcode)` executing `AuthenticateUserUseCase` on `backgroundDispatcher` (`Dispatchers.Default`, Story 1.1) and returning `"Incorrect passcode."` on mismatch.
-  - [x] Redesign `app/src/main/res/layout/fragment_passcode_auth.xml` per `DESIGN.md` §8 & `EXPERIENCE.md` §8:
+  - [x] Redesign `app/src/main/res/layout/fragment_passcode_auth.xml` per `DESIGN.md` В§8 & `EXPERIENCE.md` В§8:
     - Full-screen `@color/surface_base` background.
     - Centered title (`@string/auth_title_enter_passcode`), 4 circular `12dp` PIN indicator dots (`dot_1`..`dot_4`, `@drawable/bg_pin_dot_*` for empty `@color/border_hairline`, filled `@color/period_confirmed`, error `@color/danger`), inline error label (`@color/danger`), and `ProgressBar` for background KDF verification.
-    - 3x4 numeric keypad of `>= 48dp` (e.g., `64dp`) circular `@color/surface_raised` buttons (`1–9`, `0`, and backspace `ic_backspace`) using `@color/ink_primary` and `fontFeatureSettings="tnum"`.
+    - 3x4 numeric keypad of `>= 48dp` (e.g., `64dp`) circular `@color/surface_raised` buttons (`1вЂ“9`, `0`, and backspace `ic_backspace`) using `@color/ink_primary` and `fontFeatureSettings="tnum"`.
   - [x] Update `PasscodeAuthFragment.kt`:
-    - Wire keypad digit buttons (`0–9`) and backspace; auto-submit `viewModel.authenticate(pin)` when 4 digits are entered; disable keypad while `isAuthenticating` or `lockoutRemainingSeconds > 0`.
+    - Wire keypad digit buttons (`0вЂ“9`) and backspace; auto-submit `viewModel.authenticate(pin)` when 4 digits are entered; disable keypad while `isAuthenticating` or `lockoutRemainingSeconds > 0`.
     - Highlight all 4 PIN dots in `@color/danger` and show `"Incorrect passcode."` (`@string/auth_error_incorrect_passcode`) on error; clear entered digits on next digit tap.
     - Register `OnBackPressedCallback(true)` in `onViewCreated` calling `requireActivity().moveTaskToBack(true)` so pressing Back exits/minimizes the app without revealing underlying screens.
 
@@ -84,7 +87,7 @@ so that I can open my journal immediately without friction, or enable local PIN 
     - Arm `warmResumeLockGate.markExternalPickerLaunched()` right before launching `createDocumentLauncher`, `createBackupDocumentLauncher`, `openBackupDocumentLauncher`, and `startActivity(chooser)` (Sharesheet), and disarm/consume safely if launch throws.
     - Handle `switch_passcode_lock` clicks without letting the switch flip prematurely: open Set+Confirm PIN dialog when enabling, or Verify Current PIN dialog when disabling; keep dialog open on inline validation/incorrect PIN error; update switch only when `SettingsUiState.isPasscodeLockEnabled` updates.
 
-- [x] Task 6: Update `AppModule`, Unit Tests, Instrumented Tests, and Run Build Verification (AC: #1–#5)
+- [x] Task 6: Update `AppModule`, Unit Tests, Instrumented Tests, and Run Build Verification (AC: #1вЂ“#5)
   - [x] Update `PasscodeAuthViewModelTest.kt` and `SettingsViewModelTest.kt` (plus new unit tests for `EnsureImplicitLocalProfileUseCase`, `EnablePasscodeLockUseCase`, `DisablePasscodeLockUseCase`, `SharedPrefsPasscodeLockStore`, and `WarmResumeLockGate`).
   - [x] Update `MainActivityBottomNavTest.kt` to cover Passcode Lock OFF (auto-routes to `calendarFragment`) and Passcode Lock ON (stays on `passcodeAuthFragment`, hides toolbar & bottom nav).
   - [x] Run `.\gradlew.bat compileDebugSources`, `.\gradlew.bat testDebugUnitTest`, `.\gradlew.bat assembleDebug`, and `.\gradlew.bat assembleDebugAndroidTest`.
@@ -105,15 +108,15 @@ so that I can open my journal immediately without friction, or enable local PIN 
 - [x] [Review][Patch] Hardcoded English error strings passed from `SettingsViewModel`/UseCases instead of using localized `strings.xml` resources (`pin_dialog_error_length`, `pin_dialog_error_mismatch`) [app/src/main/java/com/example/myfoodtracker/presentation/viewmodel/SettingsViewModel.kt:101]
 - [x] [Review][Patch] Accessibility defects in `PasscodeAuthFragment` and `SettingsFragment` (`a11y_settings_logout` mismatch, unlabeled `switch_passcode_lock`, missing `accessibilityLiveRegion` on `tv_passcode_error`, `pin_dots_container` error description) [app/src/main/res/layout/fragment_settings.xml:57]
 - [x] [Review][Patch] `MainActivityBottomNavTest` missing Passcode Lock OFF auto-routing test, toolbar-hiding assertion, and seeded `UserProfile` for Lock ON test [app/src/androidTest/java/com/example/myfoodtracker/presentation/MainActivityBottomNavTest.kt:30]
-- [x] [Review][Dismissed] Warm-resume lock fires while on `profileSetupFragment`, discarding form input [app/src/main/java/com/example/myfoodtracker/MainActivity.kt:116] — ignored per user choice
-- [x] [Review][Dismissed] Orphaned Koin binding `RestoreRememberedSessionUseCase` and dead `rememberDevice` param in `PasscodeAuthViewModel` [app/src/main/java/com/example/myfoodtracker/di/AppModule.kt:142] — ignored per user choice
-- [x] [Review][Defer] `MaterialDatePicker` shown on `parentFragmentManager` is not dismissed when navigating away on warm-resume lock [app/src/main/java/com/example/myfoodtracker/presentation/ui/settings/SettingsFragment.kt:562] — deferred, pre-existing
+- [x] [Review][Dismissed] Warm-resume lock fires while on `profileSetupFragment`, discarding form input [app/src/main/java/com/example/myfoodtracker/MainActivity.kt:116] вЂ” ignored per user choice
+- [x] [Review][Dismissed] Orphaned Koin binding `RestoreRememberedSessionUseCase` and dead `rememberDevice` param in `PasscodeAuthViewModel` [app/src/main/java/com/example/myfoodtracker/di/AppModule.kt:142] вЂ” ignored per user choice
+- [x] [Review][Defer] `MaterialDatePicker` shown on `parentFragmentManager` is not dismissed when navigating away on warm-resume lock [app/src/main/java/com/example/myfoodtracker/presentation/ui/settings/SettingsFragment.kt:562] вЂ” deferred, pre-existing
 
 ## Dev Notes
 
 ### Why This Story Exists (Root Cause & Goals)
 - Currently `PasscodeAuthFragment` is a mandatory login gate requiring an existing profile + 4-digit PIN on every cold start, and `PasscodeAuthViewModel.loadProfiles()` redirects to `ProfileSetupFragment` when `users` is empty.
-- Per `EXPERIENCE.md` §8 and `review-passcode-nav.md`, MyNotes is a single-device app where **Passcode Lock is OFF by default**: first-time and migrated users land directly on `Calendar / Notes` via an implicit single local profile, while privacy-conscious users can toggle a 4-digit PIN lock ON/OFF in `Settings & Data`.
+- Per `EXPERIENCE.md` В§8 and `review-passcode-nav.md`, MyNotes is a single-device app where **Passcode Lock is OFF by default**: first-time and migrated users land directly on `Calendar / Notes` via an implicit single local profile, while privacy-conscious users can toggle a 4-digit PIN lock ON/OFF in `Settings & Data`.
 
 ### Architecture Compliance & Guardrails
 - **AD-13 (Auth Gate):** Keep `app:startDestination="@id/passcodeAuthFragment"` in `nav_graph.xml`. When Passcode Lock is OFF, `PasscodeAuthFragment` routes immediately to `calendarFragment` (`action_passcodeAuthFragment_to_calendarFragment` with `popUpTo="@id/passcodeAuthFragment"` `popUpToInclusive="true"`). This avoids modifying `content_main.xml` static XML inflation while keeping zero back-stack residue.
@@ -128,7 +131,7 @@ so that I can open my journal immediately without friction, or enable local PIN 
    - Change: Inject `PasscodeLockStore` and `EnsureImplicitLocalProfileUseCase`. When `!passcodeLockStore.isPasscodeLockEnabled()`, `loadProfiles()` ensures/activates the implicit local profile and emits `Authenticated(profile)` immediately. When enabled, ensures a profile exists and emits `Content` for single-profile PIN entry.
 2. `app/src/main/java/com/example/myfoodtracker/presentation/ui/auth/PasscodeAuthFragment.kt` & `app/src/main/res/layout/fragment_passcode_auth.xml` (**UPDATE**):
    - Current state: Uses a `MaterialCardView` with `tilProfileSelector`, `etPasscode`, `cbRememberDevice`, `btnUnlock`, `btnAddNewProfile`, and `btnContinueAs`/`btnNotYou`.
-   - Change: Replace with `DESIGN.md` §8 full-screen `@color/surface_base` layout featuring 4 `12dp` circular PIN indicator dots (`border_hairline` empty, `period_confirmed` filled, `danger` error), `"Incorrect passcode."` error text, and a 3x4 `>= 48dp` circular `@color/surface_raised` numeric keypad (`tnum`). Add `OnBackPressedCallback` calling `requireActivity().moveTaskToBack(true)`. Keep `CountDownTimer` lockout countdown from Story 7.1 intact.
+   - Change: Replace with `DESIGN.md` В§8 full-screen `@color/surface_base` layout featuring 4 `12dp` circular PIN indicator dots (`border_hairline` empty, `period_confirmed` filled, `danger` error), `"Incorrect passcode."` error text, and a 3x4 `>= 48dp` circular `@color/surface_raised` numeric keypad (`tnum`). Add `OnBackPressedCallback` calling `requireActivity().moveTaskToBack(true)`. Keep `CountDownTimer` lockout countdown from Story 7.1 intact.
 3. `app/src/main/java/com/example/myfoodtracker/MainActivity.kt` (**UPDATE**):
    - Current state: `onCreate()` sets up `AppBarConfiguration`, `bottomNav`, and `addOnDestinationChangedListener` (which only toggles `bottomNav` + `bottomNavDivider` visibility). No `onStart`/`onStop` warm-resume lock gate.
    - Change: Hide `supportActionBar` on `passcodeAuthFragment` (`supportActionBar?.hide()` / `show()`). Add `onStop()` / `onStart()` warm-resume lock check gated by `passcodeLockStore.isPasscodeLockEnabled()` and `!warmResumeLockGate.consumeExternalPickerExemption()` (ignoring `isChangingConfigurations`).

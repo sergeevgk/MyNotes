@@ -1,5 +1,8 @@
 ---
-baseline_commit: 8e9267462785172996a3c9f1ecc7da9469394e7d
+ticket: 1
+status: done
+type: feature
+baseline_revision: 8e9267462785172996a3c9f1ecc7da9469394e7d
 ---
 
 # Story 3.1: Month Calendar Grid & Navigation
@@ -222,8 +225,8 @@ so that I can orient myself in time at a glance without clutter, streaks, or dis
 - **Tablet / Foldable (`sw600dp`)**: Constrain root content to `app:layout_constraintWidth_max="640dp"` with `24dp` outer margins.
 
 ### Anti-Patterns to Avoid
-- **DO NOT** use third-party calendar libraries (e.g. Kizitonwose calendar or MaterialCalendarView) — keep dependencies clean and light with native `ViewPager2` + `RecyclerView` + `GridLayoutManager(context, 7)`.
-- **DO NOT** hardcode Monday or Sunday as the first day of the week — use `WeekFields.of(Locale.getDefault()).firstDayOfWeek` so US users start on Sunday and European users start on Monday.
+- **DO NOT** use third-party calendar libraries (e.g. Kizitonwose calendar or MaterialCalendarView) вЂ” keep dependencies clean and light with native `ViewPager2` + `RecyclerView` + `GridLayoutManager(context, 7)`.
+- **DO NOT** hardcode Monday or Sunday as the first day of the week вЂ” use `WeekFields.of(Locale.getDefault()).firstDayOfWeek` so US users start on Sunday and European users start on Monday.
 - **DO NOT** add ovulation, fertility windows, pregnancy tests, or streak counters to the calendar grid.
 - **DO NOT** use neon colors or gradients; follow the calm, warm linen aesthetic.
 
@@ -235,7 +238,7 @@ Gemini 4 Hydrogen (Medium)
 
 ### Debug Log References
 
-- `.\gradlew.bat compileDebugSources testDebugUnitTest assembleDebug assembleDebugAndroidTest` — passed (exit code 0).
+- `.\gradlew.bat compileDebugSources testDebugUnitTest assembleDebug assembleDebugAndroidTest` вЂ” passed (exit code 0).
 
 ### Completion Notes List
 

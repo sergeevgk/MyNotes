@@ -1,5 +1,8 @@
 ---
-baseline_commit: 4a4d57eb66dc607173f7e3e946048b5a67e6eb6d
+ticket: 1
+status: done
+type: feature
+baseline_revision: 4a4d57eb66dc607173f7e3e946048b5a67e6eb6d
 ---
 
 # Story 4.1: Cycle Prediction Engine & Projected Pill Bars on Calendar
@@ -19,7 +22,7 @@ so that I can plan ahead for travel or daily life without confusing projections 
 1. **Given** at least 1 confirmed period span is logged in `AppDatabase` (`period_logs` with `isConfirmed = true`)
    **When** the single pure-Kotlin Cycle Prediction UseCase (`PredictCyclesUseCase`, governed by `AD-11`) computes upcoming cycle projections
    **Then** contiguous period span reconstruction (`gap <= 1` day) is centralized in one domain source of truth shared with `GetCalendarMonthUseCase` (never duplicated across ViewModels, Fragments, or DAOs).
-2. **And** when `< 3` valid completed cycles exist (cold-start: 1 confirmed span with 0 completed cycles, 1–2 completed cycles, or `>= 3` total cycles where anomaly exclusion leaves `< 3` valid cycles), it projects upcoming periods using the configured baseline in `CyclePreferencesStore` (default `28` days cycle length, valid `18–60d`; default `5` days bleeding duration, valid `1–15d`).
+2. **And** when `< 3` valid completed cycles exist (cold-start: 1 confirmed span with 0 completed cycles, 1вЂ“2 completed cycles, or `>= 3` total cycles where anomaly exclusion leaves `< 3` valid cycles), it projects upcoming periods using the configured baseline in `CyclePreferencesStore` (default `28` days cycle length, valid `18вЂ“60d`; default `5` days bleeding duration, valid `1вЂ“15d`).
 3. **And** when `>= 3` valid completed cycles exist, it computes:
    - `PredictedCycleLength = round(mean(CycleLength))` over the last $N$ valid completed cycles ($3 \le N \le 6$), where `CycleLength[i] = daysBetween(Span[i].startDate, Span[i+1].startDate)`
    - `PredictedDuration = round(mean(BleedingDuration))` over those same $N$ cycles (clamped to `>= 1` day), where `BleedingDuration[i]` is the inclusive day length of `Span[i]`
@@ -29,7 +32,7 @@ so that I can plan ahead for travel or daily life without confusing projections 
 5. **And** `CalendarFragment` (via `CalendarDayAdapter` and `PeriodPillDrawableHelper`) renders projected spans as `20dp`-high `{colors.period-predicted}` (`#F2D5DC` light / `#4A2530` dark, ~30% pastel) horizontal pill bars with a `1dp` dashed `{colors.period-predicted-border}` (`#C96B82` light / `#D97B93` dark) stroke, `{rounded.full}` (`10dp`) outer endpoints, `0px` inner corners (no vertical dashed seams between adjacent days of the same projected span), clean week-boundary breaks, and LTR/RTL mirroring.
 6. **And** `CalendarAccessibilityFormatter` announces projected period days to TalkBack using localized string resource `"Projected period day"` (producing e.g. `"Tuesday, December 1, 2026. Projected period day."` or combining cleanly with logged note categories) instead of `"Period active"`.
 7. **And** editing period logs in `DailyEntryBottomSheet` immediately recalculates and refreshes projected pill bars on the current and future months via `CalendarViewModel.refreshMonthData()`, while keeping `DailyEntryBottomSheet` bound strictly to actual `period_logs` rows (tapping a projected day opens the sheet with *"Period active today"* OFF).
-8. **And** JVM unit tests in `testDebugUnitTest` thoroughly verify cold-start (0, 1, 2 cycles), custom baselines, 3–6 cycle rolling average (`N = 3, 4, 5, 6`, and `> 6` window truncation), half-up rounding, `< 18d` / `> 60d` anomaly exclusion (including exact boundary values `17`, `18`, `60`, `61`), explicit anomaly override inclusion, multi-month horizon projection, confirmed-over-projected precedence, `SharedPrefsCyclePreferencesStore`, `PeriodPillDrawableHelper` predicted insets/radii (LTR & RTL), `CalendarAccessibilityFormatter` projected-day TalkBack phrasing, and `CalendarViewModel` cache/refresh behavior.
+8. **And** JVM unit tests in `testDebugUnitTest` thoroughly verify cold-start (0, 1, 2 cycles), custom baselines, 3вЂ“6 cycle rolling average (`N = 3, 4, 5, 6`, and `> 6` window truncation), half-up rounding, `< 18d` / `> 60d` anomaly exclusion (including exact boundary values `17`, `18`, `60`, `61`), explicit anomaly override inclusion, multi-month horizon projection, confirmed-over-projected precedence, `SharedPrefsCyclePreferencesStore`, `PeriodPillDrawableHelper` predicted insets/radii (LTR & RTL), `CalendarAccessibilityFormatter` projected-day TalkBack phrasing, and `CalendarViewModel` cache/refresh behavior.
 
 ## Tasks / Subtasks
 
@@ -159,7 +162,7 @@ so that I can plan ahead for travel or daily life without confusing projections 
 
 ### Why This Story Exists (Root Cause & Goals)
 - Epic 3 delivered the 7-column monthly calendar grid, solid crimson confirmed period pill bars, category status dots, and the Unified Daily Entry Sheet. Currently, `PeriodPillUiModel.isConfirmed` is always `true`, `PeriodPillDrawableHelper` always draws solid `@color/period_confirmed`, and no future cycle projection engine exists.
-- Story 4.1 implements the pure-Kotlin adaptive Cycle Prediction Engine (`FR-2` predicted spans, `FR-8` cold-start defaults, `FR-9` 3–6 cycle rolling average, `FR-10` `< 18d` / `> 60d` anomaly filtering) and renders projected future cycles on `CalendarFragment` as visually unmistakable 30% pastel + `1dp` dashed-border pill bars with `"Projected period day."` TalkBack announcements.
+- Story 4.1 implements the pure-Kotlin adaptive Cycle Prediction Engine (`FR-2` predicted spans, `FR-8` cold-start defaults, `FR-9` 3вЂ“6 cycle rolling average, `FR-10` `< 18d` / `> 60d` anomaly filtering) and renders projected future cycles on `CalendarFragment` as visually unmistakable 30% pastel + `1dp` dashed-border pill bars with `"Projected period day."` TalkBack announcements.
 - It also establishes `CyclePreferencesStore` and `CompletedCycle` metadata cleanly so Story 4.2 (Settings baseline inputs & anomaly inclusion toggles) plugs directly into the exact same domain UseCase and store with zero math duplication (`AD-11`).
 
 ### Architecture Compliance & Guardrails
@@ -177,10 +180,10 @@ so that I can plan ahead for travel or daily life without confusing projections 
 - **AD-10 (Nutrition Isolation):**
   - Zero touches to Nutrition files (`DashboardFragment`, `MealRepository`, etc.) and zero Nutrition colors in Calendar UI.
 - **AD-11 (Single Cycle Prediction UseCase & Logic Centralization):**
-  - Contiguous `PeriodSpan` reconstruction (`gap <= 1` day), anomaly filtering (`< 18` or `> 60` days), and rolling-average projection (28/5 cold-start, 3–6 cycle rolling average) MUST live in `PredictCyclesUseCase` — remove the duplicate `reconstructPeriodSpans` from `GetCalendarMonthUseCase` and delegate to `PredictCyclesUseCase`.
+  - Contiguous `PeriodSpan` reconstruction (`gap <= 1` day), anomaly filtering (`< 18` or `> 60` days), and rolling-average projection (28/5 cold-start, 3вЂ“6 cycle rolling average) MUST live in `PredictCyclesUseCase` вЂ” remove the duplicate `reconstructPeriodSpans` from `GetCalendarMonthUseCase` and delegate to `PredictCyclesUseCase`.
   - Tapping a projected period day on the calendar still opens `DailyEntryBottomSheet` with *"Period active today"* OFF (because `GetDailyRecordUseCase` reads actual `period_logs` rows only).
 
-### Exact Cycle Prediction Algorithm Contract (`addendum.md §2` & `FR-8..10`)
+### Exact Cycle Prediction Algorithm Contract (`addendum.md В§2` & `FR-8..10`)
 1. **Confirmed Spans**:
    - Filter `periodRepository.getAllLogs()` to `it.isConfirmed`, sort by `date ASC`.
    - Group consecutive logs where `ChronoUnit.DAYS.between(previous.date, current.date) - 1 <= 1` into `PeriodSpan(startDate, endDate, isConfirmed = true)`.
@@ -250,12 +253,12 @@ so that I can plan ahead for travel or daily life without confusing projections 
 6. `app/src/test/java/com/example/myfoodtracker/data/local/SharedPrefsCyclePreferencesStoreTest.kt`
 
 ### Visual & Token Alignment (Already Defined in `colors.xml` & `values-night/colors.xml`!)
-- `@color/period_predicted`: `#F2D5DC` (light) / `#4A2530` (dark) — already exists!
-- `@color/period_predicted_border`: `#C96B82` (light) / `#D97B93` (dark) — already exists!
-- `@color/period_confirmed`: `#B8324F` (light) / `#D9536F` (dark) — already exists!
-- `item_calendar_day.xml` already has `period_pill_container` (`20dp` height, `0dp` horizontal padding) and `view_period_pill` (`match_parent` x `match_parent`) — **no XML layout changes needed**, preserving 60fps zero-allocation recycling.
+- `@color/period_predicted`: `#F2D5DC` (light) / `#4A2530` (dark) вЂ” already exists!
+- `@color/period_predicted_border`: `#C96B82` (light) / `#D97B93` (dark) вЂ” already exists!
+- `@color/period_confirmed`: `#B8324F` (light) / `#D9536F` (dark) вЂ” already exists!
+- `item_calendar_day.xml` already has `period_pill_container` (`20dp` height, `0dp` horizontal padding) and `view_period_pill` (`match_parent` x `match_parent`) вЂ” **no XML layout changes needed**, preserving 60fps zero-allocation recycling.
 
-### Previous Story & Git Intelligence (Stories 3.2 & 3.3 — commits `b212efd`, `4a4d57e`)
+### Previous Story & Git Intelligence (Stories 3.2 & 3.3 вЂ” commits `b212efd`, `4a4d57e`)
 - `SharedPrefsPasscodeLockStore` (`data/local/SharedPrefsPasscodeLockStore.kt`) establishes the exact pattern for `SharedPreferences`-backed domain stores: domain interface in `domain/repository/`, `SharedPreferences`-injecting impl in `data/local/`, registered in `AppModule.kt` using the existing `SharedPreferences` singleton, using `.commit()` for crash-safe persistence.
 - `CalendarDayAdapter.kt` already resolves `isRtl` safely from `context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL` (fixing Story 3.2's pre-attach RTL bug).
 - `CalendarFragment.kt` already refreshes `[targetPosition - 1, targetPosition + 1]` on `REQUEST_KEY_SAVED` and calls `calendarViewModel.refreshMonthData()` in `onResume()`, so editing period logs in `DailyEntryBottomSheet` automatically recalculates projections on the current and adjacent months.
@@ -263,10 +266,10 @@ so that I can plan ahead for travel or daily life without confusing projections 
 
 ### Anti-Patterns to Avoid
 - **DO NOT** duplicate `reconstructPeriodSpans` in both `PredictCyclesUseCase` and `GetCalendarMonthUseCase` (violates `AD-11`).
-- **DO NOT** write projected spans into `period_logs` in Room DB — projections are strictly computed in-memory domain models (`PeriodSpan(isConfirmed = false)`).
-- **DO NOT** mutate the `Set<String>` returned by `SharedPreferences.getStringSet(...)` directly — always copy to a new `MutableSet<String>` before modifying and writing back.
-- **DO NOT** render fertile windows, ovulation indicators, or medical advice (explicitly forbidden by PRD §5 & `UX-DR12`).
-- **DO NOT** average `< 3` valid cycles when anomaly exclusion drops the valid count below 3 — always fall back to `CyclePreferencesStore` baseline.
+- **DO NOT** write projected spans into `period_logs` in Room DB вЂ” projections are strictly computed in-memory domain models (`PeriodSpan(isConfirmed = false)`).
+- **DO NOT** mutate the `Set<String>` returned by `SharedPreferences.getStringSet(...)` directly вЂ” always copy to a new `MutableSet<String>` before modifying and writing back.
+- **DO NOT** render fertile windows, ovulation indicators, or medical advice (explicitly forbidden by PRD В§5 & `UX-DR12`).
+- **DO NOT** average `< 3` valid cycles when anomaly exclusion drops the valid count below 3 вЂ” always fall back to `CyclePreferencesStore` baseline.
 - **DO NOT** include `confirmedSpans.last().durationDays` in the rolling average of completed cycles (the latest period may still be in progress).
 - **DO NOT** launch or run the Android emulator (workspace no-emulator policy; verify with `testDebugUnitTest`, `compileDebugSources`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, and include a manual on-device test notice).
 
@@ -281,7 +284,7 @@ so that I can plan ahead for travel or daily life without confusing projections 
 
 ### References
 - [Source: _bmad-output/planning-artifacts/epics.md#Story 4.1]
-- [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/prd.md#FR-2, FR-8, FR-9, FR-10, §5 Explicit Non-Goals]
+- [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/prd.md#FR-2, FR-8, FR-9, FR-10, В§5 Explicit Non-Goals]
 - [Source: _bmad-output/planning-artifacts/prds/prd-MyFoodTracker-2026-10-31/addendum.md#2. Cycle Prediction Math & Anomaly Algorithm]
 - [Source: _bmad-output/planning-artifacts/architecture/architecture-MyFoodTracker-2026-09-06/ARCHITECTURE-SPINE.md#AD-1, AD-2, AD-4, AD-6, AD-9, AD-10, AD-11]
 - [Source: _bmad-output/planning-artifacts/ux-designs/ux-MyFoodTracker-2026-09-06/DESIGN.md#Period & Rhythm Tokens, Component 3 Continuous Period Pill Bar]
@@ -296,9 +299,9 @@ Mistral Medium 3.5 (Mistral Vibe coding agent)
 
 ### Debug Log References
 
-- `./gradlew.bat testDebugUnitTest` — BUILD SUCCESSFUL, 580 tests completed, 0 failures.
-- `./gradlew.bat compileDebugSources :app:assembleDebug :app:assembleDebugAndroidTest` — BUILD SUCCESSFUL.
-- One test-only compile iteration was needed: fake `CyclePreferencesStore` properties initially clashed with interface getters on the JVM (platform declaration clash) — renamed fake backing fields to `storedBaselineCycleLength` / `storedBaselinePeriodDuration` / `storedIncludedAnomalyStartDates`.
+- `./gradlew.bat testDebugUnitTest` вЂ” BUILD SUCCESSFUL, 580 tests completed, 0 failures.
+- `./gradlew.bat compileDebugSources :app:assembleDebug :app:assembleDebugAndroidTest` вЂ” BUILD SUCCESSFUL.
+- One test-only compile iteration was needed: fake `CyclePreferencesStore` properties initially clashed with interface getters on the JVM (platform declaration clash) вЂ” renamed fake backing fields to `storedBaselineCycleLength` / `storedBaselinePeriodDuration` / `storedIncludedAnomalyStartDates`.
 - One logic fix during red-green: `PeriodPillDrawableHelper.computeStrokeEdgeInsets` initially inverted the RTL connected-edge condition (`isEnd` instead of `!isEnd`); corrected so RTL start-only pills hide the left edge and RTL end-only pills hide the right edge, verified by the new inset unit tests.
 
 ### Completion Notes List
@@ -309,11 +312,11 @@ Mistral Medium 3.5 (Mistral Vibe coding agent)
 - Projected pill rendering: `PeriodPillDrawableHelper.getPillDrawable` now returns `Drawable`; unconfirmed pills render `@color/period_predicted` fill with a 1dp dashed `@color/period_predicted_border` stroke (4dp dash / 3dp gap) wrapped in a `LayerDrawable` whose negative horizontal insets hide the dashed stroke on edges connected to a neighbouring projected day (no vertical seams; LTR/RTL aware via pure-Kotlin `computeStrokeEdgeInsets`). Confirmed pill appearance is unchanged. No layout or adapter changes were required (zero extra view allocations).
 - TalkBack: new `cd_period_projected` string ("Projected period day"); `CalendarAccessibilityFormatter` announces the projected label instead of "Period active" for unconfirmed pills while still appending logged note categories; confirmed flow announcements unchanged.
 - DI: registered `single<CyclePreferencesStore> { SharedPrefsCyclePreferencesStore(get()) }` (shared SharedPreferences singleton, commit() persistence, defensive getStringSet copies, ISO-8601 date parsing with runCatching, pruneStaleAnomalyOverrides ready for Story 5.2 restore) and `factory { PredictCyclesUseCase(get(), get()) }`; `GetCalendarMonthUseCase` now registered with 3 dependencies. No Room schema changes (AD-9); no Nutrition touches (AD-10); no suspend/coroutines introduced (AD-2).
-- Manual on-device testing checklist (NOT executed — workspace no-emulator policy; requires manual verification on a device):
-  1. Log a confirmed period span (e.g. 5 days) via Daily Entry Sheet, then navigate forward 1–2 months: verify pastel pill bars with dashed borders appear on predicted dates and have no vertical seams across adjacent days.
+- Manual on-device testing checklist (NOT executed вЂ” workspace no-emulator policy; requires manual verification on a device):
+  1. Log a confirmed period span (e.g. 5 days) via Daily Entry Sheet, then navigate forward 1вЂ“2 months: verify pastel pill bars with dashed borders appear on predicted dates and have no vertical seams across adjacent days.
   2. Verify a projected day tapped opens Daily Entry Bottom Sheet with "Period active today" OFF.
   3. Log a second/third/fourth period across ~28-day gaps and verify projections re-anchor from the newest confirmed start and stay visually distinct from confirmed solid crimson bars.
-  4. Enable TalkBack and focus a projected day: expect "…, Projected period day." and, when a journal note exists, the combined announcement.
+  4. Enable TalkBack and focus a projected day: expect "вЂ¦, Projected period day." and, when a journal note exists, the combined announcement.
   5. Rotate device / switch dark theme: projected bars use dark palette (#4A2530 / #D97B93).
   6. Switch system language to RTL (e.g. Arabic) and verify pill bars mirror and remain seamless.
 
@@ -338,4 +341,4 @@ Mistral Medium 3.5 (Mistral Vibe coding agent)
 
 ## Change Log
 
-- 2026-12-06: Story 4.1 implemented — cycle prediction engine (`PredictCyclesUseCase`, `CyclePrediction`, `CycleDefaults`, `CompletedCycle`), `CyclePreferencesStore` contract + `SharedPrefsCyclePreferencesStore`, calendar integration with confirmed-over-projected precedence, projected dashed pill rendering with seam-free LayerDrawable insets, "Projected period day" TalkBack support, Koin registrations, and 40+ new/updated JVM unit tests. All 580 unit tests pass; assembleDebug and assembleDebugAndroidTest succeed.
+- 2026-12-06: Story 4.1 implemented вЂ” cycle prediction engine (`PredictCyclesUseCase`, `CyclePrediction`, `CycleDefaults`, `CompletedCycle`), `CyclePreferencesStore` contract + `SharedPrefsCyclePreferencesStore`, calendar integration with confirmed-over-projected precedence, projected dashed pill rendering with seam-free LayerDrawable insets, "Projected period day" TalkBack support, Koin registrations, and 40+ new/updated JVM unit tests. All 580 unit tests pass; assembleDebug and assembleDebugAndroidTest succeed.

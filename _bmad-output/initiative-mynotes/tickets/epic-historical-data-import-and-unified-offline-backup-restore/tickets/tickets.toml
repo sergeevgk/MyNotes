@@ -1,0 +1,23 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Historical CSV/JSON Data Import with Atomic Validation & Conflict Resolution"
+description = "HistoricalImportParser validates local UTF-8 CSV/JSON files off the main thread, previews cycle/note counts, resolves date conflicts via Merge Non-Empty or Overwrite Existing, and commits atomically in a single Room transaction."
+verify = "Unit tests verify RFC 4180 CSV and JSON parsing, line-numbered error aborts with zero DB writes, conflict merge/overwrite rules, and atomic commit."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "medium"
+v6_key = "5-1-historical-csv-json-data-import-with-atomic-validation-and-conflict-resolution"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Unified Offline Database Backup & Restore (v5 Lockstep)"
+description = "BackupDatabaseUseCase exports and restores the unified AppDatabase v5 (including daily_entries, period_logs, and catalog_food_serving_units) via Android SAF with overwrite confirmation, corrupt-file rejection, and stale CyclePreferencesStore anomaly pruning."
+verify = "Unit tests verify v5 schema validation, serving-unit preservation, corrupt archive rejection with zero DB writes, and stale anomaly override pruning."
+covers = ["R2"]
+after = []
+hitl = false
+risk = "medium"
+v6_key = "5-2-unified-offline-database-backup-and-restore-v5-lockstep"

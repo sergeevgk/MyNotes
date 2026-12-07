@@ -1,0 +1,35 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Non-Destructive Room Database v5 Migration & Warm MyNotes Theme"
+description = "AppDatabase upgrades non-destructively from v4 to v5 (adding daily_entries and period_logs with JSON symptoms TypeConverter and removing fallbackToDestructiveMigration) while adopting the warm light/dark MyNotes Material 3 tokens and tnum typography with Nutrition colors isolated."
+verify = "Migration(4, 5) preserves v4 records in MigrationTestHelper, AppDatabase/4.json baseline exists, and warm theme tokens meet >= 4.5:1 contrast."
+covers = ["R2"]
+after = []
+hitl = false
+risk = "medium"
+v6_key = "2-1-non-destructive-room-database-v5-migration-and-warm-mynotes-theme"
+
+[[entry]]
+id = 2
+type = "story"
+title = "3-Tab Bottom Navigation Architecture & Preserved Nutrition Isolation"
+description = "MainActivity renders a persistent 80dp 3-tab BottomNavigationView (Calendar / Notes default, Nutrition, Settings & Data) that preserves tab state, hides on auth/setup/recipe destinations, preserves all Nutrition flows with zero regression, and announces week-strip date changes to TalkBack."
+verify = "Tab switching preserves state, BottomNavigationView hides on excluded destinations, and all existing Nutrition unit tests and flows pass without regression."
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-2-3-tab-bottom-navigation-architecture-and-preserved-nutrition-isolation"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Optional Passcode Lock & Implicit Single Local Profile"
+description = "Passcode Lock defaults to OFF with an implicit single local profile routing directly to Calendar / Notes; toggling ON/OFF in Settings requires Set+Confirm or current 4-digit PIN verification, and warm-resume locking exempts in-flight SAF file pickers."
+verify = "Unit tests verify implicit profile auto-load when lock is OFF, PIN set/confirm/disable validation, Back-key behavior, and SAF exemption on warm resume."
+covers = ["R3"]
+after = []
+hitl = false
+risk = "medium"
+v6_key = "2-3-optional-passcode-lock-and-implicit-single-local-profile"

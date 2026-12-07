@@ -1,5 +1,8 @@
 ---
-baseline_commit: 6a544360aee7526c65cb2558f4d815968dcec442
+ticket: 1
+status: done
+type: refactor
+baseline_revision: 6a544360aee7526c65cb2558f4d815968dcec442
 ---
 
 # Story 1.1: Offload PBKDF2 Passcode Hashing to Background Dispatcher
@@ -49,7 +52,7 @@ so that unlocking the app and navigating to the main screen is instantaneous and
 
 ### Review Findings
 
-- [x] [Review][Decision] Scope of SettingsViewModelTest.kt fix — Resolved: Kept fix to preserve 100% green test suite [app/src/test/java/com/example/myfoodtracker/presentation/viewmodel/SettingsViewModelTest.kt:537]
+- [x] [Review][Decision] Scope of SettingsViewModelTest.kt fix вЂ” Resolved: Kept fix to preserve 100% green test suite [app/src/test/java/com/example/myfoodtracker/presentation/viewmodel/SettingsViewModelTest.kt:537]
 - [x] [Review][Patch] Fix permanent authenticating UI deadlock when profile is switched during in-flight authentication [app/src/main/java/com/example/myfoodtracker/presentation/viewmodel/PasscodeAuthViewModel.kt:83-92,125]
 - [x] [Review][Patch] Disable interactive profile selection, passcode input, and new profile button while state.isAuthenticating is true [app/src/main/java/com/example/myfoodtracker/presentation/ui/auth/PasscodeAuthFragment.kt:127-158]
 - [x] [Review][Patch] Guard ProfileSetupViewModel against unhandled exceptions and discard stale results if resetState() was called [app/src/main/java/com/example/myfoodtracker/presentation/viewmodel/ProfileSetupViewModel.kt:138-164]
@@ -60,7 +63,7 @@ so that unlocking the app and navigating to the main screen is instantaneous and
 - `PasscodeHasher` (`app/src/main/java/com/example/myfoodtracker/domain/security/PasscodeHasher.kt`) uses `DEFAULT_ITERATIONS = 600_000` (OWASP 2026 PBKDF2-HMAC-SHA256).
 - Currently, `PasscodeAuthViewModel.authenticate()` calls `authenticateUserUseCase(...)` synchronously on the Android main thread, which calls `UserRepositoryImpl.verifyPasscode()` -> `PasscodeHasher.verifyPasscode()` (600k iterations, plus another 600k iterations in `PasscodeHasher.hashPasscode()` if upgrading a legacy SHA-256 hash).
 - Similarly, `ProfileSetupViewModel.createProfile()` calls `createProfileUseCase(...)` synchronously on the main thread, which calls `PasscodeHasher.hashPasscode(passcode)` (600k iterations).
-- Executing 600k–1.2M PBKDF2 iterations on the main thread causes noticeable UI frame drops/stutter during unlock and navigation transitions.
+- Executing 600kвЂ“1.2M PBKDF2 iterations on the main thread causes noticeable UI frame drops/stutter during unlock and navigation transitions.
 
 ### Architecture Compliance & Guardrails
 - **AD-1 (Clean Architecture Layer Boundaries):** Keep `domain/` pure Kotlin with zero `android.*` or `androidx.*` imports. Do NOT move coroutine Android dispatchers into `AuthenticateUserUseCase` or `CreateProfileUseCase`; keep both UseCases synchronous (`operator fun invoke()`) and perform `withContext(backgroundDispatcher)` in the Presentation layer (`PasscodeAuthViewModel` and `ProfileSetupViewModel`).
@@ -89,10 +92,10 @@ so that unlocking the app and navigating to the main screen is instantaneous and
 ### Do-Not-Touch / Scope Boundaries
 - Do **NOT** change `nav_graph.xml` destinations (`CalendarFragment` and optional passcode lock are Epic 2 Stories 2.2 & 2.3).
 - Do **NOT** modify `PasscodeHasher.kt` iteration count (`DEFAULT_ITERATIONS = 600_000`) or hash format (`pbkdf2$<iterations>$<salt>$<hash>`).
-- Do **NOT** modify `AuthenticateUserUseCase.kt` or `CreateProfileUseCase.kt` signatures to `suspend` unless strictly necessary — keeping them synchronous avoids breaking `AuthenticateUserUseCaseTest.kt`, `CreateProfileUseCaseTest.kt`, and AD-2/AD-4 conventions.
+- Do **NOT** modify `AuthenticateUserUseCase.kt` or `CreateProfileUseCase.kt` signatures to `suspend` unless strictly necessary вЂ” keeping them synchronous avoids breaking `AuthenticateUserUseCaseTest.kt`, `CreateProfileUseCaseTest.kt`, and AD-2/AD-4 conventions.
 
 ### Testing & Verification Standards
-- **Unit tests:** Mock/fake repository interfaces (`FakeAuthUserRepository`, `FakeSessionRepository`, `FakePasscodeAttemptStore`, `FakeUserRepository`) — never `AppDatabase` or concrete Room DAOs.
+- **Unit tests:** Mock/fake repository interfaces (`FakeAuthUserRepository`, `FakeSessionRepository`, `FakePasscodeAttemptStore`, `FakeUserRepository`) вЂ” never `AppDatabase` or concrete Room DAOs.
 - **Commands:** Run `.\gradlew.bat compileDebugSources` and `.\gradlew.bat testDebugUnitTest`.
 - **No Emulator Policy:** Do NOT launch or run the Android emulator. Note any manual on-device UI/60fps verification steps in completion notes for the user.
 

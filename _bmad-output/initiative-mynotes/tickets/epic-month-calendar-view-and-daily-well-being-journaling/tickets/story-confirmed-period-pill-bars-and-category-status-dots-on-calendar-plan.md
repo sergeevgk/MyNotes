@@ -1,5 +1,8 @@
 ---
-baseline_commit: 8e9267462785172996a3c9f1ecc7da9469394e7d
+ticket: 2
+status: done
+type: feature
+baseline_revision: 8e9267462785172996a3c9f1ecc7da9469394e7d
 ---
 
 # Story 3.2: Confirmed Period Pill Bars & Category Status Dots on Calendar
@@ -182,10 +185,10 @@ so that I can read my cycle history and well-being patterns at a glance.
 - [x] [Review][Patch] Adjacent cached `ViewPager2` pages remain stale after `refreshMonthData()`/`refreshLocale()`, and `refreshMonthData()` is never called on resume (stale "Today" across midnight) [CalendarFragment.kt:119]
 - [x] [Review][Patch] `NestedScrollView` / `ConstraintLayout` `0dp` height chain clips 6-row months in landscape or large font-scale accessibility modes [fragment_calendar.xml:17]
 - [x] [Review][Patch] Blank-only strings in `DailyEntry.symptoms` trigger a `SYMPTOM` status dot and TalkBack announcement [GetCalendarMonthUseCase.kt:124]
-- [x] [Review][Defer] Month navigation chevrons (`ic_chevron_left`, `ic_chevron_right`) lack `android:autoMirrored="true"` and point inward in RTL locales [fragment_calendar.xml:34] — deferred, pre-existing
-- [x] [Review][Defer] Empty-state prompt card (`card_empty_prompt`) remains permanently visible even when period/note data exists [fragment_calendar.xml:183] — deferred, pre-existing
-- [x] [Review][Defer] Unguarded `LocalDate.parse` and `OnConflictStrategy.REPLACE` PK regeneration in period/daily-entry repositories (reachable in Stories 3.3 / 5.1) [PeriodRepositoryImpl.kt:24] — deferred, pre-existing
-- [x] [Review][Defer] Process death across a month boundary shifts restored month due to unpersisted `anchorYearMonth` vs `ViewPager2` saved position [CalendarViewModel.kt:21] — deferred, pre-existing
+- [x] [Review][Defer] Month navigation chevrons (`ic_chevron_left`, `ic_chevron_right`) lack `android:autoMirrored="true"` and point inward in RTL locales [fragment_calendar.xml:34] вЂ” deferred, pre-existing
+- [x] [Review][Defer] Empty-state prompt card (`card_empty_prompt`) remains permanently visible even when period/note data exists [fragment_calendar.xml:183] вЂ” deferred, pre-existing
+- [x] [Review][Defer] Unguarded `LocalDate.parse` and `OnConflictStrategy.REPLACE` PK regeneration in period/daily-entry repositories (reachable in Stories 3.3 / 5.1) [PeriodRepositoryImpl.kt:24] вЂ” deferred, pre-existing
+- [x] [Review][Defer] Process death across a month boundary shifts restored month due to unpersisted `anchorYearMonth` vs `ViewPager2` saved position [CalendarViewModel.kt:21] вЂ” deferred, pre-existing
 
 ## Dev Notes
 
@@ -289,9 +292,9 @@ so that I can read my cycle history and well-being patterns at a glance.
   - Maximum: 3 dots centered horizontally beneath the period pill bar.
 
 ### Anti-Patterns to Avoid
-- **DO NOT** create views dynamically inside `CalendarDayAdapter.onBindViewHolder` — use fixed views in `item_calendar_day.xml` with `View.VISIBLE` / `View.GONE` to prevent GC frame drops and preserve 60fps scrolling.
-- **DO NOT** modify actual `period_logs` database rows when bridging 1-day gaps — reconstruction is purely a domain/presentation transformation.
-- **DO NOT** query Room DAOs from Fragment, Adapter, or ViewModel directly — always route queries through Repository and UseCase.
+- **DO NOT** create views dynamically inside `CalendarDayAdapter.onBindViewHolder` вЂ” use fixed views in `item_calendar_day.xml` with `View.VISIBLE` / `View.GONE` to prevent GC frame drops and preserve 60fps scrolling.
+- **DO NOT** modify actual `period_logs` database rows when bridging 1-day gaps вЂ” reconstruction is purely a domain/presentation transformation.
+- **DO NOT** query Room DAOs from Fragment, Adapter, or ViewModel directly вЂ” always route queries through Repository and UseCase.
 - **DO NOT** use coroutines or `suspend` for local Room DB queries in MyNotes (`allowMainThreadQueries()` is active and synchronous queries are standard per `project-context.md`).
 - **DO NOT** touch Nutrition components (`DashboardFragment`, `MealRepository`, etc.).
 
