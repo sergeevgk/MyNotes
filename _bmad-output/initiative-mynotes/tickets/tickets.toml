@@ -32,3 +32,10 @@ slug = "epic-historical-data-import-and-unified-offline-backup-restore"
 title = "Historical Data Import & Unified Offline Backup/Restore"
 description = "Enable users to import multi-year cycle and journal records from local CSV or JSON files with atomic validation, summary preview, and conflict resolution, and to export/restore unified Room database backups via Android SAF."
 covers = ["R11", "R12"]
+
+[[epic]]
+id = 6
+slug = "epic-codebase-simplification-and-biometric-app-lock"
+title = "Codebase Simplification & Biometric App Lock"
+description = "Lock portrait orientation, freeze TalkBack, replace custom 4-digit PIN/PBKDF2 with Settings-configurable AndroidX BiometricPrompt, strip redundant UI/validation layers, optimize Room queries, and prune obsolete tests."
+covers = ["R15"]

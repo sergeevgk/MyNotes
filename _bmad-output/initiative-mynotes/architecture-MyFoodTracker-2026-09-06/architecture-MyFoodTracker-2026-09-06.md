@@ -78,6 +78,7 @@ graph TD
 - **Binds:** `data/` DAOs, Room database builder
 - **Prevents:** Race conditions and unnecessary coroutine overhead for instant local DB operations.
 - **Rule:** Database queries and ViewModel updates operate synchronously on the main thread using `.allowMainThreadQueries()` in the Room DB builder. Coroutines/`suspend` functions are prohibited for local Room DAO access unless refactoring the underlying builder. Reactive Room `LiveData<T>` DAO return types are permitted so `CalendarViewModel` automatically observes edits made in `DailyEntryBottomSheet`. Heavy batch file parsing/imports (AD-12) MUST still execute off the main thread (`Dispatchers.IO` / background executor) to prevent ANRs.
+- **Simplification amendment (2026-12-09):** `MealRepository` write methods return `Unit` instead of running discarded post-write `SELECT` queries; `LogRecipeUseCase` batches ingredient inserts via a single `@Transaction` (`logFoodEntries`), and whole-table Kotlin scans are replaced by targeted SQL queries (recipe by ID, SQL `GROUP BY` food frequency boost, and date-bounded export queries).
 - **Room 3 amendment (Story 3.1):** Room 3.x rejects blocking DAO functions only in non-Android (KMP) source sets; this Android-only module keeps synchronous DAOs legally. `allowMainThreadQueries()` is still honored. The main `meals_database` (`AppDatabase`) keeps the default `AndroidSQLiteDriver` (framework SQLite); only `FoodCatalogDatabase` sets `BundledSQLiteDriver()` because only it needs FTS5.
 
 ### AD-3 — Domain Model Decoupling & Extensions [ADOPTED]
@@ -135,7 +136,7 @@ graph TD
 ### AD-13 — Auth Gate & 3-Tab Bottom Navigation
 - **Binds:** `MainActivity.kt`, `res/navigation/nav_graph.xml`, `presentation/ui/auth/`
 - **Prevents:** Bypassing the optional passcode lock via bottom-nav tabs, or landing on Nutrition instead of Calendar.
-- **Rule:** `passcodeAuthFragment` MUST remain `nav_graph` `startDestination` and route to `calendarFragment` (MyNotes landing view) when unlocked or when optional passcode lock is disabled. `MainActivity` hosts the 3-tab `BottomNavigationView` (`Calendar`, `Nutrition` → `dashboardFragment`, `Settings` → `settingsFragment`) and MUST hide it via `addOnDestinationChangedListener` on auth, setup, and detail destinations (`passcodeAuthFragment`, `profileSetupFragment`, `recipeListFragment`, `recipeBuilderFragment`). `AppBarConfiguration` marks `{passcodeAuthFragment, calendarFragment, dashboardFragment, settingsFragment}` as top-level.
+- **Rule:** `passcodeAuthFragment` MUST remain `nav_graph` `startDestination` and route to `calendarFragment` (MyNotes landing view) when unlocked or when optional App Lock is disabled. Authentication uses AndroidX `BiometricPrompt` (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`, `androidx.biometric:biometric:1.1.0` strictly in `presentation/ui/`, keeping `domain/` pure Kotlin) with immediate `BiometricPrompt` confirmation on `ON -> OFF` in Settings and self-healing fallback if OS credentials are removed. `MainActivity` is locked to portrait orientation, hosts the 3-tab `BottomNavigationView` (`Calendar`, `Nutrition` → `dashboardFragment`, `Settings` → `settingsFragment`), and MUST hide it via `addOnDestinationChangedListener` on auth and detail destinations (`passcodeAuthFragment`, `recipeListFragment`, `recipeBuilderFragment`). `AppBarConfiguration` marks `{passcodeAuthFragment, calendarFragment, dashboardFragment, settingsFragment}` as top-level.
 
 ---
 
@@ -183,7 +184,7 @@ app/src/main/java/com/example/myfoodtracker/
 │   ├── db/                                # AppDatabase (v5+ + Migration(4,5)), FoodCatalogDatabase, Nutrition DAOs/Entities
 │   ├── entity/                            # UserProfileEntity, Catalog* entities, DailyEntryEntity (new), PeriodLogEntity (new)
 │   ├── export/                            # LogExportFileWriter, HistoricalImportParser (new)
-│   ├── local/                             # SharedPrefs stores (session, lockout, cycle config [new])
+│   ├── local/                             # SharedPrefs stores (session, passcode_lock_enabled, cycle config)
 │   └── repository/                        # Nutrition RepoImpls + Notes/Period RepoImpls (new)
 ├── domain/
 │   ├── model/                             # Nutrition models + DailyEntry, PeriodLog, PeriodSpan, CyclePrediction (new)
@@ -191,7 +192,7 @@ app/src/main/java/com/example/myfoodtracker/
 │   └── usecase/                           # Nutrition UseCases + DailyEntry / CyclePrediction / HistoricalImport UseCases (new)
 ├── presentation/
 │   ├── ui/
-│   │   ├── auth/                          # PasscodeAuthFragment, ProfileSetupFragment
+│   │   ├── auth/                          # PasscodeAuthFragment (BiometricPrompt)
 │   │   ├── calendar/                      # CalendarFragment (new landing), DailyEntryBottomSheet (new)
 │   │   ├── dashboard/                     # DashboardFragment (Nutrition tab)
 │   │   ├── recipe/                        # RecipeListFragment, RecipeBuilderFragment

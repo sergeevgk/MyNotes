@@ -138,12 +138,6 @@ components:
     gap: '{spacing.2}'
   passcode-lock-screen:
     background: '{colors.surface-base}'
-    pinDotEmpty: '{colors.border-hairline}'
-    pinDotFilled: '{colors.period-confirmed}'
-    pinDotError: '{colors.danger}'
-    keyBg: '{colors.surface-raised}'
-    keyInk: '{colors.ink-primary}'
-    keyRadius: '{rounded.full}'
   settings-list:
     background: '{colors.surface-base}'
     rowBg: '{colors.surface-raised}'
@@ -266,15 +260,14 @@ MyNotes relies on warm tonal layering and `1dp` hairline borders over heavy drop
 - **Horizontal Week Navigation Strip**: 7-day pill row (`{rounded.xl}`) with `{colors.accent-primary}` selected pill and `{colors.ink-secondary}` unselected days.
 - **Preserved Nutrition Sub-Surfaces**: `Meal Slot Cards`, `Nutrition FAB (+)`, `Log Food Quantity Modal`, and `Custom Food Editor Screen` inherit existing MyFoodTracker Material 3 layouts, `{colors.accent-primary}` actions, and `{rounded.sm}` / `{rounded.md}` / `{rounded.xl}` geometry verbatim.
 
-### 8. Passcode Lock Screen *(Optional)*
+### 8. App Lock Screen *(Optional — BiometricPrompt)*
 - **Surface**: Full-screen `{colors.surface-base}` canvas with **Bottom Navigation Bar** and top app bar actions completely hidden.
-- **PIN Indicator Dots**: Centered row of 4 circular `12dp` dots (`{rounded.full}`) — `{colors.border-hairline}` when empty, `{colors.period-confirmed}` when entered, and `{colors.danger}` with inline error label on mismatch.
-- **Numeric Keypad**: 3x4 grid of `>= 48dp` circular `{colors.surface-raised}` (`{rounded.full}`) digit buttons (`0–9`) plus backspace, using `{colors.ink-primary}` `tnum` numerals.
+- **Content**: Minimal centered lock screen with title, subtitle, and a single **"Unlock"** `MaterialButton` (`btn_unlock`) that triggers the OS `BiometricPrompt` (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`) sheet.
 
 ### 9. Settings & Data Controls
 - **Surface**: Scrollable `{colors.surface-base}` list of grouped `{colors.surface-raised}` preference cards (`{rounded.md}`, `1dp` `{colors.border-hairline}` border, `{spacing.4}` padding).
 - **Controls**:
-  - **Passcode Lock**: Material 3 switch (`{colors.period-confirmed}` active track) triggering Set/Confirm PIN or Verify PIN dialogs.
+  - **App Lock**: Material 3 switch (`{colors.period-confirmed}` active track) checking OS credential enrollment on `OFF -> ON` and requiring immediate `BiometricPrompt` confirmation on `ON -> OFF`.
   - **Cycle Baseline Inputs**: Compact `{rounded.sm}` numeric text fields (`tnum`) for Cycle Length (`28d` default) and Period Duration (`5d` default).
   - **Anomaly Inclusion Toggles**: List rows for flagged `< 18d` or `> 60d` cycles with explicit M3 switches.
   - **Data Actions**: Full-width tonal/outlined action rows for `Import Historical Data`, `Backup / Restore Database` (restore confirmation styled with `{colors.danger}`), and preserved Nutrition Goals & CSV Export.

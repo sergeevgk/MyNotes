@@ -88,12 +88,12 @@ Behavioral rules for every visual component defined in `DESIGN.md`:
 - **Water Quick-Log Container Widget**: Tapping `+250ml` (`{colors.water-primary}`) increments daily water total immediately with wave fill animation.
 - **Preserved Sub-Surfaces (`Meal Slot Cards`, `Nutrition FAB (+)`, `Log Food Quantity Modal`, `Custom Food Editor Screen`)**: Inherit existing MyFoodTracker layouts and behaviors verbatim, including swipe-to-delete on food rows (deletes from Room DB, updates macro header immediately, and shows a 5-second Snackbar `[Undo]`).
 
-### 8. Passcode Lock Screen *(Optional)*
-- **Startup & Warm-Resume**: Passcode Lock is **OFF by default**. When OFF, an implicit single local profile is auto-loaded on launch and `Calendar / Notes` is set as the dynamic `startDestination` (no `ProfileSetupFragment` gate). When ON, `Passcode Lock Screen` is the dynamic `startDestination` on cold start and is pushed on warm-resume (`onStart`), **exempting** in-flight Android SAF `OpenDocument` / `CreateDocument` file pickers.
-- **Chrome & Back Behavior**: Hides `Bottom Navigation Bar` and top app bar actions. Pressing Android Back on `Passcode Lock Screen` exits/minimizes the app and **never** pops the lock screen to reveal underlying data.
+### 8. App Lock Screen *(Optional — BiometricPrompt)*
+- **Startup & Warm-Resume**: App Lock is **OFF by default**. When OFF, an implicit single local profile is auto-loaded on launch and `Calendar / Notes` is set as the dynamic `startDestination` (no `ProfileSetupFragment` gate). When ON, `PasscodeAuthFragment` is the dynamic `startDestination` on cold start and is pushed on warm-resume (`onStart`), **exempting** in-flight Android SAF `OpenDocument` / `CreateDocument` file pickers and external biometric prompts. If OS credentials are removed externally, App Lock self-heals by disabling itself and unlocking cleanly.
+- **Chrome & Back Behavior**: Hides `Bottom Navigation Bar` and top app bar actions. Pressing Android Back on the lock screen exits/minimizes the app and **never** pops the lock screen to reveal underlying data.
 
 ### 9. Settings & Data Controls
-- **Passcode Lock Toggle**: Toggling ON requires a **Set 4-digit PIN + Confirm PIN** dialog/sheet before committing. Toggling OFF requires **verifying the current 4-digit PIN** before disabling.
+- **App Lock Toggle**: Toggling ON checks OS credential availability (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`); if enrolled, enables immediately (or shows a setup Snackbar if no screen lock is enrolled). Toggling OFF triggers an immediate `BiometricPrompt` confirmation (or disables directly if OS credentials were unenrolled externally).
 - **Cycle Baseline & Anomalies**: Numeric inputs (`tnum`) for Cycle Length (`28d` default, valid `18–60d`) and Period Duration (`5d` default, valid `1–15d`), plus explicit switches for flagged `< 18d` or `> 60d` anomaly cycles.
 - **Data Management**: Action rows for `Import Historical Data` (SAF `OpenDocument`), `Backup / Restore Database` (SAF `CreateDocument` / `OpenDocument`), and preserved Nutrition Goals & CSV Export.
 
@@ -103,10 +103,10 @@ Behavioral rules for every visual component defined in `DESIGN.md`:
 
 | State | Surface | Treatment |
 |---|---|---|
-| **Passcode Off (Default/Toggled)** | App Launch | Auto-loads implicit single local profile, sets `Calendar / Notes` as dynamic `startDestination`, and bypasses lock screen entirely. |
-| **Passcode On (Auth Required)** | Passcode Lock Screen | Sets `Passcode Lock Screen` as dynamic `startDestination` on cold start and pushes on warm-resume (exempting in-flight SAF pickers). Bottom nav & top bar are hidden; Back exits/minimizes app. Incorrect entry highlights dots in `{colors.danger}` with `"Incorrect passcode."` |
-| **Passcode PIN Setup / Confirm** | Settings & Data | Toggling Passcode Lock ON opens a **Set 4-digit PIN + Confirm PIN** dialog/sheet; mismatch clears confirmation and shows `{colors.danger}` inline error without enabling lock. |
-| **Passcode PIN Disable Verification** | Settings & Data | Toggling Passcode Lock OFF prompts for the current 4-digit PIN; incorrect entry keeps lock ON and displays `{colors.danger}` error. |
+| **App Lock Off (Default/Toggled)** | App Launch | Auto-loads implicit single local profile, sets `Calendar / Notes` as dynamic `startDestination`, and bypasses lock screen entirely. |
+| **App Lock On (Auth Required)** | App Lock Screen | Sets `PasscodeAuthFragment` as dynamic `startDestination` on cold start and pushes on warm-resume (exempting in-flight SAF pickers and external biometric prompts). Bottom nav & top bar are hidden; Back exits/minimizes app. Dismissing `BiometricPrompt` keeps lock screen visible with the **Unlock** button. |
+| **App Lock Enable (`OFF -> ON`)** | Settings & Data | Checks `BiometricManager` (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`); enables immediately if enrolled, or keeps switch OFF with a setup Snackbar if no OS screen lock is set. |
+| **App Lock Disable (`ON -> OFF`)** | Settings & Data | Launches `BiometricPrompt` immediately; canceling/error keeps switch ON without leaving Settings, while authentication flips switch OFF. |
 | **Empty Calendar / No History** | Calendar / Notes | Clean month grid with today outlined (`{colors.ink-primary}`); zero period bars or dots until first log. |
 | **Cold-Start Prediction (< 3 Cycles)** | Calendar / Notes | Once 1+ period is logged, projects next cycle using configurable baseline (`28d` cycle, `5d` duration) in `{colors.period-predicted}`. |
 | **Anomaly Cycle (< 18d or > 60d)** | Settings & Data / Calendar | Automatically excluded from rolling 3–6 cycle average; listed in Settings with an explicit `"Include in predictions"` toggle. |
@@ -138,10 +138,7 @@ Behavioral rules for every visual component defined in `DESIGN.md`:
 
 - **Touch Targets**: Minimum `48dp x 48dp` for every calendar day cell, check-in chip, flow segment, bottom nav item, and Nutrition button.
 - **Color Contrast**: All text, icons, and confirmed period bars meet `>= 4.5:1` contrast in both light and dark themes. Predicted period bars pair `{colors.period-predicted}` fill with a dashed `{colors.period-predicted-border}` stroke so state is never communicated by color alone.
-- **Screen Reader Support (TalkBack)**:
-  - Calendar cells announce date, period state, and logged categories: `"Tuesday, November 3, 2026. Period active, Medium flow. Wellness and symptom notes logged."` or `"Projected period day."`
-  - Nutrition macro header announces: `"Calories: 1,450 of 2,000 kilocalories consumed, 72 percent."`
-  - Water widget announces: `"+250 milliliters water added. Total: 1,500 milliliters."`
+- **Screen Reader Support (TalkBack — Frozen)**: Existing `CalendarAccessibilityFormatter` and icon-button `contentDescription` attributes remain intact as a zero-regression freeze; no new dynamic TalkBack formatters or `announceForAccessibility` calls are added.
 - **Dynamic Text Scaling**: Supports system font scaling up to 200% without clipping or overlapping calendar numerals, chips, or macro figures.
 - **Reduce Motion**: Skips sheet slide and water wave animations; updates calendar bars and states immediately.
 
@@ -149,6 +146,7 @@ Behavioral rules for every visual component defined in `DESIGN.md`:
 
 ## Responsive & Platform
 
+- **Portrait Orientation Lock**: `MainActivity` is locked to portrait orientation; unused landscape/width qualifier dimens are omitted.
 - **Phones (`< 600dp`)**: Uses `{spacing.4}` (`16dp`) screen margins, full-width 7-column `Month Calendar Grid` (`{spacing.2}` outer padding), persistent `80dp` `Bottom Navigation Bar`, and full-width bottom sheets (`85vh` max height).
 - **Tablets / Foldables (`>= 600dp`)**: Expands screen margins to `{spacing.5}` (`24dp`), constrains `Month Calendar Grid` and `Settings & Data` to a centered `640dp` max-width column while scaling the 7-column grid cells proportionally (`>= 48dp` touch height), constrains `Unified Daily Entry Sheet` and `Food Search & Autocomplete Sheet` to a centered `560dp` max-width sheet, and retains the 3-tab `Bottom Navigation Bar`.
 
@@ -209,12 +207,12 @@ Behavioral rules for every visual component defined in `DESIGN.md`:
 
 *Cancel / Error path*: Tapping `[Cancel]` on the warning dialog or cancelling the SAF picker leaves existing data untouched. Unreadable or corrupt backup files abort with zero DB writes and display an inline `{colors.danger}` error.
 
-### Flow 7 — Elena enables and disables optional Passcode Lock
-1. In **Settings & Data**, Elena toggles **Passcode Lock** ON.
-2. A **Set 4-digit PIN + Confirm PIN** dialog/sheet opens; she enters and confirms her 4-digit PIN.
-3. On her next cold start (or warm-resume from background), **Passcode Lock Screen** is shown without the Bottom Navigation Bar or top app bar actions; pressing Back exits/minimizes the app.
-4. When she later wants to turn off the lock, she opens **Settings & Data**, toggles **Passcode Lock** OFF, and enters her current 4-digit PIN to confirm.
-5. **Climax**: Passcode Lock is disabled; subsequent launches auto-load her local profile and land directly on **Calendar / Notes**.
+### Flow 7 — Elena enables and disables optional App Lock
+1. In **Settings & Data**, Elena toggles **App Lock** ON.
+2. Since her device has a screen lock/biometric enrolled, App Lock enables immediately without an extra prompt and reveals the **"Lock app"** button.
+3. On her next cold start (or warm-resume from background), **App Lock Screen** is shown without the Bottom Navigation Bar or top app bar actions and launches Android's `BiometricPrompt`; pressing Back exits/minimizes the app.
+4. When she later wants to turn off the lock, she opens **Settings & Data**, toggles **App Lock** OFF, and completes the immediate `BiometricPrompt` confirmation.
+5. **Climax**: App Lock is disabled; subsequent launches auto-load her local profile and land directly on **Calendar / Notes**.
 
 ---
 

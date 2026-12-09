@@ -1,0 +1,85 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Lock Portrait Orientation, Clean Qualifiers & Freeze TalkBack"
+description = "Lock MainActivity to portrait, remove unused landscape/width qualifiers and rotation survival ceremony, and delete the 6 orphaned accessibility strings."
+verify = "testDebugUnitTest, :app:assembleDebug, and :app:assembleDebugAndroidTest pass with portrait lock and zero dead qualifier/a11y references."
+covers = ["E06-REQ-01", "E06-REQ-02"]
+invariants = ["INV-1", "INV-4"]
+context = [
+  "docs/codebase-simplification-plan.md",
+  "_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md",
+]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Replace Custom PIN/PBKDF2 with BiometricPrompt & Remove Vestigial Code"
+description = "Replace custom 4-digit PIN, PBKDF2 hashing, and lockout with Settings-configurable AndroidX BiometricPrompt and delete all vestigial onboarding and dead legacy code."
+verify = "testDebugUnitTest, :app:assembleDebug, and :app:assembleDebugAndroidTest pass; manual on-device BiometricPrompt checklist is ready for physical device testing."
+covers = ["E06-REQ-03", "E06-REQ-04", "E06-REQ-05", "E06-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = [
+  "docs/codebase-simplification-plan.md",
+  "_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md",
+  "_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md",
+  "_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md",
+]
+after = [1]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Strip Redundant UI Guards & Layered Input Re-Validation"
+description = "Remove useless synchronous isAdded/_binding guards and 2x-4x input re-validation checks already enforced by XML controls or DB writers."
+verify = "testDebugUnitTest, :app:assembleDebug, and :app:assembleDebugAndroidTest pass after removing redundant guards and layered validation."
+covers = ["E06-REQ-07"]
+invariants = ["INV-2", "INV-4"]
+context = [
+  "docs/codebase-simplification-plan.md",
+  "_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md",
+]
+after = [2]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Optimize Room Queries & Deduplicate Shared Dialogs/Helpers"
+description = "Eliminate discarded post-write SELECT queries and whole-table Kotlin scans in Room repositories, batch recipe ingredient inserts, and consolidate duplicated dialogs and helpers."
+verify = "testDebugUnitTest, :app:assembleDebug, and :app:assembleDebugAndroidTest pass with targeted SQL queries and unified dialogs/helpers."
+covers = ["E06-REQ-08", "E06-REQ-09", "E06-REQ-10"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = [
+  "docs/codebase-simplification-plan.md",
+  "_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md",
+]
+after = [3]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Prune Obsolete Tests & Consolidate Retained Suites"
+description = "Delete 22 obsolete, template, pass-through, and mock-echo test files, rewrite PasscodeAuthViewModelTest, and deduplicate retained test suites."
+verify = "testDebugUnitTest, :app:assembleDebug, and :app:assembleDebugAndroidTest pass; manual physical-device checklist and connectedDebugAndroidTest are executed by the developer."
+covers = ["E06-REQ-11", "E06-REQ-12"]
+invariants = ["INV-4"]
+context = [
+  "docs/codebase-simplification-plan.md",
+]
+after = [4]
+hitl = true
+risk = "low"
+refine = true

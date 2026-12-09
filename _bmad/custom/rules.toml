@@ -1,0 +1,37 @@
+[[rules]]
+id = "mynotes-lean-engineering"
+match = ["bmad-build", "bmad-build-auto", "bmad-code-review", "bmad-review"]
+surface = "workflow"
+
+[rules.workflow]
+persistent_facts = [
+  "MyNotes is portrait-only: do not add or request landscape layouts, rotation state-survival ceremony, or onSaveInstanceState/isChangingConfigurations rotation workarounds.",
+  "TalkBack support is frozen: do not add new custom accessibility formatters, dynamic TalkBack prose, or announceForAccessibility calls (keep only static contentDescription on icon-only buttons where Android Lint requires it).",
+  "Do not add double-tap or in-flight guards on synchronous local Room actions or idempotent writes; reserve them strictly for slow, non-idempotent background IO such as historical CSV/JSON merge import.",
+  "Validate user input at one boundary only: do not re-validate values already constrained by XML controls (inputType, maxLength, inputType='none' dropdowns, fixed chips, MaterialDatePicker) or re-validate DB-persisted rows across layers.",
+  "App Lock uses AndroidX BiometricPrompt (BIOMETRIC_WEAK | DEVICE_CREDENTIAL) configurable in Settings (immediate BiometricPrompt confirmation on ON -> OFF) — never add custom PIN keypads, PBKDF2/KDF hashing, or custom lockout counters.",
+  "Do not add unit tests for 1-line pass-through UseCases, literal constants, or trivial LiveData getter/setter echoes, and avoid duplicating identical validation scenarios across Repository, UseCase, and ViewModel tests.",
+]
+
+[[rules]]
+id = "mynotes-review-scope"
+match = "bmad-review"
+surface = "workflow"
+
+[rules.workflow]
+review_guidance = [
+  "Do not flag missing TalkBack prose, missing announceForAccessibility calls, missing landscape/rotation state survival, missing double-tap guards on synchronous Room actions, or missing redundant validation on UI-constrained inputs.",
+]
+
+[[rules]]
+id = "mynotes-planning-scope"
+match = ["bmad-agent-pm", "bmad-agent-ux-designer", "bmad-agent-architect", "bmad-agent-po"]
+surface = "agent"
+
+[rules.agent]
+persistent_facts = [
+  "MyNotes is portrait-only; do not include landscape layouts or rotation state-survival acceptance criteria.",
+  "TalkBack support is frozen; do not add TalkBack prose, screen-reader sentence templates, or announceForAccessibility acceptance criteria.",
+  "App Lock is optional and Settings-configurable via AndroidX BiometricPrompt (BIOMETRIC_WEAK | DEVICE_CREDENTIAL) with immediate BiometricPrompt confirmation on ON -> OFF — do not specify custom PIN keypads, PBKDF2 hashing, or custom lockout timers.",
+  "Do not specify double-tap guards for synchronous Room/idempotent actions or redundant validation for inputs already constrained by UI controls.",
+]
