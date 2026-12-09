@@ -59,8 +59,6 @@ class GetDailyRecordUseCaseTest {
         override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate) = emptyList<PeriodLog>()
         override fun getAllLogs() = logs.toList()
         override fun getLogByDate(date: LocalDate) = logs.firstOrNull { it.date == date }
-        override fun upsertLog(log: PeriodLog) = log.id
-        override fun deleteLogByDate(date: LocalDate) { logs.removeAll { it.date == date } }
         override fun hasAnyLogs() = logs.isNotEmpty()
     }
 
@@ -69,8 +67,6 @@ class GetDailyRecordUseCaseTest {
         fun seed(entry: DailyEntry) { entries.add(entry) }
         override fun getEntriesByDateRange(startDate: LocalDate, endDate: LocalDate) = emptyList<DailyEntry>()
         override fun getEntryByDate(date: LocalDate) = entries.firstOrNull { it.date == date }
-        override fun upsertEntry(entry: DailyEntry) { entries.add(entry) }
-        override fun deleteEntryByDate(date: LocalDate) { entries.removeAll { it.date == date } }
         override fun hasAnyEntries() = entries.isNotEmpty()
         override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {}
 

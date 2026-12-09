@@ -10,23 +10,9 @@
         android:name="com.example.myfoodtracker.presentation.ui.auth.PasscodeAuthFragment"
         android:label="Unlock Profile">
         <action
-            android:id="@+id/action_passcodeAuthFragment_to_profileSetupFragment"
-            app:destination="@id/profileSetupFragment" />
-        <action
             android:id="@+id/action_passcodeAuthFragment_to_calendarFragment"
             app:destination="@id/calendarFragment"
             app:popUpTo="@id/passcodeAuthFragment"
-            app:popUpToInclusive="true" />
-    </fragment>
-
-    <fragment
-        android:id="@+id/profileSetupFragment"
-        android:name="com.example.myfoodtracker.presentation.ui.auth.ProfileSetupFragment"
-        android:label="Create Profile">
-        <action
-            android:id="@+id/action_profileSetupFragment_to_calendarFragment"
-            app:destination="@id/calendarFragment"
-            app:popUpTo="@id/nav_graph"
             app:popUpToInclusive="true" />
     </fragment>
 

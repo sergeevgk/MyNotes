@@ -37,17 +37,4 @@ interface UserProfileDao {
     @Transaction
     @Query("SELECT * FROM users")
     fun getUsersWithGoals(): List<UserWithGoal>
-
-    @Transaction
-    @Query("SELECT * FROM users WHERE id = :id")
-    fun getUserById(id: String): UserWithGoal?
-
-    @Query("SELECT COUNT(*) FROM users")
-    fun getUserCount(): Int
-
-    @Query("SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(username) = LOWER(:username))")
-    fun isUsernameTaken(username: String): Boolean
-
-    @Query("UPDATE users SET passcode_hash = :hash WHERE id = :id")
-    fun updatePasscodeHash(id: String, hash: String): Int
 }

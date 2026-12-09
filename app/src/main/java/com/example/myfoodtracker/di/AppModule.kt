@@ -27,13 +27,8 @@ import com.example.myfoodtracker.domain.repository.SessionRepository
 import com.example.myfoodtracker.domain.repository.UserRepository
 import com.example.myfoodtracker.domain.repository.WaterRepository
 import com.example.myfoodtracker.data.repository.WaterRepositoryImpl
-import com.example.myfoodtracker.domain.usecase.AddMealEntryUseCase
-import com.example.myfoodtracker.domain.usecase.AuthenticateUserUseCase
 import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase
-import com.example.myfoodtracker.domain.usecase.CreateProfileUseCase
 import com.example.myfoodtracker.domain.usecase.DeleteMealEntryUseCase
-import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
-import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.EnsureImplicitLocalProfileUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
 import com.example.myfoodtracker.domain.usecase.GetCalendarMonthUseCase
@@ -43,7 +38,6 @@ import com.example.myfoodtracker.domain.usecase.CommitHistoricalImportUseCase
 import com.example.myfoodtracker.domain.usecase.PreviewHistoricalImportUseCase
 import com.example.myfoodtracker.domain.usecase.GetDailyRecordUseCase
 import com.example.myfoodtracker.domain.usecase.GetMealEntriesByDateUseCase
-import com.example.myfoodtracker.domain.usecase.GetMealEntriesUseCase
 import com.example.myfoodtracker.domain.usecase.GetWaterTotalUseCase
 import com.example.myfoodtracker.domain.usecase.HasCalendarHistoryUseCase
 import com.example.myfoodtracker.domain.usecase.LogFoodEntryUseCase
@@ -56,17 +50,13 @@ import com.example.myfoodtracker.domain.usecase.SearchFoodUseCase
 import com.example.myfoodtracker.domain.usecase.RestoreMealEntryUseCase
 import com.example.myfoodtracker.domain.usecase.DeleteRecipeUseCase
 import com.example.myfoodtracker.domain.usecase.GetRecipesUseCase
-import com.example.myfoodtracker.domain.usecase.RestoreRememberedSessionUseCase
 import com.example.myfoodtracker.domain.usecase.SaveDailyRecordUseCase
 import com.example.myfoodtracker.domain.usecase.SaveRecipeUseCase
-import com.example.myfoodtracker.domain.usecase.UpdateMealEntryUseCase
-import com.example.myfoodtracker.presentation.MealViewModel
 import com.example.myfoodtracker.presentation.viewmodel.CalendarViewModel
 import com.example.myfoodtracker.presentation.viewmodel.DailyEntryViewModel
 import com.example.myfoodtracker.presentation.viewmodel.DashboardViewModel
 import com.example.myfoodtracker.presentation.viewmodel.FoodSearchViewModel
 import com.example.myfoodtracker.presentation.viewmodel.PasscodeAuthViewModel
-import com.example.myfoodtracker.presentation.viewmodel.ProfileSetupViewModel
 import com.example.myfoodtracker.presentation.viewmodel.RecipeBuilderViewModel
 import com.example.myfoodtracker.presentation.viewmodel.RecipeViewModel
 import com.example.myfoodtracker.presentation.viewmodel.SettingsViewModel
@@ -74,8 +64,6 @@ import android.content.Context
 import com.example.myfoodtracker.data.local.SharedPrefsPasscodeLockStore
 import com.example.myfoodtracker.data.local.SharedPrefsCyclePreferencesStore
 import com.example.myfoodtracker.data.local.SharedPrefsSessionStorage
-import com.example.myfoodtracker.data.local.SharedPrefsPasscodeAttemptTracker
-import com.example.myfoodtracker.domain.repository.PasscodeAttemptStore
 import com.example.myfoodtracker.domain.repository.CyclePreferencesStore
 import com.example.myfoodtracker.domain.repository.PasscodeLockStore
 import com.example.myfoodtracker.domain.repository.SessionStorage
@@ -135,10 +123,6 @@ val appModule = module {
         )
     }
     single<SessionStorage> { SharedPrefsSessionStorage(get()) }
-
-    // Passcode attempt tracking (lockout, story 7.1) — same SharedPreferences
-    // singleton as the session storage; no Room table, no schema bump.
-    single<PasscodeAttemptStore> { SharedPrefsPasscodeAttemptTracker(get()) }
     single<PasscodeLockStore> { SharedPrefsPasscodeLockStore(get()) }
     single { WarmResumeLockGate() }
 
@@ -153,18 +137,10 @@ val appModule = module {
     single<CyclePreferencesStore> { SharedPrefsCyclePreferencesStore(get()) }
 
     // Use Cases
-    factory { GetMealEntriesUseCase(get()) }
     factory { GetMealEntriesByDateUseCase(get()) }
-    factory { AddMealEntryUseCase(get()) }
-    factory { UpdateMealEntryUseCase(get()) }
     factory { DeleteMealEntryUseCase(get()) }
-    factory { CreateProfileUseCase(get()) }
-    factory { AuthenticateUserUseCase(get(), get(), get()) }
     factory { LogoutUseCase(get()) }
-    factory { RestoreRememberedSessionUseCase(get()) }
     factory { EnsureImplicitLocalProfileUseCase(get(), get()) }
-    factory { EnablePasscodeLockUseCase(get(), get(), get()) }
-    factory { DisablePasscodeLockUseCase(get(), get(), get()) }
     factory { LogWaterUseCase(get()) }
     factory { GetWaterTotalUseCase(get()) }
     factory { LogQuickAddUseCase(get()) }
@@ -194,17 +170,14 @@ val appModule = module {
     // ViewModels
     viewModel { CalendarViewModel(get(), get()) }
     viewModel { DailyEntryViewModel(get(), get()) }
-    viewModel { MealViewModel(get(), get(), get(), get()) }
-    viewModel { ProfileSetupViewModel(get()) }
-    viewModel { PasscodeAuthViewModel(get(), get(), get(), get(), get()) }
+    viewModel { PasscodeAuthViewModel(get(), get(), get()) }
     viewModel { DashboardViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { RecipeViewModel(get(), get(), get(), get()) }
+    viewModel { RecipeViewModel(get(), get(), get()) }
     viewModel { RecipeBuilderViewModel(get()) }
     viewModel { FoodSearchViewModel(get(), get(), get()) }
     viewModel {
         SettingsViewModel(
-            get(), get(), get(), get(), get(), get(), get(), get(), get(),
-            get(), get()
+            get(), get(), get(), get(), get(), get(), get(), get(), get()
         )
     }
 }

@@ -131,8 +131,6 @@ class SaveDailyRecordUseCaseTest {
 
         override fun getEntriesByDateRange(startDate: LocalDate, endDate: LocalDate) = emptyList<DailyEntry>()
         override fun getEntryByDate(date: LocalDate): DailyEntry? = null
-        override fun upsertEntry(entry: DailyEntry) {}
-        override fun deleteEntryByDate(date: LocalDate) {}
         override fun hasAnyEntries(): Boolean = false
         override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {
             lastDate = date

@@ -9,11 +9,3 @@ data class SettingsUiState(
     val profileId: String,
     val isPasscodeLockEnabled: Boolean = false
 )
-
-sealed class PasscodeToggleState {
-    object Idle : PasscodeToggleState()
-    object Processing : PasscodeToggleState()
-    data class Toggled(val enabled: Boolean) : PasscodeToggleState()
-    data class Error(val message: String) : PasscodeToggleState()
-    data class Lockout(val remainingSeconds: Int) : PasscodeToggleState()
-}

@@ -8,5 +8,4 @@ interface RecipeRepository {
     fun getRecipes(): List<Recipe>
     fun getRecipeById(recipeId: String): Recipe?
     fun deleteRecipe(recipeId: String): List<Recipe>
-    fun deleteIngredient(ingredientId: Long): Recipe?
 }

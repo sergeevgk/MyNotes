@@ -49,12 +49,6 @@ class LogWaterUseCaseTest {
         var lastAmountMl: Int? = null
         var lastDate: String? = null
 
-        override fun getWaterLogs(date: String): List<WaterLog> {
-            return (amountsByDate[date] ?: emptyList()).mapIndexed { index, amount ->
-                WaterLog(id = "water-$index", profileId = "user-1", date = date, amountMl = amount)
-            }
-        }
-
         override fun getWaterTotalMl(date: String): Int {
             return amountsByDate[date]?.sum() ?: 0
         }

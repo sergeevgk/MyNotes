@@ -12,6 +12,10 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -22,7 +26,6 @@ import com.example.myfoodtracker.data.backup.DatabaseBackupManager
 import com.example.myfoodtracker.data.export.HistoricalImportFileReader
 import com.example.myfoodtracker.data.export.LogExportFileWriter
 import com.example.myfoodtracker.databinding.DialogHistoricalImportBinding
-import com.example.myfoodtracker.databinding.DialogPasscodePinBinding
 import com.example.myfoodtracker.databinding.FragmentSettingsBinding
 import com.example.myfoodtracker.databinding.ItemSettingsAnomalyCycleBinding
 import com.example.myfoodtracker.domain.model.BackupErrorReason
@@ -31,15 +34,12 @@ import com.example.myfoodtracker.domain.model.ExportFormat
 import com.example.myfoodtracker.domain.model.ExportPayload
 import com.example.myfoodtracker.domain.model.HistoricalImportError
 import com.example.myfoodtracker.domain.model.ImportConflictStrategy
-import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
-import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.presentation.navigation.WarmResumeLockGate
 import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
 import com.example.myfoodtracker.presentation.ui.settings.model.CycleSettingsUiState
 import com.example.myfoodtracker.presentation.ui.settings.model.DateRange
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
 import com.example.myfoodtracker.presentation.ui.settings.model.HistoricalImportState
-import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
 import com.example.myfoodtracker.presentation.ui.settings.model.RestoreState
 import com.example.myfoodtracker.presentation.viewmodel.SettingsViewModel
 import com.google.android.material.datepicker.MaterialDatePicker
@@ -89,8 +89,6 @@ class SettingsFragment : Fragment() {
      * retained restore state cannot stack a second dialog on top.
      */
     private var restoreDialog: AlertDialog? = null
-    private var pinDialog: AlertDialog? = null
-    private var pinDialogBinding: DialogPasscodePinBinding? = null
     private var suppressSwitchListener: Boolean = false
 
     /**
@@ -216,8 +214,7 @@ class SettingsFragment : Fragment() {
                 if (state.isPasscodeLockEnabled) View.VISIBLE else View.GONE
         }
 
-        // Handle both tap and horizontal swipe/drag gestures on MaterialSwitch without
-        // letting the switch flip visually before the PIN dialog completes.
+        // Revert visual switch position until enrollment check / BiometricPrompt confirms.
         binding.switchPasscodeLock.setOnCheckedChangeListener { _, _ ->
             if (suppressSwitchListener) return@setOnCheckedChangeListener
             val currentlyEnabled = viewModel.uiState.value?.isPasscodeLockEnabled == true
@@ -225,38 +222,9 @@ class SettingsFragment : Fragment() {
             binding.switchPasscodeLock.isChecked = currentlyEnabled
             suppressSwitchListener = false
             if (currentlyEnabled) {
-                showDisablePasscodeDialog()
+                confirmDisableAppLock()
             } else {
-                showEnablePasscodeDialog()
-            }
-        }
-
-        viewModel.passcodeToggleState.observe(viewLifecycleOwner) { state ->
-            when (state) {
-                is PasscodeToggleState.Processing -> {
-                    setPinDialogInteractive(false)
-                }
-                is PasscodeToggleState.Toggled -> {
-                    dismissPinDialog()
-                    val msgRes = if (state.enabled) {
-                        R.string.settings_passcode_enabled
-                    } else {
-                        R.string.settings_passcode_disabled
-                    }
-                    showMessage(getString(msgRes))
-                    viewModel.clearPasscodeToggleState()
-                }
-                is PasscodeToggleState.Error -> {
-                    setPinDialogInteractive(true)
-                    showPinDialogError(mapPasscodeErrorMessage(state.message))
-                    viewModel.clearPasscodeToggleState()
-                }
-                is PasscodeToggleState.Lockout -> {
-                    setPinDialogInteractive(true)
-                    showPinDialogError(getString(R.string.auth_error_lockout, state.remainingSeconds))
-                    viewModel.clearPasscodeToggleState()
-                }
-                PasscodeToggleState.Idle -> Unit
+                enableAppLock()
             }
         }
 
@@ -1117,31 +1085,6 @@ class SettingsFragment : Fragment() {
         else -> getString(R.string.export_error_failed)
     }
 
-    private fun mapPasscodeErrorMessage(message: String): String = when (message) {
-        EnablePasscodeLockUseCase.ERROR_INVALID_PIN_LENGTH -> getString(R.string.pin_dialog_error_length)
-        EnablePasscodeLockUseCase.ERROR_PIN_MISMATCH -> getString(R.string.pin_dialog_error_mismatch)
-        DisablePasscodeLockUseCase.ERROR_INCORRECT_PASSCODE -> getString(R.string.auth_error_incorrect_passcode)
-        SettingsViewModel.ERROR_NO_ACTIVE_PROFILE -> getString(R.string.export_error_profile)
-        else -> getString(R.string.pin_dialog_error_failed)
-    }
-
-    private fun setPinDialogInteractive(interactive: Boolean) {
-        pinDialog?.setCancelable(interactive)
-        pinDialog?.setCanceledOnTouchOutside(interactive)
-        pinDialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = interactive
-        pinDialog?.getButton(AlertDialog.BUTTON_NEGATIVE)?.isEnabled = interactive
-    }
-
-    private fun showPinDialogError(localizedMessage: String) {
-        val errorView = pinDialogBinding?.tvPinDialogError
-        if (errorView != null) {
-            errorView.text = localizedMessage
-            errorView.visibility = View.VISIBLE
-        } else {
-            showError(localizedMessage)
-        }
-    }
-
     // --- Helpers -------------------------------------------------------------------
 
     private fun LocalDate.toUtcMillis(): Long =
@@ -1154,65 +1097,52 @@ class SettingsFragment : Fragment() {
     private val rangeEndFormatter: DateTimeFormatter =
         DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
 
-    private fun showEnablePasscodeDialog() {
-        if (!isAdded || pinDialog?.isShowing == true) return
-        val dialogBinding = DialogPasscodePinBinding.inflate(layoutInflater)
-        pinDialogBinding = dialogBinding
-        dialogBinding.tvPinDialogMessage.visibility = View.GONE
-        dialogBinding.tilConfirmPin.visibility = View.VISIBLE
-
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.pin_dialog_enable_title)
-            .setView(dialogBinding.root)
-            .setNegativeButton(R.string.action_cancel) { _, _ -> dismissPinDialog() }
-            .setPositiveButton(R.string.pin_dialog_enable_positive, null)
-            .setOnCancelListener { dismissPinDialog() }
-            .create()
-        pinDialog = dialog
-        dialog.show()
-
-        // Override positive click so validation/mismatch errors keep the dialog open.
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            dialogBinding.tvPinDialogError.visibility = View.GONE
-            val pin = dialogBinding.etPin.text?.toString().orEmpty()
-            val confirmPin = dialogBinding.etConfirmPin.text?.toString().orEmpty()
-            viewModel.enablePasscodeLock(pin, confirmPin)
+    private fun enableAppLock() {
+        val biometricManager = BiometricManager.from(requireContext())
+        if (biometricManager.canAuthenticate(ALLOWED_AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS) {
+            viewModel.setAppLockEnabled(true)
+            Snackbar.make(binding.root, getString(R.string.settings_passcode_enabled), Snackbar.LENGTH_LONG).show()
+        } else {
+            Snackbar.make(binding.root, getString(R.string.settings_passcode_no_device_lock), Snackbar.LENGTH_LONG).show()
         }
     }
 
-    private fun showDisablePasscodeDialog() {
-        if (!isAdded || pinDialog?.isShowing == true) return
-        val dialogBinding = DialogPasscodePinBinding.inflate(layoutInflater)
-        pinDialogBinding = dialogBinding
-        dialogBinding.tvPinDialogMessage.visibility = View.VISIBLE
-        dialogBinding.tilConfirmPin.visibility = View.GONE
-
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.pin_dialog_disable_title)
-            .setView(dialogBinding.root)
-            .setNegativeButton(R.string.action_cancel) { _, _ -> dismissPinDialog() }
-            .setPositiveButton(R.string.pin_dialog_disable_positive, null)
-            .setOnCancelListener { dismissPinDialog() }
-            .create()
-        pinDialog = dialog
-        dialog.show()
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            dialogBinding.tvPinDialogError.visibility = View.GONE
-            val currentPin = dialogBinding.etPin.text?.toString().orEmpty()
-            viewModel.disablePasscodeLock(currentPin)
+    private fun confirmDisableAppLock() {
+        val biometricManager = BiometricManager.from(requireContext())
+        if (biometricManager.canAuthenticate(ALLOWED_AUTHENTICATORS) != BiometricManager.BIOMETRIC_SUCCESS) {
+            viewModel.setAppLockEnabled(false)
+            Snackbar.make(binding.root, getString(R.string.settings_passcode_disabled), Snackbar.LENGTH_LONG).show()
+            return
         }
-    }
 
-    private fun dismissPinDialog() {
-        pinDialog?.dismiss()
-        pinDialog = null
-        pinDialogBinding = null
+        warmResumeLockGate.markExternalPickerLaunched()
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(requireContext()),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    warmResumeLockGate.clearExternalPickerExemption()
+                    viewModel.setAppLockEnabled(false)
+                    if (_binding != null) {
+                        Snackbar.make(binding.root, getString(R.string.settings_passcode_disabled), Snackbar.LENGTH_LONG).show()
+                    }
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    warmResumeLockGate.clearExternalPickerExemption()
+                }
+            }
+        )
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.settings_biometric_disable_title))
+            .setSubtitle(getString(R.string.settings_biometric_disable_subtitle))
+            .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
+            .build()
+        prompt.authenticate(promptInfo)
     }
 
     override fun onDestroyView() {
         dismissRestoreDialog()
-        dismissPinDialog()
         dismissImportDialog()
         anomalyRowBindings.clear()
         super.onDestroyView()
@@ -1223,6 +1153,7 @@ class SettingsFragment : Fragment() {
 
     companion object {
         private const val LOG_TAG = "SettingsFragment"
+        private const val ALLOWED_AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
         private const val TAG_DATE_RANGE_PICKER = "EXPORT_DATE_RANGE"
         private const val DEFAULT_CANDIDATE_NAME = "backup"
         private const val DEFAULT_IMPORT_NAME = "import"

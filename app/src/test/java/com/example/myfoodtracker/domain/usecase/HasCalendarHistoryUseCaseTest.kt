@@ -43,16 +43,12 @@ class HasCalendarHistoryUseCaseTest {
         override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate) = emptyList<PeriodLog>()
         override fun getAllLogs() = emptyList<PeriodLog>()
         override fun getLogByDate(date: LocalDate): PeriodLog? = null
-        override fun upsertLog(log: PeriodLog) = 0L
-        override fun deleteLogByDate(date: LocalDate) {}
         override fun hasAnyLogs() = hasLogs
     }
 
     private class FakeDailyEntryRepository(private val hasEntries: Boolean) : DailyEntryRepository {
         override fun getEntriesByDateRange(startDate: LocalDate, endDate: LocalDate) = emptyList<DailyEntry>()
         override fun getEntryByDate(date: LocalDate): DailyEntry? = null
-        override fun upsertEntry(entry: DailyEntry) {}
-        override fun deleteEntryByDate(date: LocalDate) {}
         override fun hasAnyEntries() = hasEntries
         override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {}
 

@@ -4,12 +4,6 @@ import com.example.myfoodtracker.domain.model.DailyGoal
 import com.example.myfoodtracker.domain.model.UserProfile
 
 interface UserRepository {
-    fun createProfile(username: String, passcodeHash: String, dailyGoal: DailyGoal): UserProfile
+    fun createProfile(username: String, passcodeHash: String = "", dailyGoal: DailyGoal): UserProfile
     fun getProfiles(): List<UserProfile>
-    fun getProfileById(id: String): UserProfile?
-    fun verifyPasscode(profileId: String, passcode: String): Boolean
-    fun hasProfiles(): Boolean
-    fun isUsernameTaken(username: String): Boolean
-    fun updatePasscodeHash(profileId: String, passcodeHash: String): Boolean
-    fun hasPasscodeHash(profileId: String): Boolean
 }

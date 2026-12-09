@@ -95,34 +95,6 @@ class WaterRepositoryImplTest {
     }
 
     @Test
-    fun getWaterLogs_withActiveSession_delegatesAndFiltersByDate() {
-        fakeSessionRepository.setActiveProfile(user1)
-        fakeWaterLogDao.insertWaterLog(
-            WaterLogEntity(
-                id = "w1",
-                profileId = "user-1",
-                date = "2026-10-30",
-                amountMl = 250,
-                loggedAt = 1000L
-            )
-        )
-        fakeWaterLogDao.insertWaterLog(
-            WaterLogEntity(
-                id = "w2",
-                profileId = "user-1",
-                date = "2026-10-31",
-                amountMl = 500,
-                loggedAt = 1100L
-            )
-        )
-
-        val logs = repository.getWaterLogs("2026-10-31")
-        assertEquals(1, logs.size)
-        assertEquals("w2", logs[0].id)
-        assertEquals(500, logs[0].amountMl)
-    }
-
-    @Test
     fun logWater_insertsAndReturnsTotal() {
         fakeSessionRepository.setActiveProfile(user1)
         val total1 = repository.logWater(250, "2026-10-31")
@@ -139,10 +111,6 @@ class WaterRepositoryImplTest {
 
     private class FakeWaterLogDao : WaterLogDao {
         val logs = mutableListOf<WaterLogEntity>()
-
-        override fun getWaterLogsByProfileIdAndDate(profileId: String, date: String): List<WaterLogEntity> {
-            return logs.filter { it.profileId == profileId && it.date == date }
-        }
 
         override fun getTotalWaterMlByProfileIdAndDate(profileId: String, date: String): Int {
             return logs.filter { it.profileId == profileId && it.date == date }.sumOf { it.amountMl }
@@ -164,8 +132,6 @@ class WaterRepositoryImplTest {
         override fun setActiveProfile(profile: UserProfile, rememberDevice: Boolean) { activeProfile = profile }
         override fun getActiveProfileId(): String? = activeProfile?.id
         override fun clearSession() { activeProfile = null }
-        override fun isLoggedIn(): Boolean = activeProfile != null
         override fun getRememberedProfileId(): String? = null
-        override fun forgetRememberedProfile() {}
     }
 }

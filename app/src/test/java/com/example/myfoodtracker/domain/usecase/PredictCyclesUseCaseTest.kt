@@ -411,16 +411,6 @@ class PredictCyclesUseCaseTest {
 
         override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
 
-        override fun upsertLog(log: PeriodLog): Long {
-            logs.removeAll { it.date == log.date }
-            logs.add(log)
-            return log.id
-        }
-
-        override fun deleteLogByDate(date: LocalDate) {
-            logs.removeAll { it.date == date }
-        }
-
         override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
     }
 

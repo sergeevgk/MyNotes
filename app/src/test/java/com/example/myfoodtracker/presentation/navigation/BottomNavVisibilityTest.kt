@@ -18,7 +18,6 @@ class BottomNavVisibilityTest {
     @Test
     fun `bottom nav is hidden on auth setup recipe detail and unknown destinations`() {
         assertFalse(BottomNavVisibility.shouldShowBottomNav(R.id.passcodeAuthFragment))
-        assertFalse(BottomNavVisibility.shouldShowBottomNav(R.id.profileSetupFragment))
         assertFalse(BottomNavVisibility.shouldShowBottomNav(R.id.recipeListFragment))
         assertFalse(BottomNavVisibility.shouldShowBottomNav(R.id.recipeBuilderFragment))
         assertFalse(BottomNavVisibility.shouldShowBottomNav(0))

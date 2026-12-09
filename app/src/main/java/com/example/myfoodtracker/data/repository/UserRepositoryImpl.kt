@@ -7,7 +7,6 @@ import com.example.myfoodtracker.data.entity.UserProfileEntity
 import com.example.myfoodtracker.domain.model.DailyGoal
 import com.example.myfoodtracker.domain.model.UserProfile
 import com.example.myfoodtracker.domain.repository.UserRepository
-import com.example.myfoodtracker.domain.security.PasscodeHasher
 import java.util.UUID
 
 class UserRepositoryImpl(
@@ -46,44 +45,6 @@ class UserRepositoryImpl(
 
     override fun getProfiles(): List<UserProfile> {
         return userProfileDao.getUsersWithGoals().map { it.toDomain() }
-    }
-
-    override fun getProfileById(id: String): UserProfile? {
-        return userProfileDao.getUserById(id)?.toDomain()
-    }
-
-    override fun verifyPasscode(profileId: String, passcode: String): Boolean {
-        // The hash lives in the data layer only: it is read from the Room entity
-        // directly and never carried through the domain model (story 7.2, 1.2-D5).
-        val storedHash = userProfileDao.getUserById(profileId)?.user?.passcodeHash ?: return false
-        val verified = PasscodeHasher.verifyPasscode(passcode, storedHash)
-
-        // Transparent legacy → prefixed upgrade (deferred-work 1.2-D1): re-hash and
-        // persist only after a successful LEGACY verification. Prefixed hashes are
-        // never re-hashed. Best-effort: a failed upgrade write must not fail the
-        // login itself — the upgrade retries on the next successful login.
-        if (verified && !storedHash.startsWith(PasscodeHasher.FORMAT_PREFIX)) {
-            runCatching {
-                userProfileDao.updatePasscodeHash(profileId, PasscodeHasher.hashPasscode(passcode))
-            }
-        }
-        return verified
-    }
-
-    override fun hasProfiles(): Boolean {
-        return userProfileDao.getUserCount() > 0
-    }
-
-    override fun isUsernameTaken(username: String): Boolean {
-        return userProfileDao.isUsernameTaken(username)
-    }
-
-    override fun updatePasscodeHash(profileId: String, passcodeHash: String): Boolean {
-        return userProfileDao.updatePasscodeHash(profileId, passcodeHash) > 0
-    }
-
-    override fun hasPasscodeHash(profileId: String): Boolean {
-        return userProfileDao.getUserById(profileId)?.user?.passcodeHash?.isNotBlank() == true
     }
 
     private fun UserWithGoal.toDomain(): UserProfile {

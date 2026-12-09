@@ -49,7 +49,6 @@ class RecipeViewModelTest {
         fakeMealRepository = RecordingMealRepository()
         fakeRecipeRepository.stored.add(bowl)
         viewModel = RecipeViewModel(
-            saveRecipeUseCase = SaveRecipeUseCase(fakeRecipeRepository),
             getRecipesUseCase = GetRecipesUseCase(fakeRecipeRepository),
             deleteRecipeUseCase = DeleteRecipeUseCase(fakeRecipeRepository),
             logRecipeUseCase = LogRecipeUseCase(fakeRecipeRepository, fakeMealRepository)
@@ -130,8 +129,6 @@ class RecipeViewModelTest {
             stored.removeAll { it.id == recipeId }
             return stored.toList()
         }
-
-        override fun deleteIngredient(ingredientId: Long): Recipe? = null
     }
 
     private class RecordingMealRepository : MealRepository {
@@ -147,10 +144,6 @@ class RecipeViewModelTest {
 
         override fun getMealEntries(): List<MealEntry> = emptyList()
         override fun getMealEntriesByDate(date: String): List<MealEntry> = emptyList()
-        override fun addMealEntry(date: String): List<MealEntry> = throw UnsupportedOperationException()
-        override fun updateMealEntry(id: String, newTitle: String): List<MealEntry> =
-            throw UnsupportedOperationException()
-
         override fun deleteMealEntry(id: String): List<MealEntry> = throw UnsupportedOperationException()
         override fun restoreMealEntry(entry: MealEntry): List<MealEntry> = throw UnsupportedOperationException()
 

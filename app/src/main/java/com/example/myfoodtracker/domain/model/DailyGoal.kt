@@ -7,10 +7,4 @@ data class DailyGoal(
     val targetCarbsG: Double? = null,
     val targetFatG: Double? = null,
     val targetWaterMl: Int? = null
-) {
-    val calorieTarget: Double? get() = targetCalories
-    val proteinTargetGrams: Double? get() = targetProteinG
-    val carbTargetGrams: Double? get() = targetCarbsG
-    val fatTargetGrams: Double? get() = targetFatG
-    val waterTargetMl: Int? get() = targetWaterMl
-}
+)

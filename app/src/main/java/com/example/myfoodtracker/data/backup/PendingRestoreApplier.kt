@@ -11,7 +11,6 @@ import com.example.myfoodtracker.data.db.RestoredCustomFood
 import com.example.myfoodtracker.data.entity.CatalogFoodEntity
 import com.example.myfoodtracker.data.entity.CatalogFoodNutrientEntity
 import com.example.myfoodtracker.data.entity.CatalogFoodServingUnitEntity
-import com.example.myfoodtracker.data.local.SharedPrefsPasscodeAttemptTracker
 import com.example.myfoodtracker.data.local.SharedPrefsSessionStorage
 import com.example.myfoodtracker.domain.model.CustomFoodBackup
 import com.example.myfoodtracker.domain.model.ServingUnitBackup
@@ -416,20 +415,13 @@ class PendingRestoreApplier(
         /**
          * Selectively clears the post-restore session state from the shared
          * `auth_session_prefs` file: the remembered profile id (via
-         * [SharedPrefsSessionStorage.clear]) and every `lockout_*` key of
-         * [SharedPrefsPasscodeAttemptTracker]. All other keys living in the
-         * same file — cycle baselines, included anomaly dates, passcode lock
+         * [SharedPrefsSessionStorage.clear]). All other keys living in the
+         * same file — cycle baselines, included anomaly dates, App Lock
          * setting — are left untouched. Internal so a pure JVM test can pin
          * this selective contract down without Android fixtures.
          */
         internal fun clearSessionAndLockoutPrefs(prefs: SharedPreferences) {
             SharedPrefsSessionStorage(prefs).clear()
-            val lockoutKeys = prefs.all.keys
-                .filter { it.startsWith(SharedPrefsPasscodeAttemptTracker.LOCKOUT_KEY_PREFIX) }
-            if (lockoutKeys.isEmpty()) return
-            val editor = prefs.edit()
-            lockoutKeys.forEach { editor.remove(it) }
-            editor.commit()
         }
     }
 }

@@ -7,7 +7,5 @@ interface SessionRepository {
     fun getActiveProfileId(): String?
     fun setActiveProfile(profile: UserProfile, rememberDevice: Boolean = false)
     fun getRememberedProfileId(): String?
-    fun forgetRememberedProfile()
     fun clearSession()
-    fun isLoggedIn(): Boolean
 }

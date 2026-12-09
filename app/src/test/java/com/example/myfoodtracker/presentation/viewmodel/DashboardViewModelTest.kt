@@ -163,12 +163,11 @@ class DashboardViewModelTest {
     @Test
     fun logout_clearsActiveSession() {
         fakeSessionRepository.setActiveProfile(testUser, rememberDevice = true)
-        assertTrue(fakeSessionRepository.isLoggedIn())
+        assertEquals(testUser, fakeSessionRepository.getActiveProfile())
         assertEquals(testUser.id, fakeSessionRepository.getRememberedProfileId())
 
         viewModel.logout()
 
-        assertFalse(fakeSessionRepository.isLoggedIn())
         assertNull(fakeSessionRepository.getActiveProfile())
         assertNull(fakeSessionRepository.getRememberedProfileId())
     }
@@ -564,14 +563,10 @@ class DashboardViewModelTest {
             rememberedId = if (rememberDevice) profile.id else null
         }
         override fun getRememberedProfileId(): String? = rememberedId
-        override fun forgetRememberedProfile() {
-            rememberedId = null
-        }
         override fun clearSession() {
             current.set(null)
             rememberedId = null
         }
-        override fun isLoggedIn(): Boolean = current.get() != null
     }
 
     private class FakeMealRepository(
@@ -585,8 +580,6 @@ class DashboardViewModelTest {
             return entriesByDate[date] ?: emptyList()
         }
 
-        override fun addMealEntry(date: String): List<MealEntry> = emptyList()
-        override fun updateMealEntry(id: String, newTitle: String): List<MealEntry> = emptyList()
         override fun deleteMealEntry(id: String): List<MealEntry> {
             sessionRepository.getActiveProfileId() ?: return emptyList()
             entriesByDate.forEach { (date, entries) ->
@@ -671,13 +664,6 @@ class DashboardViewModelTest {
         private val sessionRepository: SessionRepository
     ) : WaterRepository {
         val amountsByDate = mutableMapOf<String, MutableList<Int>>()
-
-        override fun getWaterLogs(date: String): List<WaterLog> {
-            val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
-            return (amountsByDate["$profileId|$date"] ?: emptyList()).mapIndexed { index, amount ->
-                WaterLog(id = "water-$index", profileId = profileId, date = date, amountMl = amount)
-            }
-        }
 
         override fun getWaterTotalMl(date: String): Int {
             val profileId = sessionRepository.getActiveProfileId() ?: return 0

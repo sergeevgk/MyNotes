@@ -4,9 +4,6 @@ import androidx.room3.*
 
 @Dao
 interface WaterLogDao {
-    @Query("SELECT * FROM water_logs WHERE profile_id = :profileId AND logged_date = :date")
-    fun getWaterLogsByProfileIdAndDate(profileId: String, date: String): List<WaterLogEntity>
-
     @Query("SELECT * FROM water_logs WHERE profile_id = :profileId")
     fun getWaterLogsByProfileId(profileId: String): List<WaterLogEntity>
 

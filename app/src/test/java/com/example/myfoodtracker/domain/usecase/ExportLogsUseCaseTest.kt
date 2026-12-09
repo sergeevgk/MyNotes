@@ -777,9 +777,6 @@ class ExportLogsUseCaseTest {
             return logs
         }
 
-        override fun getWaterLogs(date: String): List<WaterLog> =
-            throw UnsupportedOperationException("Not used by ExportLogsUseCase")
-
         override fun getWaterTotalMl(date: String): Int =
             throw UnsupportedOperationException("Not used by ExportLogsUseCase")
 
@@ -797,12 +794,6 @@ class ExportLogsUseCaseTest {
         }
 
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
-            throw UnsupportedOperationException("Not used by ExportLogsUseCase")
-
-        override fun addMealEntry(date: String): List<MealEntry> =
-            throw UnsupportedOperationException("Not used by ExportLogsUseCase")
-
-        override fun updateMealEntry(id: String, newTitle: String): List<MealEntry> =
             throw UnsupportedOperationException("Not used by ExportLogsUseCase")
 
         override fun deleteMealEntry(id: String): List<MealEntry> =

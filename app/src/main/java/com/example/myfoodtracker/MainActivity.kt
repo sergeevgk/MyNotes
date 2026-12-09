@@ -136,7 +136,6 @@ class MainActivity : AppCompatActivity() {
         // implicit local profile when lock is OFF).
         if (currentDestId != null &&
             currentDestId != R.id.passcodeAuthFragment &&
-            currentDestId != R.id.profileSetupFragment &&
             sessionRepository.getActiveProfile() == null
         ) {
             routeToPasscodeGate(navController, clearSession = false)

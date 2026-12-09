@@ -42,10 +42,21 @@ class FoodCatalogFtsTest {
 
     @Test
     fun assetCopy_containsAtLeast50000Foods() {
-        assertTrue(
-            "expected >= 50000 foods, got ${db.foodCatalogDao().countFoods()}",
-            db.foodCatalogDao().countFoods() >= 50000
-        )
+        // Trigger Room's createFromAsset copy before reading row count via BundledSQLiteDriver.
+        db.foodCatalogDao().getCustomFoods()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val connection = BundledSQLiteDriver().open(context.getDatabasePath("food_catalog").path)
+        val count = try {
+            val stmt = connection.prepare("SELECT COUNT(*) FROM catalog_foods")
+            try {
+                if (stmt.step()) stmt.getLong(0).toInt() else 0
+            } finally {
+                stmt.close()
+            }
+        } finally {
+            connection.close()
+        }
+        assertTrue("expected >= 50000 foods, got $count", count >= 50000)
     }
 
     @Test
@@ -111,7 +122,7 @@ class FoodCatalogFtsTest {
             val match = FtsQueryBuilder.build("zzx probe")!!
             assertTrue(dao.search(match, 10).any { it.id == id })
 
-            dao.deleteFoodById(id)
+            dao.deleteCustomFoods()
             assertTrue(dao.search(match, 10).none { it.id == id })
         } finally {
             mem.close()
@@ -182,6 +193,6 @@ class FoodCatalogFtsTest {
         )
 
         // Cleanup: the probe rows must not linger in the asset-backed database.
-        dao.deleteFoodById(newId)
+        dao.deleteCustomFoods()
     }
 }

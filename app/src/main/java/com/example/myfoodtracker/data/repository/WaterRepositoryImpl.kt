@@ -12,11 +12,6 @@ class WaterRepositoryImpl(
     private val sessionRepository: SessionRepository
 ) : WaterRepository {
 
-    override fun getWaterLogs(date: String): List<WaterLog> {
-        val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
-        return waterLogDao.getWaterLogsByProfileIdAndDate(profileId, date).map { it.toDomain() }
-    }
-
     override fun getWaterTotalMl(date: String): Int {
         val profileId = sessionRepository.getActiveProfileId() ?: return 0
         return waterLogDao.getTotalWaterMlByProfileIdAndDate(profileId, date)

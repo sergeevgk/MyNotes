@@ -64,12 +64,6 @@ class RecipeRepositoryImpl(
         return getRecipes()
     }
 
-    override fun deleteIngredient(ingredientId: Long): Recipe? {
-        val profileId = sessionRepository.getActiveProfileId() ?: return null
-        recipeDao.deleteIngredient(ingredientId, profileId)
-        return null
-    }
-
     private fun RecipeWithIngredients.toDomain(): Recipe {
         return Recipe(
             id = recipe.id,

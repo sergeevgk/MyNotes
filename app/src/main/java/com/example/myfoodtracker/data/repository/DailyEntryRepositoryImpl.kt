@@ -19,14 +19,6 @@ class DailyEntryRepositoryImpl(
     override fun getEntryByDate(date: LocalDate): DailyEntry? =
         dailyEntryDao.getByDate(date.toString())?.toDomainOrNull()
 
-    override fun upsertEntry(entry: DailyEntry) {
-        dailyEntryDao.upsert(entry.toEntity())
-    }
-
-    override fun deleteEntryByDate(date: LocalDate) {
-        dailyEntryDao.deleteByDate(date.toString())
-    }
-
     override fun hasAnyEntries(): Boolean = dailyEntryDao.hasAnyEntries()
 
     override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {

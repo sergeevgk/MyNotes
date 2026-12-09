@@ -45,22 +45,11 @@ class MealRepositoryImplTest {
     }
 
     @Test
-    fun addMealEntry_withActiveSession_associatesMealWithActiveProfileId() {
-        fakeSessionRepository.setActiveProfile(user1)
-
-        val entries = repository.addMealEntry("2026-09-30")
-
-        assertEquals(1, entries.size)
-        assertEquals(1, fakeMealDao.meals.size)
-        assertEquals("user-1", fakeMealDao.meals[0].profileId)
-    }
-
-    @Test
     fun profileIsolation_differentUsersSeeOnlyTheirOwnMeals() {
         // User 1 adds 2 meals
         fakeSessionRepository.setActiveProfile(user1)
-        repository.addMealEntry("2026-09-30")
-        repository.addMealEntry("2026-09-30")
+        repository.logQuickAdd("Item 1", 100.0, 10.0, 10.0, 5.0, "LUNCH", "2026-09-30")
+        repository.logQuickAdd("Item 2", 200.0, 15.0, 20.0, 8.0, "DINNER", "2026-09-30")
         assertEquals(2, repository.getMealEntries().size)
 
         // Switch to User 2: has 0 meals
@@ -68,7 +57,7 @@ class MealRepositoryImplTest {
         assertEquals(0, repository.getMealEntries().size)
 
         // User 2 adds 1 meal
-        repository.addMealEntry("2026-09-30")
+        repository.logQuickAdd("Item 3", 150.0, 12.0, 15.0, 4.0, "SNACK", "2026-09-30")
         assertEquals(1, repository.getMealEntries().size)
 
         // Total meals in DB is 3, but user 1 still sees only 2 and user 2 sees only 1
@@ -78,30 +67,9 @@ class MealRepositoryImplTest {
     }
 
     @Test
-    fun updateMealEntry_onlyUpdatesMealIfProfileMatches() {
-        fakeSessionRepository.setActiveProfile(user1)
-        repository.addMealEntry("2026-09-30")
-        val user1Meal = repository.getMealEntries().first()
-
-        // User 2 attempts to update User 1's meal
-        fakeSessionRepository.setActiveProfile(user2)
-        repository.updateMealEntry(user1Meal.id, "Malicious Title")
-
-        // Switch back to User 1: meal title was not changed by user 2
-        fakeSessionRepository.setActiveProfile(user1)
-        val refreshed = repository.getMealEntries().first()
-        assertEquals("", refreshed.title)
-
-        // User 1 updates their own meal
-        repository.updateMealEntry(user1Meal.id, "Healthy Breakfast")
-        val updated = repository.getMealEntries().first()
-        assertEquals("Healthy Breakfast", updated.title)
-    }
-
-    @Test
     fun deleteMealEntry_onlyDeletesMealIfProfileMatches() {
         fakeSessionRepository.setActiveProfile(user1)
-        repository.addMealEntry("2026-09-30")
+        repository.logQuickAdd("Item 1", 100.0, 10.0, 10.0, 5.0, "LUNCH", "2026-09-30")
         val user1Meal = repository.getMealEntries().first()
 
         // User 2 attempts to delete User 1's meal
@@ -200,21 +168,6 @@ class MealRepositoryImplTest {
         assertEquals("2026-09-01", fakeMealDao.meals[0].date)
         assertTrue(repository.getMealEntriesByDate("2026-09-30").isEmpty())
         assertEquals(1, repository.getMealEntriesByDate("2026-09-01").size)
-    }
-
-    @Test
-    fun addMealEntry_usesExplicitTargetDate() {
-        fakeSessionRepository.setActiveProfile(user1)
-
-        // Target date intentionally differs from the device's current date: proves the
-        // repository never re-derives the date via LocalDate.now() (midnight-crossing write,
-        // or a write issued on a later day for a historical dashboard date).
-        repository.addMealEntry("2026-01-01")
-
-        assertEquals(1, fakeMealDao.meals.size)
-        assertEquals("2026-01-01", fakeMealDao.meals[0].date)
-        assertEquals("user-1", fakeMealDao.meals[0].profileId)
-        assertTrue(repository.getMealEntriesByDate("2026-01-01").isNotEmpty())
     }
 
     @Test
@@ -405,14 +358,10 @@ class MealRepositoryImplTest {
             rememberedId = if (rememberDevice) profile.id else null
         }
         override fun getRememberedProfileId(): String? = rememberedId
-        override fun forgetRememberedProfile() {
-            rememberedId = null
-        }
         override fun clearSession() {
             current.set(null)
             rememberedId = null
         }
-        override fun isLoggedIn(): Boolean = current.get() != null
     }
 
     private class FakeMealDao : MealDao {
@@ -444,13 +393,6 @@ class MealRepositoryImplTest {
             }
         }
 
-        override fun getAllMealsWithFoods(): List<MealWithFoods> {
-            return meals.map { meal ->
-                val associatedFoods = foods.filter { it.mealId == meal.id }
-                MealWithFoods(meal, associatedFoods)
-            }
-        }
-
         override fun insertMeal(meal: MealEntryEntity) {
             directInsertMealCalls++
             meals.removeAll { it.id == meal.id }
@@ -459,14 +401,6 @@ class MealRepositoryImplTest {
 
         override fun insertFoods(foods: List<FoodEntity>) {
             this.foods.addAll(foods)
-        }
-
-        override fun updateMealTitle(id: String, profileId: String, title: String) {
-            val index = meals.indexOfFirst { it.id == id && it.profileId == profileId }
-            if (index != -1) {
-                val existing = meals[index]
-                meals[index] = existing.copy(title = title)
-            }
         }
 
         override fun deleteMeal(id: String, profileId: String) {

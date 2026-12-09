@@ -74,52 +74,6 @@ class DailyEntryRepositoryImplTest {
     }
 
     @Test
-    fun `upsertEntry maps domain model to entity and delegates to dao`() {
-        val entry = DailyEntry(
-            date = LocalDate.of(2026, 11, 8),
-            mood = "neutral",
-            energyLevel = null,
-            sleepQuality = "average",
-            symptoms = emptyList(),
-            freeformNote = "Quiet day",
-            updatedAt = 999L
-        )
-
-        repository.upsertEntry(entry)
-
-        assertEquals(
-            DailyEntryEntity(
-                date = "2026-11-08",
-                mood = "neutral",
-                energyLevel = null,
-                sleepQuality = "average",
-                symptoms = emptyList(),
-                freeformNote = "Quiet day",
-                updatedAt = 999L
-            ),
-            fakeDao.getByDate("2026-11-08")
-        )
-    }
-
-    @Test
-    fun `deleteEntryByDate delegates ISO date string to dao`() {
-        fakeDao.seed(
-            DailyEntryEntity(
-                date = "2026-11-08",
-                mood = "neutral",
-                energyLevel = null,
-                sleepQuality = null,
-                symptoms = emptyList(),
-                freeformNote = null
-            )
-        )
-
-        repository.deleteEntryByDate(LocalDate.of(2026, 11, 8))
-
-        assertNull(fakeDao.getByDate("2026-11-08"))
-    }
-
-    @Test
     fun `hasAnyEntries delegates to dao`() {
         assertFalse(repository.hasAnyEntries())
 

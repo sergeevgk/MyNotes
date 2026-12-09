@@ -18,9 +18,6 @@ class FoodSearchViewModel(
     private val _results = MutableLiveData<List<FoodItem>>(emptyList())
     val results: LiveData<List<FoodItem>> = _results
 
-    private val _error = MutableLiveData<String?>(null)
-    val error: LiveData<String?> = _error
-
     fun search(query: String, activeDate: String = "") {
         val trimmed = query.trim()
         if (trimmed.isBlank()) {
@@ -28,7 +25,6 @@ class FoodSearchViewModel(
         } else {
             _results.value = searchFoodUseCase(trimmed)
         }
-        _error.value = null
     }
 
     fun loadInitial(activeDate: String = "") {
@@ -49,14 +45,11 @@ class FoodSearchViewModel(
         sodiumMg: Double = 0.0
     ): FoodItem? {
         return try {
-            val created = createCustomFoodUseCase(
+            createCustomFoodUseCase(
                 name, brand, baseServingSize, baseServingUnit,
                 calories, proteinG, carbsG, fatG, fiberG, sugarG, sodiumMg
             )
-            _error.value = null
-            created
-        } catch (e: IllegalArgumentException) {
-            _error.value = e.message
+        } catch (_: IllegalArgumentException) {
             null
         }
     }

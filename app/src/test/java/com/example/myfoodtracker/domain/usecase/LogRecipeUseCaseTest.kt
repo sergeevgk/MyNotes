@@ -277,8 +277,6 @@ class LogRecipeUseCaseTest {
             stored.removeAll { it.id == recipeId }
             return stored.toList()
         }
-
-        override fun deleteIngredient(ingredientId: Long): Recipe? = null
     }
 
     private class RecordingMealRepository : MealRepository {
@@ -289,12 +287,6 @@ class LogRecipeUseCaseTest {
 
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
             entriesByDate[date]?.toList() ?: emptyList()
-
-        override fun addMealEntry(date: String): List<MealEntry> =
-            throw UnsupportedOperationException("addMealEntry must not be used for recipe logging")
-
-        override fun updateMealEntry(id: String, newTitle: String): List<MealEntry> =
-            throw UnsupportedOperationException("updateMealEntry must not be used for recipe logging")
 
         override fun deleteMealEntry(id: String): List<MealEntry> =
             throw UnsupportedOperationException("deleteMealEntry must not be used for recipe logging")

@@ -172,17 +172,6 @@ class CalendarViewModelTest {
     }
 
     @Test
-    fun `selectDay records selectedDate`() {
-        val viewModel = createViewModel(YearMonth.of(2026, 11))
-        val date = LocalDate.of(2026, 11, 15)
-        val day = CalendarMonthHelper.buildMonthDays(YearMonth.of(2026, 11)).first { it.date == date }
-
-        viewModel.selectDay(day)
-
-        assertEquals(date, viewModel.selectedDate.value)
-    }
-
-    @Test
     fun `refreshMonthData reloads period pills and status dots into uiState`() {
         val anchor = YearMonth.of(2026, 11)
         val viewModel = createViewModel(anchor)
@@ -381,13 +370,13 @@ class CalendarViewModelTest {
 
         override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
 
-        override fun upsertLog(log: PeriodLog): Long {
+        fun upsertLog(log: PeriodLog): Long {
             logs.removeAll { it.date == log.date }
             logs.add(log)
             return log.id
         }
 
-        override fun deleteLogByDate(date: LocalDate) {
+        fun deleteLogByDate(date: LocalDate) {
             logs.removeAll { it.date == date }
         }
 
@@ -437,12 +426,12 @@ class CalendarViewModelTest {
 
         override fun getEntryByDate(date: LocalDate): DailyEntry? = entries.firstOrNull { it.date == date }
 
-        override fun upsertEntry(entry: DailyEntry) {
+        fun upsertEntry(entry: DailyEntry) {
             entries.removeAll { it.date == entry.date }
             entries.add(entry)
         }
 
-        override fun deleteEntryByDate(date: LocalDate) {
+        fun deleteEntryByDate(date: LocalDate) {
             entries.removeAll { it.date == date }
         }
 

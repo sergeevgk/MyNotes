@@ -48,8 +48,6 @@ class GetMealEntriesByDateUseCaseTest {
             return entriesByDate[date] ?: emptyList()
         }
 
-        override fun addMealEntry(date: String): List<MealEntry> = emptyList()
-        override fun updateMealEntry(id: String, newTitle: String): List<MealEntry> = emptyList()
         override fun deleteMealEntry(id: String): List<MealEntry> = emptyList()
         override fun restoreMealEntry(entry: MealEntry): List<MealEntry> = emptyList()
 

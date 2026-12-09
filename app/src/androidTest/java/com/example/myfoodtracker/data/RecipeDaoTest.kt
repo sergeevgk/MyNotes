@@ -126,7 +126,6 @@ class RecipeDaoTest {
         dao.deleteRecipe("r1", "profile-1")
 
         assertTrue(dao.getRecipesWithIngredientsByProfileId("profile-1").isEmpty())
-        assertTrue(dao.getIngredientsByRecipeId("r1").isEmpty())
     }
 
     /**
@@ -164,13 +163,19 @@ class RecipeDaoTest {
             )
         )
 
-        val inserted = dao.getIngredientsByRecipeId("r3").associateBy { it.foodName }
+        val inserted = dao.getRecipesWithIngredientsByProfileId("profile-1")
+            .single { it.recipe.id == "r3" }
+            .ingredients
+            .associateBy { it.foodName }
         dao.remapAndClearCatalogFoodLinks(
             remaps = mapOf(9001L to listOf(inserted.getValue("Old Whey").id)),
             clearedIngredientIds = listOf(inserted.getValue("Gone Food").id)
         )
 
-        val after = dao.getIngredientsByRecipeId("r3").associateBy { it.foodName }
+        val after = dao.getRecipesWithIngredientsByProfileId("profile-1")
+            .single { it.recipe.id == "r3" }
+            .ingredients
+            .associateBy { it.foodName }
         assertEquals(9001L, after.getValue("Old Whey").catalogFoodId)
         assertNull(after.getValue("Gone Food").catalogFoodId)
         assertEquals(5L, after.getValue("Seed Food").catalogFoodId)

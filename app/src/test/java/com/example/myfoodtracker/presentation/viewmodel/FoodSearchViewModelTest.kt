@@ -192,17 +192,16 @@ class FoodSearchViewModelTest {
     }
 
     @Test
-    fun search_noResults_emitsEmptyWithoutError() {
+    fun search_noResults_emitsEmpty() {
         fakeCatalogRepository.results = emptyList()
 
         viewModel.search("zzz-no-such-food")
 
         assertTrue(viewModel.results.value!!.isEmpty())
-        assertNull(viewModel.error.value)
     }
 
     @Test
-    fun createCustomFood_validInput_returnsCreatedItemAndClearsError() {
+    fun createCustomFood_validInput_returnsCreatedItem() {
         val created = viewModel.createCustomFood(
             name = "  MyProtein Whey  ",
             brand = "MyProtein",
@@ -217,11 +216,10 @@ class FoodSearchViewModelTest {
         assertNotNull(created)
         assertEquals("MyProtein Whey", created!!.name)
         assertTrue(created.isCustom)
-        assertNull(viewModel.error.value)
     }
 
     @Test
-    fun createCustomFood_blankName_returnsNullAndSurfacesError() {
+    fun createCustomFood_blankName_returnsNull() {
         val created = viewModel.createCustomFood(
             name = "   ",
             brand = null,
@@ -234,11 +232,10 @@ class FoodSearchViewModelTest {
         )
 
         assertNull(created)
-        assertEquals("Enter a name", viewModel.error.value)
     }
 
     @Test
-    fun createCustomFood_negativeMacro_returnsNullAndSurfacesError() {
+    fun createCustomFood_negativeMacro_returnsNull() {
         val created = viewModel.createCustomFood(
             name = "Oats",
             brand = null,
@@ -251,7 +248,6 @@ class FoodSearchViewModelTest {
         )
 
         assertNull(created)
-        assertNotNull(viewModel.error.value)
     }
 
     private fun foodItem(id: Long, name: String) = FoodItem(
@@ -323,8 +319,6 @@ class FoodSearchViewModelTest {
         override fun getMealEntries(): List<MealEntry> = storedEntries
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
             storedEntries.filter { it.date == date }
-        override fun addMealEntry(date: String): List<MealEntry> = emptyList()
-        override fun updateMealEntry(id: String, newTitle: String): List<MealEntry> = emptyList()
         override fun deleteMealEntry(id: String): List<MealEntry> = emptyList()
         override fun restoreMealEntry(entry: MealEntry): List<MealEntry> = emptyList()
         override fun logQuickAdd(

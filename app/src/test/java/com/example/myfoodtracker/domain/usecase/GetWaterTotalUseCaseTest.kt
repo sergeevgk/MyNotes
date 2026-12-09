@@ -44,12 +44,6 @@ class GetWaterTotalUseCaseTest {
         val amountsByDate = mutableMapOf<String, MutableList<Int>>()
         var lastDate: String? = null
 
-        override fun getWaterLogs(date: String): List<WaterLog> {
-            return (amountsByDate[date] ?: emptyList()).mapIndexed { index, amount ->
-                WaterLog(id = "water-$index", profileId = "user-1", date = date, amountMl = amount)
-            }
-        }
-
         override fun getWaterTotalMl(date: String): Int {
             lastDate = date
             return amountsByDate[date]?.sum() ?: 0

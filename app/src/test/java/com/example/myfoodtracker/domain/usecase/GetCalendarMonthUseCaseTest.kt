@@ -289,16 +289,6 @@ class GetCalendarMonthUseCaseTest {
 
         override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
 
-        override fun upsertLog(log: PeriodLog): Long {
-            logs.removeAll { it.date == log.date }
-            logs.add(log)
-            return log.id
-        }
-
-        override fun deleteLogByDate(date: LocalDate) {
-            logs.removeAll { it.date == date }
-        }
-
         override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
     }
 
@@ -347,19 +337,11 @@ class GetCalendarMonthUseCaseTest {
 
         override fun getEntryByDate(date: LocalDate): DailyEntry? = entries.firstOrNull { it.date == date }
 
-        override fun upsertEntry(entry: DailyEntry) {
-            entries.removeAll { it.date == entry.date }
-            entries.add(entry)
-        }
-
-        override fun deleteEntryByDate(date: LocalDate) {
-            entries.removeAll { it.date == date }
-        }
-
         override fun hasAnyEntries(): Boolean = entries.isNotEmpty()
 
         override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {
-            if (entry != null) upsertEntry(entry) else deleteEntryByDate(date)
+            entries.removeAll { it.date == date }
+            if (entry != null) entries.add(entry)
         }
 
         override fun applyHistoricalImport(

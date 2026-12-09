@@ -15,7 +15,7 @@ data class UserProfileEntity(
     val id: String = UUID.randomUUID().toString(),
     val username: String,
     @ColumnInfo(name = "passcode_hash")
-    val passcodeHash: String,
+    val passcodeHash: String = "",
     @ColumnInfo(name = "created_at")
     val createdAt: Long = System.currentTimeMillis()
 )

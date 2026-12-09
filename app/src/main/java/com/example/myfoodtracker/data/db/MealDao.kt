@@ -12,10 +12,6 @@ interface MealDao {
     @Query("SELECT * FROM meals WHERE profile_id = :profileId")
     fun getMealsWithFoodsByProfileId(profileId: String): List<MealWithFoods>
 
-    @Transaction
-    @Query("SELECT * FROM meals")
-    fun getAllMealsWithFoods(): List<MealWithFoods>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertMeal(meal: MealEntryEntity)
 
@@ -32,9 +28,6 @@ interface MealDao {
         insertMeal(meal)
         insertFoods(foods)
     }
-
-    @Query("UPDATE meals SET title = :title WHERE id = :id AND profile_id = :profileId")
-    fun updateMealTitle(id: String, profileId: String, title: String)
 
     @Query("DELETE FROM meals WHERE id = :id AND profile_id = :profileId")
     fun deleteMeal(id: String, profileId: String)

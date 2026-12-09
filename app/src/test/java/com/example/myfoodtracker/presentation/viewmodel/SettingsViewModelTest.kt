@@ -24,12 +24,8 @@ import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase
 import com.example.myfoodtracker.domain.usecase.CommitHistoricalImportUseCase
 import com.example.myfoodtracker.domain.model.WaterLog
 import com.example.myfoodtracker.domain.repository.WaterRepository
-import com.example.myfoodtracker.domain.security.PasscodeHasher
-import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
-import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
 import com.example.myfoodtracker.domain.usecase.FakeAuthUserRepository
-import com.example.myfoodtracker.domain.usecase.FakePasscodeAttemptStore
 import com.example.myfoodtracker.domain.usecase.FakePasscodeLockStore
 import com.example.myfoodtracker.domain.usecase.LogoutUseCase
 import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
@@ -39,7 +35,6 @@ import com.example.myfoodtracker.presentation.ui.settings.model.CycleBaselineErr
 import com.example.myfoodtracker.presentation.ui.settings.model.CycleSettingsUiState
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
 import com.example.myfoodtracker.presentation.ui.settings.model.HistoricalImportState
-import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
 import com.example.myfoodtracker.presentation.ui.settings.model.RestoreState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -73,12 +68,9 @@ class SettingsViewModelTest {
     private lateinit var fakeWaterRepository: FakeWaterRepository
     private lateinit var fakeUserRepository: FakeAuthUserRepository
     private lateinit var fakeLockStore: FakePasscodeLockStore
-    private lateinit var fakeAttemptStore: FakePasscodeAttemptStore
     private lateinit var exportLogsUseCase: ExportLogsUseCase
     private lateinit var backupDatabaseUseCase: BackupDatabaseUseCase
     private lateinit var logoutUseCase: LogoutUseCase
-    private lateinit var enablePasscodeLockUseCase: EnablePasscodeLockUseCase
-    private lateinit var disablePasscodeLockUseCase: DisablePasscodeLockUseCase
     private lateinit var fakePeriodRepository: FakePeriodRepository
     private lateinit var fakeDailyEntryRepository: FakeDailyEntryRepository
     private lateinit var importParserStub: FakeHistoricalDataParser
@@ -103,20 +95,9 @@ class SettingsViewModelTest {
         fakeMealRepository = FakeMealRepository()
         fakeWaterRepository = FakeWaterRepository()
         fakeLockStore = FakePasscodeLockStore(initialEnabled = false)
-        fakeAttemptStore = FakePasscodeAttemptStore()
         exportLogsUseCase = ExportLogsUseCase(fakeMealRepository, fakeWaterRepository)
         backupDatabaseUseCase = BackupDatabaseUseCase()
         logoutUseCase = LogoutUseCase(fakeSessionRepository)
-        enablePasscodeLockUseCase = EnablePasscodeLockUseCase(
-            fakeUserRepository,
-            fakeLockStore,
-            fakeAttemptStore
-        )
-        disablePasscodeLockUseCase = DisablePasscodeLockUseCase(
-            fakeUserRepository,
-            fakeLockStore,
-            fakeAttemptStore
-        )
         fakePeriodRepository = FakePeriodRepository()
         fakeDailyEntryRepository = FakeDailyEntryRepository(fakePeriodRepository)
         importParserStub = FakeHistoricalDataParser()
@@ -134,13 +115,10 @@ class SettingsViewModelTest {
             backupDatabaseUseCase = backupDatabaseUseCase,
             logoutUseCase = logoutUseCase,
             passcodeLockStore = fakeLockStore,
-            enablePasscodeLockUseCase = enablePasscodeLockUseCase,
-            disablePasscodeLockUseCase = disablePasscodeLockUseCase,
             cyclePreferencesStore = fakeCyclePreferencesStore,
             predictCyclesUseCase = predictCyclesUseCase,
             previewHistoricalImportUseCase = previewHistoricalImportUseCase,
             commitHistoricalImportUseCase = commitHistoricalImportUseCase,
-            backgroundDispatcher = testDispatcher,
             ioDispatcher = testDispatcher
         )
     }
@@ -163,48 +141,14 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun enablePasscodeLock_matchingPin_enablesLockAndUpdatesUiState() = runTest(testDispatcher) {
-        viewModel.enablePasscodeLock("2580", "2580")
-        advanceUntilIdle()
-
-        assertEquals(PasscodeToggleState.Toggled(true), viewModel.passcodeToggleState.value)
+    fun setAppLockEnabled_persistsFlagAndRefreshesUiState() {
+        viewModel.setAppLockEnabled(true)
+        assertTrue(fakeLockStore.isPasscodeLockEnabled())
         assertTrue(viewModel.uiState.value?.isPasscodeLockEnabled == true)
-        assertTrue(fakeLockStore.isPasscodeLockEnabled())
-    }
 
-    @Test
-    fun enablePasscodeLock_mismatch_emitsErrorWithoutEnabling() = runTest(testDispatcher) {
-        viewModel.enablePasscodeLock("2580", "2581")
-        advanceUntilIdle()
-
-        assertTrue(viewModel.passcodeToggleState.value is PasscodeToggleState.Error)
+        viewModel.setAppLockEnabled(false)
         assertFalse(fakeLockStore.isPasscodeLockEnabled())
-    }
-
-    @Test
-    fun disablePasscodeLock_correctPin_disablesLock() = runTest(testDispatcher) {
-        fakeUserRepository.updatePasscodeHash(testUser.id, PasscodeHasher.hashPasscode("1234", iterations = 1_000))
-        fakeLockStore.setPasscodeLockEnabled(true)
-        viewModel.refreshProfile()
-
-        viewModel.disablePasscodeLock("1234")
-        advanceUntilIdle()
-
-        assertEquals(PasscodeToggleState.Toggled(false), viewModel.passcodeToggleState.value)
-        assertFalse(fakeLockStore.isPasscodeLockEnabled())
-    }
-
-    @Test
-    fun disablePasscodeLock_wrongPin_emitsErrorAndKeepsLockEnabled() = runTest(testDispatcher) {
-        fakeUserRepository.updatePasscodeHash(testUser.id, PasscodeHasher.hashPasscode("1234", iterations = 1_000))
-        fakeLockStore.setPasscodeLockEnabled(true)
-        viewModel.refreshProfile()
-
-        viewModel.disablePasscodeLock("9999")
-        advanceUntilIdle()
-
-        assertTrue(viewModel.passcodeToggleState.value is PasscodeToggleState.Error)
-        assertTrue(fakeLockStore.isPasscodeLockEnabled())
+        assertFalse(viewModel.uiState.value?.isPasscodeLockEnabled == true)
     }
 
     @Test
@@ -585,16 +529,11 @@ class SettingsViewModelTest {
         }
 
         override fun getRememberedProfileId(): String? = rememberedId
-        override fun forgetRememberedProfile() {
-            rememberedId = null
-        }
 
         override fun clearSession() {
             current.set(null)
             rememberedId = null
         }
-
-        override fun isLoggedIn(): Boolean = current.get() != null
     }
 
 
@@ -951,13 +890,11 @@ class SettingsViewModelTest {
 
     @Test
     fun logout_clearsActiveSessionAndRememberedProfile() {
-        assertTrue(fakeSessionRepository.isLoggedIn())
         assertEquals(testUser, fakeSessionRepository.getActiveProfile())
         assertEquals(testUser.id, fakeSessionRepository.getRememberedProfileId())
 
         viewModel.logout()
 
-        org.junit.Assert.assertFalse(fakeSessionRepository.isLoggedIn())
         assertNull(fakeSessionRepository.getActiveProfile())
         assertNull(fakeSessionRepository.getRememberedProfileId())
     }
@@ -989,9 +926,6 @@ class SettingsViewModelTest {
 
         override fun getAllWaterLogs(): List<WaterLog> = logs
 
-        override fun getWaterLogs(date: String): List<WaterLog> =
-            throw UnsupportedOperationException("Not used by the export path")
-
         override fun getWaterTotalMl(date: String): Int =
             throw UnsupportedOperationException("Not used by the export path")
 
@@ -1011,12 +945,6 @@ class SettingsViewModelTest {
         }
 
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
-            throw UnsupportedOperationException("Not used by the export path")
-
-        override fun addMealEntry(date: String): List<MealEntry> =
-            throw UnsupportedOperationException("Not used by the export path")
-
-        override fun updateMealEntry(id: String, newTitle: String): List<MealEntry> =
             throw UnsupportedOperationException("Not used by the export path")
 
         override fun deleteMealEntry(id: String): List<MealEntry> =
@@ -1063,14 +991,10 @@ class SettingsViewModelTest {
 
         override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
 
-        override fun upsertLog(log: PeriodLog): Long {
+        fun upsertLog(log: PeriodLog): Long {
             logs.removeAll { it.date == log.date }
             logs.add(log)
             return log.id
-        }
-
-        override fun deleteLogByDate(date: LocalDate) {
-            logs.removeAll { it.date == date }
         }
 
         override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
@@ -1092,13 +1016,9 @@ class SettingsViewModelTest {
         override fun getEntryByDate(date: LocalDate): DailyEntry? =
             entries.firstOrNull { it.date == date }
 
-        override fun upsertEntry(entry: DailyEntry) {
+        fun upsertEntry(entry: DailyEntry) {
             entries.removeAll { it.date == entry.date }
             entries.add(entry)
-        }
-
-        override fun deleteEntryByDate(date: LocalDate) {
-            entries.removeAll { it.date == date }
         }
 
         override fun hasAnyEntries(): Boolean = entries.isNotEmpty()

@@ -21,28 +21,6 @@ class PeriodRepositoryImpl(
     override fun getLogByDate(date: LocalDate): PeriodLog? =
         periodLogDao.getByDate(date.toString())?.toDomainOrNull()
 
-    override fun upsertLog(log: PeriodLog): Long {
-        val dateStr = log.date.toString()
-        if (log.id == 0L) {
-            val existing = periodLogDao.getByDate(dateStr)
-            if (existing != null) {
-                val updatedRows = periodLogDao.updateByDate(
-                    dateStr,
-                    log.flowIntensity.name,
-                    log.isConfirmed
-                )
-                if (updatedRows > 0) {
-                    return existing.id
-                }
-            }
-        }
-        return periodLogDao.upsert(log.toEntity())
-    }
-
-    override fun deleteLogByDate(date: LocalDate) {
-        periodLogDao.deleteByDate(date.toString())
-    }
-
     override fun hasAnyLogs(): Boolean = periodLogDao.hasAnyLogs()
 
     private fun PeriodLogEntity.toDomainOrNull(): PeriodLog? {
@@ -56,11 +34,4 @@ class PeriodRepositoryImpl(
             isConfirmed = isConfirmed
         )
     }
-
-    private fun PeriodLog.toEntity(): PeriodLogEntity = PeriodLogEntity(
-        id = id,
-        date = date.toString(),
-        flowIntensity = flowIntensity.name,
-        isConfirmed = isConfirmed
-    )
 }

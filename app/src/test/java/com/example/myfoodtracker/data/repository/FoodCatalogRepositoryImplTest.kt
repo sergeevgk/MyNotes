@@ -270,8 +270,6 @@ class FoodCatalogRepositoryImplTest {
             return rows.take(limit)
         }
 
-        override fun countFoods(): Int = rows.size
-
         override fun insertFood(food: CatalogFoodEntity): Long {
             lastInsertedFood = food
             return 77L
@@ -289,8 +287,6 @@ class FoodCatalogRepositoryImplTest {
             insertNutrients(nutrients.copy(foodId = id))
             return id
         }
-
-        override fun deleteFoodById(foodId: Long) = Unit
 
         override fun getCustomFoods(): List<CatalogFoodEntity> = customFoodRows
 

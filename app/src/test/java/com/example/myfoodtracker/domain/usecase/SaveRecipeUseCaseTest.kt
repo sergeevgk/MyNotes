@@ -133,7 +133,5 @@ class SaveRecipeUseCaseTest {
             stored.removeAll { it.id == recipeId }
             return stored.toList()
         }
-
-        override fun deleteIngredient(ingredientId: Long): Recipe? = null
     }
 }

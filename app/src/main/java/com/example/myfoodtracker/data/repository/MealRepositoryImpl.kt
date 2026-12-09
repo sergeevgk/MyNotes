@@ -27,26 +27,6 @@ class MealRepositoryImpl(
         return mealDao.getMealsWithFoodsByProfileIdAndDate(profileId, date).map { it.toDomain() }
     }
 
-    override fun addMealEntry(date: String): List<MealEntry> {
-        val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
-        val currentTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
-        val meal = MealEntryEntity(
-            id = UUID.randomUUID().toString(),
-            profileId = profileId,
-            title = "",
-            date = date,
-            time = currentTime
-        )
-        mealDao.insertMeal(meal)
-        return getMealEntries()
-    }
-
-    override fun updateMealEntry(id: String, newTitle: String): List<MealEntry> {
-        val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
-        mealDao.updateMealTitle(id, profileId, newTitle)
-        return getMealEntries()
-    }
-
     override fun deleteMealEntry(id: String): List<MealEntry> {
         val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
         mealDao.deleteMeal(id, profileId)

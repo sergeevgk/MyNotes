@@ -196,17 +196,9 @@ class RecipeIngredientLinkRemapperTest {
         override fun insertRecipe(recipe: RecipeEntity) = TODO("not used by the remapper")
         override fun insertIngredients(ingredients: List<RecipeIngredientEntity>) =
             TODO("not used by the remapper")
-        override fun getRecipesByProfileId(profileId: String): List<RecipeEntity> =
-            TODO("not used by the remapper")
-        override fun getIngredientsByRecipeId(recipeId: String): List<RecipeIngredientEntity> =
-            TODO("not used by the remapper")
         override fun getRecipesWithIngredientsByProfileId(profileId: String): List<RecipeWithIngredients> =
             TODO("not used by the remapper")
-        override fun updateRecipeName(id: String, profileId: String, name: String, updatedAt: Long) =
-            TODO("not used by the remapper")
         override fun deleteRecipe(id: String, profileId: String) = TODO("not used by the remapper")
-        override fun deleteIngredient(ingredientId: Long, profileId: String) =
-            TODO("not used by the remapper")
     }
 
     /** FoodCatalogDao fake implementing only the existence probe the remapper calls. */
@@ -221,11 +213,9 @@ class RecipeIngredientLinkRemapperTest {
 
         override fun search(matchQuery: String, limit: Int): List<FoodSearchRow> =
             TODO("not used by the remapper")
-        override fun countFoods(): Int = TODO("not used by the remapper")
         override fun insertFood(food: CatalogFoodEntity): Long = TODO("not used by the remapper")
         override fun insertNutrients(nutrients: CatalogFoodNutrientEntity) =
             TODO("not used by the remapper")
-        override fun deleteFoodById(foodId: Long) = TODO("not used by the remapper")
         override fun getCustomFoods(): List<CatalogFoodEntity> = TODO("not used by the remapper")
         override fun getCustomFoodNutrients(): List<CatalogFoodNutrientEntity> =
             TODO("not used by the remapper")

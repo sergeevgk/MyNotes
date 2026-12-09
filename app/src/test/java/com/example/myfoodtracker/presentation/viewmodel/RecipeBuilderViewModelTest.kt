@@ -184,6 +184,5 @@ class RecipeBuilderViewModelTest {
         override fun getRecipes(): List<Recipe> = emptyList()
         override fun getRecipeById(recipeId: String): Recipe? = null
         override fun deleteRecipe(recipeId: String): List<Recipe> = emptyList()
-        override fun deleteIngredient(ingredientId: Long): Recipe? = null
     }
 }

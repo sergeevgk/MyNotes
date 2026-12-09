@@ -34,17 +34,11 @@ interface FoodCatalogDao {
     )
     fun search(matchQuery: String, limit: Int): List<FoodSearchRow>
 
-    @Query("SELECT COUNT(*) FROM catalog_foods")
-    fun countFoods(): Int
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertFood(food: CatalogFoodEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertNutrients(nutrients: CatalogFoodNutrientEntity)
-
-    @Query("DELETE FROM catalog_foods WHERE id = :foodId")
-    fun deleteFoodById(foodId: Long)
 
     /**
      * Rows the user created themselves. These are the only catalog rows a

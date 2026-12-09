@@ -158,28 +158,14 @@ class RecipeRepositoryImplTest {
             }
         }
 
-        override fun getRecipesByProfileId(profileId: String): List<RecipeEntity> {
-            getByProfileCalled = true
-            return recipes.filter { it.profileId == profileId }
-        }
-
-        override fun getIngredientsByRecipeId(recipeId: String): List<RecipeIngredientEntity> {
-            return ingredientsByRecipe[recipeId]?.toList() ?: emptyList()
-        }
-
         override fun getRecipesWithIngredientsByProfileId(profileId: String): List<RecipeWithIngredients> {
             getByProfileCalled = true
             return recipes.filter { it.profileId == profileId }.map { recipe ->
                 RecipeWithIngredients(
                     recipe = recipe,
-                    ingredients = getIngredientsByRecipeId(recipe.id)
+                    ingredients = ingredientsByRecipe[recipe.id]?.toList() ?: emptyList()
                 )
             }
-        }
-
-        override fun updateRecipeName(id: String, profileId: String, name: String, updatedAt: Long) {
-            val index = recipes.indexOfFirst { it.id == id && it.profileId == profileId }
-            if (index != -1) recipes[index] = recipes[index].copy(name = name, updatedAt = updatedAt)
         }
 
         override fun deleteRecipe(id: String, profileId: String) {
@@ -187,12 +173,6 @@ class RecipeRepositoryImplTest {
             lastDeletedRecipeProfile = profileId
             recipes.removeAll { it.id == id && it.profileId == profileId }
             ingredientsByRecipe.remove(id)
-        }
-
-        override fun deleteIngredient(ingredientId: Long, profileId: String) {
-            ingredientsByRecipe.values.forEach { list ->
-                list.removeAll { it.id == ingredientId }
-            }
         }
 
         // --- Restore-time remap members (story 6.2) — minimal mechanical stubs ---
@@ -228,8 +208,6 @@ class RecipeRepositoryImplTest {
         override fun getActiveProfileId(): String? = profileId
         override fun setActiveProfile(profile: UserProfile, rememberDevice: Boolean) = Unit
         override fun getRememberedProfileId(): String? = null
-        override fun forgetRememberedProfile() = Unit
         override fun clearSession() = Unit
-        override fun isLoggedIn(): Boolean = profileId != null
     }
 }

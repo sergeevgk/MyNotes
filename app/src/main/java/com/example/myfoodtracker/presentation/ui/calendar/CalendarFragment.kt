@@ -82,7 +82,6 @@ class CalendarFragment : Fragment() {
             baseYearMonth = calendarViewModel.anchorYearMonth,
             getMonthDays = calendarViewModel::getMonthDays
         ) { day ->
-            calendarViewModel.selectDay(day)
             if (!childFragmentManager.isStateSaved &&
                 childFragmentManager.findFragmentByTag(DailyEntryBottomSheet.TAG) == null
             ) {

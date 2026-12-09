@@ -18,21 +18,19 @@ class SessionRepositoryImplTest {
     }
 
     @Test
-    fun initialState_hasNoActiveProfileAndNotLoggedIn() {
+    fun initialState_hasNoActiveProfile() {
         assertNull(sessionRepository.getActiveProfile())
         assertNull(sessionRepository.getActiveProfileId())
         assertNull(sessionRepository.getRememberedProfileId())
-        assertFalse(sessionRepository.isLoggedIn())
     }
 
     @Test
-    fun setActiveProfile_storesProfileAndReportsLoggedIn() {
+    fun setActiveProfile_storesProfile() {
         val user = UserProfile(id = "user-123", username = "Georgii")
         sessionRepository.setActiveProfile(user)
 
         assertEquals(user, sessionRepository.getActiveProfile())
         assertEquals("user-123", sessionRepository.getActiveProfileId())
-        assertTrue(sessionRepository.isLoggedIn())
         assertNull(sessionRepository.getRememberedProfileId())
     }
 
@@ -62,28 +60,12 @@ class SessionRepositoryImplTest {
     fun clearSession_clearsStoredProfileAndPersistedSession() {
         val user = UserProfile(id = "user-123", username = "Georgii")
         sessionRepository.setActiveProfile(user, rememberDevice = true)
-        assertTrue(sessionRepository.isLoggedIn())
         assertEquals("user-123", sessionRepository.getRememberedProfileId())
 
         sessionRepository.clearSession()
 
         assertNull(sessionRepository.getActiveProfile())
         assertNull(sessionRepository.getActiveProfileId())
-        assertNull(sessionRepository.getRememberedProfileId())
-        assertNull(sessionStorage.getRememberedProfileId())
-        assertFalse(sessionRepository.isLoggedIn())
-    }
-
-    @Test
-    fun forgetRememberedProfile_clearsPersistedIdButKeepsActiveSession() {
-        val user = UserProfile(id = "user-123", username = "Georgii")
-        sessionRepository.setActiveProfile(user, rememberDevice = true)
-        assertEquals("user-123", sessionRepository.getRememberedProfileId())
-
-        sessionRepository.forgetRememberedProfile()
-
-        assertTrue(sessionRepository.isLoggedIn())
-        assertEquals("user-123", sessionRepository.getActiveProfileId())
         assertNull(sessionRepository.getRememberedProfileId())
         assertNull(sessionStorage.getRememberedProfileId())
     }

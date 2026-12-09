@@ -14,11 +14,8 @@ import com.example.myfoodtracker.domain.model.ImportConflictStrategy
 import com.example.myfoodtracker.domain.repository.CyclePreferencesStore
 import com.example.myfoodtracker.domain.repository.PasscodeLockStore
 import com.example.myfoodtracker.domain.repository.SessionRepository
-import com.example.myfoodtracker.domain.security.PasscodeLockoutException
 import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase
 import com.example.myfoodtracker.domain.usecase.CommitHistoricalImportUseCase
-import com.example.myfoodtracker.domain.usecase.DisablePasscodeLockUseCase
-import com.example.myfoodtracker.domain.usecase.EnablePasscodeLockUseCase
 import com.example.myfoodtracker.domain.usecase.ExportLogsUseCase
 import com.example.myfoodtracker.domain.usecase.LogoutUseCase
 import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
@@ -30,7 +27,6 @@ import com.example.myfoodtracker.presentation.ui.settings.model.CycleSettingsUiS
 import com.example.myfoodtracker.presentation.ui.settings.model.DateRange
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
 import com.example.myfoodtracker.presentation.ui.settings.model.HistoricalImportState
-import com.example.myfoodtracker.presentation.ui.settings.model.PasscodeToggleState
 import com.example.myfoodtracker.presentation.ui.settings.model.RestoreState
 import com.example.myfoodtracker.presentation.ui.settings.model.SettingsUiState
 import kotlinx.coroutines.CancellationException
@@ -55,21 +51,15 @@ class SettingsViewModel(
     private val backupDatabaseUseCase: BackupDatabaseUseCase,
     private val logoutUseCase: LogoutUseCase,
     private val passcodeLockStore: PasscodeLockStore,
-    private val enablePasscodeLockUseCase: EnablePasscodeLockUseCase,
-    private val disablePasscodeLockUseCase: DisablePasscodeLockUseCase,
     private val cyclePreferencesStore: CyclePreferencesStore,
     private val predictCyclesUseCase: PredictCyclesUseCase,
     private val previewHistoricalImportUseCase: PreviewHistoricalImportUseCase,
     private val commitHistoricalImportUseCase: CommitHistoricalImportUseCase,
-    private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
     private val _uiState = MutableLiveData<SettingsUiState>()
     val uiState: LiveData<SettingsUiState> = _uiState
-
-    private val _passcodeToggleState = MutableLiveData<PasscodeToggleState>(PasscodeToggleState.Idle)
-    val passcodeToggleState: LiveData<PasscodeToggleState> = _passcodeToggleState
 
     private val _exportState = MutableLiveData<ExportState>(ExportState.Idle)
     val exportState: LiveData<ExportState> = _exportState
@@ -347,64 +337,9 @@ class SettingsViewModel(
         _importState.value = HistoricalImportState.Idle
     }
 
-    fun enablePasscodeLock(pin: String, confirmPin: String) {
-        if (_passcodeToggleState.value is PasscodeToggleState.Processing) return
-        val profileId = sessionRepository.getActiveProfileId()
-        if (profileId == null) {
-            _passcodeToggleState.value = PasscodeToggleState.Error(ERROR_NO_ACTIVE_PROFILE)
-            return
-        }
-        _passcodeToggleState.value = PasscodeToggleState.Processing
-        viewModelScope.launch {
-            val result = withContext(backgroundDispatcher) {
-                enablePasscodeLockUseCase(profileId, pin, confirmPin)
-            }
-            result.fold(
-                onSuccess = {
-                    refreshProfile()
-                    _passcodeToggleState.value = PasscodeToggleState.Toggled(enabled = true)
-                },
-                onFailure = { error ->
-                    _passcodeToggleState.value = PasscodeToggleState.Error(
-                        error.message ?: EnablePasscodeLockUseCase.ERROR_INVALID_PIN_LENGTH
-                    )
-                }
-            )
-        }
-    }
-
-    fun disablePasscodeLock(currentPin: String) {
-        if (_passcodeToggleState.value is PasscodeToggleState.Processing) return
-        val profileId = sessionRepository.getActiveProfileId()
-        if (profileId == null) {
-            _passcodeToggleState.value = PasscodeToggleState.Error(ERROR_NO_ACTIVE_PROFILE)
-            return
-        }
-        _passcodeToggleState.value = PasscodeToggleState.Processing
-        viewModelScope.launch {
-            val result = withContext(backgroundDispatcher) {
-                disablePasscodeLockUseCase(profileId, currentPin)
-            }
-            result.fold(
-                onSuccess = {
-                    refreshProfile()
-                    _passcodeToggleState.value = PasscodeToggleState.Toggled(enabled = false)
-                },
-                onFailure = { error ->
-                    if (error is PasscodeLockoutException) {
-                        _passcodeToggleState.value = PasscodeToggleState.Lockout(error.remainingSeconds)
-                    } else {
-                        _passcodeToggleState.value = PasscodeToggleState.Error(
-                            error.message ?: DisablePasscodeLockUseCase.ERROR_INCORRECT_PASSCODE
-                        )
-                    }
-                }
-            )
-        }
-    }
-
-    fun clearPasscodeToggleState() {
-        _passcodeToggleState.value = PasscodeToggleState.Idle
+    fun setAppLockEnabled(enabled: Boolean) {
+        passcodeLockStore.setPasscodeLockEnabled(enabled)
+        refreshProfile()
     }
 
     fun logout() {

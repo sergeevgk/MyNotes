@@ -39,9 +39,6 @@ class CalendarViewModel(
     private val _displayedYearMonth = MutableLiveData(anchorYearMonth)
     val displayedYearMonth: LiveData<YearMonth> = _displayedYearMonth
 
-    private val _selectedDate = MutableLiveData<LocalDate?>()
-    val selectedDate: LiveData<LocalDate?> = _selectedDate
-
     val uiState: LiveData<CalendarUiState> = _displayedYearMonth.map { yearMonth ->
         val monthData = getMonthData(yearMonth)
         val weekdayContentDescriptions = CalendarMonthHelper.getWeekdayContentDescriptions(currentLocale)
@@ -112,10 +109,6 @@ class CalendarViewModel(
         if (_displayedYearMonth.value != clamped) {
             _displayedYearMonth.value = clamped
         }
-    }
-
-    fun selectDay(day: CalendarDay) {
-        _selectedDate.value = day.date
     }
 
     private fun buildCalendarMonth(

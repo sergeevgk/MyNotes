@@ -37,7 +37,6 @@ class DashboardViewModel(
 ) : ViewModel() {
 
     private var pendingDeleted: MealEntry? = null
-    private var pendingDeletedIndex: Int = -1
 
     private val _uiState = MutableLiveData<DashboardUiState>()
     val uiState: LiveData<DashboardUiState> = _uiState
@@ -142,7 +141,6 @@ class DashboardViewModel(
         // Stale-id safe no-op (already deleted or never existed).
         if (index == -1) return
         pendingDeleted = entries[index]
-        pendingDeletedIndex = index
         // Ignore the all-meals return; selectDate reloads the date-filtered list + summary.
         deleteMealEntryUseCase(entryId)
         selectDate(date)
@@ -152,7 +150,6 @@ class DashboardViewModel(
         val pending = pendingDeleted ?: return
         restoreMealEntryUseCase(pending)
         pendingDeleted = null
-        pendingDeletedIndex = -1
         // The repo write already targeted pending.date; refresh the currently viewed
         // date so the visible list stays coherent even if the user navigated away
         // while the Snackbar was showing.
@@ -161,7 +158,6 @@ class DashboardViewModel(
 
     fun clearPendingDelete() {
         pendingDeleted = null
-        pendingDeletedIndex = -1
     }
 
     private fun buildWeekDays(selectedDate: LocalDate): List<DayItem> {

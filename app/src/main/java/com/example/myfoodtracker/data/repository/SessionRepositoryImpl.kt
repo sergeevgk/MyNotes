@@ -26,14 +26,8 @@ class SessionRepositoryImpl(
 
     override fun getRememberedProfileId(): String? = sessionStorage.getRememberedProfileId()
 
-    override fun forgetRememberedProfile() {
-        sessionStorage.setRememberedProfileId(null)
-    }
-
     override fun clearSession() {
         currentProfile.set(null)
         sessionStorage.clear()
     }
-
-    override fun isLoggedIn(): Boolean = currentProfile.get() != null
 }

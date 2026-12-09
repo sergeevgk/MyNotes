@@ -100,14 +100,19 @@ class AppDatabaseMigrationTest {
                 freeformNote = "Migrated cleanly",
                 updatedAt = 2000L
             )
-            roomDb.dailyEntryDao().upsert(entry)
+            roomDb.dailyEntryDao().saveDailyRecord(
+                date = "2026-11-15",
+                entry = entry,
+                periodLog = PeriodLogEntity(
+                    date = "2026-11-15",
+                    flowIntensity = "MEDIUM",
+                    isConfirmed = true
+                )
+            )
             val loadedEntry = roomDb.dailyEntryDao().getByDate("2026-11-15")
             assertNotNull(loadedEntry)
             assertEquals(listOf("cramps", "headache"), loadedEntry?.symptoms)
 
-            roomDb.periodLogDao().upsert(
-                PeriodLogEntity(date = "2026-11-15", flowIntensity = "MEDIUM", isConfirmed = true)
-            )
             val loadedPeriod = roomDb.periodLogDao().getByDate("2026-11-15")
             assertNotNull(loadedPeriod)
             assertEquals("MEDIUM", loadedPeriod?.flowIntensity)
