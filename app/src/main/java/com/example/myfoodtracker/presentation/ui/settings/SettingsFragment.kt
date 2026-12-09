@@ -81,6 +81,9 @@ class SettingsFragment : Fragment() {
     /** Which export destination the user asked for. */
     private var pendingAction: ExportAction? = null
 
+    /** Transient export payload held while the SAF document picker is open. */
+    private var pendingSavePayload: ExportPayload? = null
+
     /**
      * The currently shown backup/restore dialog. Kept so a re-dispatch of the
      * retained restore state cannot stack a second dialog on top.
@@ -113,7 +116,8 @@ class SettingsFragment : Fragment() {
 
     private val createDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val payload = viewModel.consumePendingSavePayload()
+            val payload = pendingSavePayload
+            pendingSavePayload = null
             if (result.resultCode != Activity.RESULT_OK) {
                 // The user cancelled — nothing is written and no error is shown.
                 return@registerForActivityResult
@@ -172,13 +176,6 @@ class SettingsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        // Re-attach the positive listener if the date-range picker survived a screen rotation.
-        @Suppress("UNCHECKED_CAST")
-        (parentFragmentManager.findFragmentByTag(TAG_DATE_RANGE_PICKER)
-            as? MaterialDatePicker<androidx.core.util.Pair<Long, Long>>)?.let { existingPicker ->
-            attachDateRangePickerListener(existingPicker)
-        }
 
         binding.toggleFormat.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
@@ -406,10 +403,7 @@ class SettingsFragment : Fragment() {
      */
     private fun startSaveToFile(payload: ExportPayload) {
         if (!isAdded) return
-        // The pending payload lives in the ViewModel, not in a Fragment field,
-        // so a rotation while the picker is foregrounded cannot lose it
-        // (bug 5.1-F2 / story 8.2 AC #2).
-        viewModel.setPendingSavePayload(payload)
+        pendingSavePayload = payload
         try {
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -425,9 +419,7 @@ class SettingsFragment : Fragment() {
                 "Failed to launch document picker [fileName=${payload.fileName}, format=${payload.format}]",
                 e
             )
-            // The picker never opened, so the result callback will not run:
-            // disarm the carrier so a stale payload cannot be consumed later.
-            viewModel.consumePendingSavePayload()
+            pendingSavePayload = null
             showError(getString(R.string.export_error_failed))
         }
     }
@@ -926,7 +918,6 @@ class SettingsFragment : Fragment() {
     // --- Date range ----------------------------------------------------------------
 
     private fun showDateRangePicker() {
-        if (parentFragmentManager.findFragmentByTag(TAG_DATE_RANGE_PICKER) != null) return
         val range = viewModel.dateRange.value ?: return
         val picker = MaterialDatePicker.Builder.dateRangePicker()
             .setTitleText(getString(R.string.settings_date_range_label))

@@ -1,6 +1,4 @@
 <resources>
-    <dimen name="fab_margin">16dp</dimen>
-
     <!-- Card corner radii -->
     <dimen name="radius_card_small">8dp</dimen>
     <dimen name="radius_card_medium">12dp</dimen>

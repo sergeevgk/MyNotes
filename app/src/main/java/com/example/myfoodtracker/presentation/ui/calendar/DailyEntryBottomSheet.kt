@@ -93,15 +93,11 @@ class DailyEntryBottomSheet : BottomSheetDialogFragment() {
 
     override fun onStop() {
         super.onStop()
-        if (activity?.isChangingConfigurations != true) {
-            commitAndNotifyIfNeeded()
-        }
+        commitAndNotifyIfNeeded()
     }
 
     override fun onDismiss(dialog: DialogInterface) {
-        if (activity?.isChangingConfigurations != true) {
-            commitAndNotifyIfNeeded()
-        }
+        commitAndNotifyIfNeeded()
         super.onDismiss(dialog)
     }
 

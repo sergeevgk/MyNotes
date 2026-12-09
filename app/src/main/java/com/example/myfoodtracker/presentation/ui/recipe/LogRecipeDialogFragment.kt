@@ -54,8 +54,7 @@ class LogRecipeDialogFragment : DialogFragment() {
         binding.spinnerLogRecipeSlot.setAdapter(
             ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, slots)
         )
-        val initialSlot = savedInstanceState?.getString(KEY_SELECTED_SLOT) ?: "BREAKFAST"
-        binding.spinnerLogRecipeSlot.setText(initialSlot, false)
+        binding.spinnerLogRecipeSlot.setText("BREAKFAST", false)
 
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(getString(R.string.log_recipe_title))
@@ -114,20 +113,12 @@ class LogRecipeDialogFragment : DialogFragment() {
         binding.tvLogRecipeError.visibility = View.VISIBLE
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        _binding?.spinnerLogRecipeSlot?.text?.toString()?.let {
-            outState.putString(KEY_SELECTED_SLOT, it)
-        }
-    }
-
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
     }
 
     companion object {
-        private const val KEY_SELECTED_SLOT = "selected_slot"
         private const val ARG_RECIPE_ID = "recipeId"
         private const val ARG_NAME = "name"
         private const val ARG_INGREDIENTS = "ingredients"

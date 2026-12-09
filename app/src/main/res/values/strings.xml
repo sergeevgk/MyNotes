@@ -183,7 +183,6 @@
     <string name="cd_add_ingredient">Add ingredient from food search</string>
     <string name="cd_delete_recipe">Delete recipe</string>
     <string name="cd_remove_ingredient">Remove ingredient</string>
-    <string name="a11y_recipe_item">%1$s, %2$d ingredients, %3$d kilocalories</string>
 
     <!-- Recipe details inspection (Story 8.3) -->
     <string name="recipe_detail_title">Recipe Details</string>
@@ -198,7 +197,6 @@
     <string name="log_recipe_error_date">Missing log date</string>
     <string name="log_recipe_ingredient_line">%1$s &#183; %2$s %3$s &#183; %4$.0f kcal</string>
     <string name="a11y_recipe_logged">Logged %1$s to %2$s, %3$d foods added</string>
-    <string name="a11y_recipe_log_row">Log %1$s, %2$d ingredients, %3$d kilocalories</string>
 
     <!-- Settings &amp; Data Management (Epic 5, Story 5.1) -->
     <string name="settings_title">Settings</string>
@@ -267,9 +265,6 @@
     <string name="a11y_restore_button">Restore the local database from a backup file</string>
     <string name="a11y_backup_success">Database backup saved as %1$s</string>
     <string name="a11y_restore_invalid">This file cannot be restored: %1$s</string>
-    <!-- Settings Logout (Story 8.4) -->
-    <string name="a11y_settings_logout">Log out of active profile</string>
-    <string name="a11y_logged_out">Logged out</string>
 
     <!-- Bottom Navigation & Calendar Landing (Story 2.2) -->
     <string name="nav_calendar_notes">Calendar / Notes</string>
@@ -349,9 +344,7 @@
     <string name="symptom_tender_breasts">Tender breasts</string>
 
     <string name="cd_daily_entry_done">Done, save and close daily entry</string>
-    <string name="cd_daily_entry_period_switch">Period active today</string>
     <string name="cd_daily_entry_flow_selector">Flow intensity</string>
-    <string name="cd_daily_entry_note">Daily journal note</string>
 
     <!-- Historical Data Import (Story 5.1) -->
     <string name="settings_section_import">Historical Data Import</string>
