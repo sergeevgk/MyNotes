@@ -4,7 +4,10 @@ import android.app.Dialog
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
 import android.widget.ArrayAdapter
+import androidx.annotation.StringRes
+import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import com.example.myfoodtracker.R
 import com.example.myfoodtracker.databinding.DialogLogFoodQuantityBinding
@@ -16,19 +19,30 @@ import java.util.Locale
 class LogFoodQuantityDialogFragment : DialogFragment() {
 
     interface Listener {
-        fun onLogFoodConfirmed(food: FoodItem, quantity: Double, unit: ServingUnit, slot: String)
+        fun onFoodQuantityConfirmed(
+            food: FoodItem,
+            quantity: Double,
+            unit: ServingUnit,
+            slot: String?
+        )
     }
 
     private var _binding: DialogLogFoodQuantityBinding? = null
     private val binding get() = _binding!!
 
     private lateinit var food: FoodItem
+    private var showMealSlot: Boolean = true
+    @StringRes
+    private var titleRes: Int = R.string.log_food_quantity_title
     private val units = listOf("g", "ml", "servings")
     private val slots = listOf("BREAKFAST", "LUNCH", "DINNER", "SNACK")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        food = requireArguments().toFoodItem()
+        val args = requireArguments()
+        food = args.toFoodItem()
+        showMealSlot = args.getBoolean(KEY_SHOW_MEAL_SLOT, true)
+        titleRes = args.getInt(KEY_TITLE_RES, R.string.log_food_quantity_title)
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -37,17 +51,21 @@ class LogFoodQuantityDialogFragment : DialogFragment() {
         binding.tvLogFoodTitle.text = food.name
         binding.tvLogFoodBrand.text = food.brand?.trim().orEmpty()
         binding.tvLogFoodBrand.visibility =
-            if (food.brand?.trim().isNullOrEmpty()) android.view.View.GONE
-            else android.view.View.VISIBLE
+            if (food.brand?.trim().isNullOrEmpty()) View.GONE
+            else View.VISIBLE
 
         binding.spinnerLogFoodUnit.setAdapter(
             ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, units)
         )
         binding.spinnerLogFoodUnit.setText("g", false)
-        binding.spinnerLogFoodSlot.setAdapter(
-            ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, slots)
-        )
-        binding.spinnerLogFoodSlot.setText("BREAKFAST", false)
+
+        binding.tilLogFoodSlot.isVisible = showMealSlot
+        if (showMealSlot) {
+            binding.spinnerLogFoodSlot.setAdapter(
+                ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, slots)
+            )
+            binding.spinnerLogFoodSlot.setText("BREAKFAST", false)
+        }
 
         val previewWatcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -60,7 +78,7 @@ class LogFoodQuantityDialogFragment : DialogFragment() {
         updatePreview()
 
         val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.log_food_quantity_title))
+            .setTitle(getString(titleRes))
             .setView(binding.root)
             .setNegativeButton(getString(R.string.action_cancel), null)
             .setPositiveButton(getString(R.string.action_save), null)
@@ -71,20 +89,20 @@ class LogFoodQuantityDialogFragment : DialogFragment() {
                 val quantity = binding.etLogFoodQuantity.text?.toString()?.trim()
                     ?.replace(',', '.')
                     ?.toDoubleOrNull()
-                var valid = true
-                if (quantity == null || quantity <= 0) {
+                if (quantity == null || !quantity.isFinite() || quantity <= 0) {
                     binding.tilLogFoodQuantity.error = getString(R.string.log_food_error_quantity)
-                    valid = false
-                } else {
-                    binding.tilLogFoodQuantity.error = null
+                    return@setOnClickListener
                 }
-                val slot = binding.spinnerLogFoodSlot.text?.toString()?.trim()?.uppercase()
-                    ?: "BREAKFAST"
-                if (!valid) return@setOnClickListener
+                binding.tilLogFoodQuantity.error = null
+                val slot = if (showMealSlot) {
+                    binding.spinnerLogFoodSlot.text?.toString()?.trim()?.uppercase() ?: "BREAKFAST"
+                } else {
+                    null
+                }
                 val listener = parentFragment as? Listener ?: activity as? Listener
-                listener?.onLogFoodConfirmed(
+                listener?.onFoodQuantityConfirmed(
                     food,
-                    quantity!!,
+                    quantity,
                     binding.spinnerLogFoodUnit.text?.toString()?.trim()?.lowercase()
                         .toServingUnit(),
                     slot
@@ -101,7 +119,7 @@ class LogFoodQuantityDialogFragment : DialogFragment() {
             ?.replace(',', '.')
             ?.toDoubleOrNull()
         val unit = binding.spinnerLogFoodUnit.text?.toString()?.trim()?.lowercase().toServingUnit()
-        if (quantity == null || quantity <= 0) {
+        if (quantity == null || !quantity.isFinite() || quantity <= 0) {
             binding.tvLogFoodPreview.text = getString(
                 R.string.log_food_preview_format, 0.0, 0.0, 0.0, 0.0
             )
@@ -167,8 +185,14 @@ class LogFoodQuantityDialogFragment : DialogFragment() {
         private const val KEY_SODIUM = "sodium"
         private const val KEY_SERVING_SIZE = "serving_size"
         private const val KEY_SERVING_UNIT = "serving_unit"
+        private const val KEY_SHOW_MEAL_SLOT = "show_meal_slot"
+        private const val KEY_TITLE_RES = "title_res"
 
-        fun newInstance(food: FoodItem): LogFoodQuantityDialogFragment {
+        fun newInstance(
+            food: FoodItem,
+            showMealSlot: Boolean = true,
+            @StringRes titleRes: Int = R.string.log_food_quantity_title
+        ): LogFoodQuantityDialogFragment {
             return LogFoodQuantityDialogFragment().apply {
                 arguments = Bundle().apply {
                     putLong(KEY_ID, food.id)
@@ -185,6 +209,8 @@ class LogFoodQuantityDialogFragment : DialogFragment() {
                     putDouble(KEY_SODIUM, food.sodiumMg)
                     putDouble(KEY_SERVING_SIZE, food.baseServingSize)
                     putString(KEY_SERVING_UNIT, food.baseServingUnit)
+                    putBoolean(KEY_SHOW_MEAL_SLOT, showMealSlot)
+                    putInt(KEY_TITLE_RES, titleRes)
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.example.myfoodtracker.domain.usecase
 
 import com.example.myfoodtracker.data.dao.FtsQueryBuilder
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.FoodItem
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.repository.FoodCatalogRepository
@@ -220,13 +221,26 @@ class SearchFoodUseCaseTest {
         var historyRead = false
 
         override fun getMealEntries(): List<MealEntry> {
-            historyRead = true
-            return storedEntries
+            throw UnsupportedOperationException("SearchFoodUseCase should use getFoodFrequencies")
         }
+
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
             storedEntries.filter { it.date == date }
-        override fun deleteMealEntry(id: String): List<MealEntry> = emptyList()
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> = emptyList()
+
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
+            emptyList()
+
+        override fun getFoodFrequencies(): Map<String, Int> {
+            historyRead = true
+            return storedEntries
+                .flatMap { it.foods }
+                .filter { it.name.isNotBlank() }
+                .groupingBy { it.name.trim().lowercase() }
+                .eachCount()
+        }
+
+        override fun deleteMealEntry(id: String) = Unit
+        override fun restoreMealEntry(entry: MealEntry) = Unit
         override fun logQuickAdd(
             name: String,
             calories: Double,
@@ -235,7 +249,7 @@ class SearchFoodUseCaseTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = emptyList()
+        ) = Unit
 
         override fun logFoodEntry(
             foodName: String,
@@ -247,7 +261,13 @@ class SearchFoodUseCaseTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = emptyList()
+        ) = Unit
+
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) = Unit
     }
 
     private class FakeFoodCatalogRepository : FoodCatalogRepository {

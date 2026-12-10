@@ -1,8 +1,8 @@
 package com.example.myfoodtracker.domain.usecase
 
 import com.example.myfoodtracker.domain.model.Food
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.MealEntry
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
 import com.example.myfoodtracker.domain.model.Recipe
 import com.example.myfoodtracker.domain.model.RecipeIngredient
 import com.example.myfoodtracker.domain.repository.MealRepository
@@ -72,9 +72,10 @@ class LogRecipeUseCaseTest {
     }
 
     @Test
-    fun invoke_twoIngredients_oneCallEachSameSlotAndDate() {
+    fun invoke_twoIngredients_singleBatchCallSameSlotAndDate() {
         useCase("r1", "DINNER", "2026-10-04")
 
+        assertEquals(1, fakeMealRepository.batchCallCount)
         assertEquals(2, fakeMealRepository.calls.size)
         assertEquals(listOf("Chicken Breast", "Rice"), fakeMealRepository.calls.map { it.foodName })
         assertTrue(fakeMealRepository.calls.all { it.mealSlot == "DINNER" })
@@ -213,7 +214,7 @@ class LogRecipeUseCaseTest {
         var returnNull = false
         val stored = mutableListOf<Recipe>()
 
-        override fun saveRecipe(name: String, ingredients: List<NewRecipeIngredient>): List<Recipe> =
+        override fun saveRecipe(name: String, ingredients: List<RecipeIngredient>): List<Recipe> =
             stored.toList()
 
         override fun getRecipes(): List<Recipe> = stored.toList()
@@ -230,16 +231,23 @@ class LogRecipeUseCaseTest {
     private class RecordingMealRepository : MealRepository {
         val calls = mutableListOf<LogCall>()
         val entriesByDate = mutableMapOf<String, MutableList<MealEntry>>()
+        var batchCallCount = 0
 
         override fun getMealEntries(): List<MealEntry> = entriesByDate.values.flatten()
 
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
             entriesByDate[date]?.toList() ?: emptyList()
 
-        override fun deleteMealEntry(id: String): List<MealEntry> =
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
+            throw UnsupportedOperationException("getMealEntriesByDateRange must not be used for recipe logging")
+
+        override fun getFoodFrequencies(): Map<String, Int> =
+            throw UnsupportedOperationException("getFoodFrequencies must not be used for recipe logging")
+
+        override fun deleteMealEntry(id: String) =
             throw UnsupportedOperationException("deleteMealEntry must not be used for recipe logging")
 
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> =
+        override fun restoreMealEntry(entry: MealEntry) =
             throw UnsupportedOperationException("restoreMealEntry must not be used for recipe logging")
 
         override fun logQuickAdd(
@@ -250,8 +258,7 @@ class LogRecipeUseCaseTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> =
-            throw UnsupportedOperationException("logQuickAdd must not be used for recipe logging")
+        ) = throw UnsupportedOperationException("logQuickAdd must not be used for recipe logging")
 
         override fun logFoodEntry(
             foodName: String,
@@ -263,29 +270,47 @@ class LogRecipeUseCaseTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> {
-            calls.add(
-                LogCall(foodName, quantityGrams, calories, proteinG, carbsG, fatG, fiberG, mealSlot, date)
-            )
-            val entry = MealEntry(
-                id = UUID.randomUUID().toString(),
-                title = mealSlot,
-                date = date,
-                time = "12:00",
-                foods = listOf(
-                    Food(
-                        name = foodName,
-                        weight = quantityGrams,
-                        calories = calories,
-                        carbs = carbsG,
-                        fat = fatG,
-                        protein = proteinG,
-                        fiber = fiberG
+        ) = throw UnsupportedOperationException("logFoodEntry must not be used for recipe logging; use logFoodEntries")
+
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) {
+            batchCallCount++
+            entries.forEach { input ->
+                calls.add(
+                    LogCall(
+                        input.foodName,
+                        input.quantityGrams,
+                        input.calories,
+                        input.proteinG,
+                        input.carbsG,
+                        input.fatG,
+                        input.fiberG,
+                        mealSlot,
+                        date
                     )
                 )
-            )
-            entriesByDate.getOrPut(date) { mutableListOf() }.add(entry)
-            return getMealEntriesByDate(date)
+                val entry = MealEntry(
+                    id = UUID.randomUUID().toString(),
+                    title = mealSlot,
+                    date = date,
+                    time = "12:00",
+                    foods = listOf(
+                        Food(
+                            name = input.foodName,
+                            weight = input.quantityGrams,
+                            calories = input.calories,
+                            carbs = input.carbsG,
+                            fat = input.fatG,
+                            protein = input.proteinG,
+                            fiber = input.fiberG
+                        )
+                    )
+                )
+                entriesByDate.getOrPut(date) { mutableListOf() }.add(entry)
+            }
         }
     }
 }

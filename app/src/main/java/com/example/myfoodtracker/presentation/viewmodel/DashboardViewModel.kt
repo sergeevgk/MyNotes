@@ -16,6 +16,7 @@ import com.example.myfoodtracker.domain.usecase.LogQuickAddUseCase
 import com.example.myfoodtracker.domain.usecase.LogWaterUseCase
 import com.example.myfoodtracker.domain.usecase.LogoutUseCase
 import com.example.myfoodtracker.domain.usecase.RestoreMealEntryUseCase
+import com.example.myfoodtracker.presentation.ui.calendar.DailyEntryDateFormatter
 import com.example.myfoodtracker.presentation.ui.dashboard.model.DashboardUiState
 import com.example.myfoodtracker.presentation.ui.dashboard.model.DayItem
 import java.time.DayOfWeek
@@ -41,7 +42,6 @@ class DashboardViewModel(
     private val _uiState = MutableLiveData<DashboardUiState>()
     val uiState: LiveData<DashboardUiState> = _uiState
 
-    private val headerDateFormatter = DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.getDefault())
     private val dayNameFormatter = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
     private val dayNumberFormatter = DateTimeFormatter.ofPattern("d", Locale.getDefault())
 
@@ -67,7 +67,7 @@ class DashboardViewModel(
 
         _uiState.value = DashboardUiState(
             activeDate = date,
-            formattedDateHeader = date.format(headerDateFormatter),
+            formattedDateHeader = DailyEntryDateFormatter.formatHeaderDate(date),
             weekDays = weekDays,
             mealEntries = mealEntries,
             username = username,

@@ -5,6 +5,7 @@ import com.example.myfoodtracker.data.db.MealDao
 import com.example.myfoodtracker.data.db.MealEntryEntity
 import com.example.myfoodtracker.data.db.MealWithFoods
 import com.example.myfoodtracker.domain.model.Food
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.repository.MealRepository
 import com.example.myfoodtracker.domain.repository.SessionRepository
@@ -27,10 +28,20 @@ class MealRepositoryImpl(
         return mealDao.getMealsWithFoodsByProfileIdAndDate(profileId, date).map { it.toDomain() }
     }
 
-    override fun deleteMealEntry(id: String): List<MealEntry> {
+    override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> {
         val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
+        return mealDao.getMealsWithFoodsByProfileIdAndDateRange(profileId, fromDate, toDate)
+            .map { it.toDomain() }
+    }
+
+    override fun getFoodFrequencies(): Map<String, Int> {
+        val profileId = sessionRepository.getActiveProfileId() ?: return emptyMap()
+        return mealDao.getFoodFrequencies(profileId).associate { it.foodName to it.count }
+    }
+
+    override fun deleteMealEntry(id: String) {
+        val profileId = sessionRepository.getActiveProfileId() ?: return
         mealDao.deleteMeal(id, profileId)
-        return getMealEntries()
     }
 
     override fun logQuickAdd(
@@ -41,10 +52,10 @@ class MealRepositoryImpl(
         fatG: Double,
         mealSlot: String,
         date: String
-    ): List<MealEntry> {
-        val profileId = sessionRepository.getActiveProfileId() ?: return getMealEntriesByDate(date)
+    ) {
+        val profileId = sessionRepository.getActiveProfileId() ?: return
         val slot = mealSlot.uppercase()
-        val currentTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+        val currentTime = LocalTime.now().format(TIME_FORMATTER)
         val meal = MealEntryEntity(
             id = UUID.randomUUID().toString(),
             profileId = profileId,
@@ -67,7 +78,6 @@ class MealRepositoryImpl(
                 )
             )
         )
-        return getMealEntriesByDate(date)
     }
 
     override fun logFoodEntry(
@@ -80,10 +90,10 @@ class MealRepositoryImpl(
         fiberG: Double,
         mealSlot: String,
         date: String
-    ): List<MealEntry> {
-        val profileId = sessionRepository.getActiveProfileId() ?: return getMealEntriesByDate(date)
+    ) {
+        val profileId = sessionRepository.getActiveProfileId() ?: return
         val slot = mealSlot.uppercase()
-        val currentTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+        val currentTime = LocalTime.now().format(TIME_FORMATTER)
         val meal = MealEntryEntity(
             id = UUID.randomUUID().toString(),
             profileId = profileId,
@@ -106,11 +116,48 @@ class MealRepositoryImpl(
                 )
             )
         )
-        return getMealEntriesByDate(date)
     }
 
-    override fun restoreMealEntry(entry: MealEntry): List<MealEntry> {
-        val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
+    override fun logFoodEntries(
+        entries: List<FoodEntryInput>,
+        mealSlot: String,
+        date: String
+    ) {
+        if (entries.isEmpty()) return
+        val profileId = sessionRepository.getActiveProfileId() ?: return
+        val slot = mealSlot.uppercase()
+        val currentTime = LocalTime.now().format(TIME_FORMATTER)
+        val meals = ArrayList<MealEntryEntity>(entries.size)
+        val foods = ArrayList<FoodEntity>(entries.size)
+        for (entry in entries) {
+            val mealId = UUID.randomUUID().toString()
+            meals.add(
+                MealEntryEntity(
+                    id = mealId,
+                    profileId = profileId,
+                    title = slot,
+                    date = date,
+                    time = currentTime
+                )
+            )
+            foods.add(
+                FoodEntity(
+                    mealId = mealId,
+                    name = entry.foodName.trim(),
+                    weight = entry.quantityGrams,
+                    calories = entry.calories,
+                    carbs = entry.carbsG,
+                    fat = entry.fatG,
+                    protein = entry.proteinG,
+                    fiber = entry.fiberG
+                )
+            )
+        }
+        mealDao.insertMealsWithFoods(meals, foods)
+    }
+
+    override fun restoreMealEntry(entry: MealEntry) {
+        val profileId = sessionRepository.getActiveProfileId() ?: return
         // Parent first (FK order), same id so REPLACE re-inserts the deleted row exactly.
         val meal = MealEntryEntity(
             id = entry.id,
@@ -132,7 +179,6 @@ class MealRepositoryImpl(
             )
         }
         mealDao.insertMealWithFoods(meal, foods)
-        return getMealEntriesByDate(entry.date)
     }
 
     // Mapping Helpers
@@ -156,5 +202,9 @@ class MealRepositoryImpl(
             protein = protein,
             fiber = fiber
         )
+    }
+
+    private companion object {
+        val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     }
 }

@@ -6,6 +6,7 @@ import com.example.myfoodtracker.domain.model.DailyEntry
 import com.example.myfoodtracker.domain.model.DailyGoal
 import com.example.myfoodtracker.domain.model.ExportFormat
 import com.example.myfoodtracker.domain.model.Food
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.FlowIntensity
 import com.example.myfoodtracker.domain.model.HistoricalImportError
 import com.example.myfoodtracker.domain.model.HistoricalImportParseResult
@@ -915,6 +916,9 @@ class SettingsViewModelTest {
 
         override fun getAllWaterLogs(): List<WaterLog> = logs
 
+        override fun getWaterLogsByDateRange(fromDate: String, toDate: String): List<WaterLog> =
+            logs.filter { it.date >= fromDate && it.date <= toDate }
+
         override fun getWaterTotalMl(date: String): Int =
             throw UnsupportedOperationException("Not used by the export path")
 
@@ -936,7 +940,16 @@ class SettingsViewModelTest {
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
             throw UnsupportedOperationException("Not used by the export path")
 
-        override fun deleteMealEntry(id: String): List<MealEntry> =
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> {
+            getMealEntriesCallCount++
+            failureToThrow?.let { throw it }
+            return entries.filter { it.date >= fromDate && it.date <= toDate }
+        }
+
+        override fun getFoodFrequencies(): Map<String, Int> =
+            throw UnsupportedOperationException("Not used by the export path")
+
+        override fun deleteMealEntry(id: String) =
             throw UnsupportedOperationException("Not used by the export path")
 
         override fun logQuickAdd(
@@ -947,7 +960,7 @@ class SettingsViewModelTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = throw UnsupportedOperationException("Not used by the export path")
+        ) = throw UnsupportedOperationException("Not used by the export path")
 
         override fun logFoodEntry(
             foodName: String,
@@ -959,9 +972,15 @@ class SettingsViewModelTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = throw UnsupportedOperationException("Not used by the export path")
+        ) = throw UnsupportedOperationException("Not used by the export path")
 
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> =
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) = throw UnsupportedOperationException("Not used by the export path")
+
+        override fun restoreMealEntry(entry: MealEntry) =
             throw UnsupportedOperationException("Not used by the export path")
     }
 

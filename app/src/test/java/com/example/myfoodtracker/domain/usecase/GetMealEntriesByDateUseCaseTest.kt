@@ -1,5 +1,6 @@
 package com.example.myfoodtracker.domain.usecase
 
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.repository.MealRepository
 import org.junit.Assert.assertEquals
@@ -48,8 +49,13 @@ class GetMealEntriesByDateUseCaseTest {
             return entriesByDate[date] ?: emptyList()
         }
 
-        override fun deleteMealEntry(id: String): List<MealEntry> = emptyList()
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> = emptyList()
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
+            emptyList()
+
+        override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+
+        override fun deleteMealEntry(id: String) = Unit
+        override fun restoreMealEntry(entry: MealEntry) = Unit
 
         override fun logQuickAdd(
             name: String,
@@ -59,7 +65,7 @@ class GetMealEntriesByDateUseCaseTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = emptyList()
+        ) = Unit
 
         override fun logFoodEntry(
             foodName: String,
@@ -71,6 +77,12 @@ class GetMealEntriesByDateUseCaseTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = emptyList()
+        ) = Unit
+
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) = Unit
     }
 }

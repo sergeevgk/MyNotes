@@ -1,6 +1,5 @@
 package com.example.myfoodtracker.domain.usecase
 
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
 import com.example.myfoodtracker.domain.model.Recipe
 import com.example.myfoodtracker.domain.model.RecipeIngredient
 import com.example.myfoodtracker.domain.repository.RecipeRepository
@@ -74,7 +73,7 @@ class RecipeQueryUseCasesTest {
 
         override fun saveRecipe(
             name: String,
-            ingredients: List<NewRecipeIngredient>
+            ingredients: List<RecipeIngredient>
         ): List<Recipe> = stored.toList()
 
         override fun getRecipes(): List<Recipe> =

@@ -3,7 +3,7 @@ package com.example.myfoodtracker.presentation.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
+import com.example.myfoodtracker.domain.model.RecipeIngredient
 import com.example.myfoodtracker.domain.usecase.SaveRecipeUseCase
 
 /**
@@ -20,13 +20,13 @@ class RecipeBuilderViewModel(
     private val saveRecipeUseCase: SaveRecipeUseCase
 ) : ViewModel() {
 
-    private val _drafts = MutableLiveData<List<NewRecipeIngredient>>(emptyList())
-    val drafts: LiveData<List<NewRecipeIngredient>> = _drafts
+    private val _drafts = MutableLiveData<List<RecipeIngredient>>(emptyList())
+    val drafts: LiveData<List<RecipeIngredient>> = _drafts
 
     private val _name = MutableLiveData("")
     val name: LiveData<String> = _name
 
-    fun addIngredient(ingredient: NewRecipeIngredient) {
+    fun addIngredient(ingredient: RecipeIngredient) {
         _drafts.value = _drafts.value.orEmpty() + ingredient
     }
 

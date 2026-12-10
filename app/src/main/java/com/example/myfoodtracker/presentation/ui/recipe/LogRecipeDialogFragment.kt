@@ -49,7 +49,7 @@ class LogRecipeDialogFragment : DialogFragment() {
         binding.tvLogRecipeIngredients.text = ingredientsText
         binding.tvLogRecipeTotals.text = totalsText
 
-        capIngredientScrollHeight()
+        capIngredientScrollHeight(binding.scrollLogRecipeIngredients)
 
         binding.spinnerLogRecipeSlot.setAdapter(
             ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, slots)
@@ -78,28 +78,6 @@ class LogRecipeDialogFragment : DialogFragment() {
             }
         }
         return dialog
-    }
-
-    /**
-     * A long recipe must not push the slot picker off screen. `android:maxHeight` is
-     * not honoured by ScrollView, so the cap is applied after the first measurement.
-     */
-    private fun capIngredientScrollHeight() {
-        val scroll = _binding?.scrollLogRecipeIngredients ?: return
-        scroll.post {
-            // The runnable can execute after the dialog fragment was detached
-            // (4.2-D1): `Fragment.resources` is unavailable then, and the
-            // captured `scroll` view reference is stale.
-            if (!isAdded) return@post
-            val maxHeight = resources.getDimensionPixelSize(
-                R.dimen.dialog_log_recipe_ingredients_max_height
-            )
-            if (scroll.height > maxHeight) {
-                val params = scroll.layoutParams
-                params.height = maxHeight
-                scroll.layoutParams = params
-            }
-        }
     }
 
     private fun showError(message: String) {

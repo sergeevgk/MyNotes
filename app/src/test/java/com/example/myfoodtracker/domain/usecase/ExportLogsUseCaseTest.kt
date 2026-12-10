@@ -2,6 +2,7 @@ package com.example.myfoodtracker.domain.usecase
 
 import com.example.myfoodtracker.domain.model.ExportFormat
 import com.example.myfoodtracker.domain.model.Food
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.model.WaterLog
 import com.example.myfoodtracker.domain.repository.MealRepository
@@ -772,9 +773,12 @@ class ExportLogsUseCaseTest {
         var logs: List<WaterLog> = emptyList()
         var getAllWaterLogsCallCount: Int = 0
 
-        override fun getAllWaterLogs(): List<WaterLog> {
+        override fun getAllWaterLogs(): List<WaterLog> =
+            throw UnsupportedOperationException("ExportLogsUseCase should use getWaterLogsByDateRange")
+
+        override fun getWaterLogsByDateRange(fromDate: String, toDate: String): List<WaterLog> {
             getAllWaterLogsCallCount++
-            return logs
+            return logs.filter { it.date >= fromDate && it.date <= toDate }
         }
 
         override fun getWaterTotalMl(date: String): Int =
@@ -788,15 +792,21 @@ class ExportLogsUseCaseTest {
         var entries: List<MealEntry> = emptyList()
         var getMealEntriesCallCount: Int = 0
 
-        override fun getMealEntries(): List<MealEntry> {
-            getMealEntriesCallCount++
-            return entries
-        }
+        override fun getMealEntries(): List<MealEntry> =
+            throw UnsupportedOperationException("ExportLogsUseCase should use getMealEntriesByDateRange")
 
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
             throw UnsupportedOperationException("Not used by ExportLogsUseCase")
 
-        override fun deleteMealEntry(id: String): List<MealEntry> =
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> {
+            getMealEntriesCallCount++
+            return entries.filter { it.date >= fromDate && it.date <= toDate }
+        }
+
+        override fun getFoodFrequencies(): Map<String, Int> =
+            throw UnsupportedOperationException("Not used by ExportLogsUseCase")
+
+        override fun deleteMealEntry(id: String) =
             throw UnsupportedOperationException("Not used by ExportLogsUseCase")
 
         override fun logQuickAdd(
@@ -807,7 +817,7 @@ class ExportLogsUseCaseTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = throw UnsupportedOperationException("Not used by ExportLogsUseCase")
+        ) = throw UnsupportedOperationException("Not used by ExportLogsUseCase")
 
         override fun logFoodEntry(
             foodName: String,
@@ -819,9 +829,15 @@ class ExportLogsUseCaseTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = throw UnsupportedOperationException("Not used by ExportLogsUseCase")
+        ) = throw UnsupportedOperationException("Not used by ExportLogsUseCase")
 
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> =
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) = throw UnsupportedOperationException("Not used by ExportLogsUseCase")
+
+        override fun restoreMealEntry(entry: MealEntry) =
             throw UnsupportedOperationException("Not used by ExportLogsUseCase")
     }
 }

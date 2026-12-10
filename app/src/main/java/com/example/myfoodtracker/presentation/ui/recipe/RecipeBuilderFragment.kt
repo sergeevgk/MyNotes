@@ -12,11 +12,12 @@ import androidx.navigation.fragment.findNavController
 import com.example.myfoodtracker.R
 import com.example.myfoodtracker.databinding.FragmentRecipeBuilderBinding
 import com.example.myfoodtracker.domain.model.FoodItem
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
+import com.example.myfoodtracker.domain.model.RecipeIngredient
 import com.example.myfoodtracker.domain.model.ServingUnit
 import com.example.myfoodtracker.presentation.ui.recipe.RecipeListFragment.Companion.EXTRA_RECIPE_NAME
 import com.example.myfoodtracker.presentation.ui.recipe.RecipeListFragment.Companion.REQUEST_RECIPE_SAVED
 import com.example.myfoodtracker.presentation.ui.search.FoodSearchBottomSheet
+import com.example.myfoodtracker.presentation.ui.search.LogFoodQuantityDialogFragment
 import com.example.myfoodtracker.presentation.viewmodel.RecipeBuilderViewModel
 import com.google.android.material.snackbar.Snackbar
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -24,7 +25,7 @@ import java.time.LocalDate
 
 class RecipeBuilderFragment : Fragment(),
     FoodSearchBottomSheet.Listener,
-    RecipeIngredientQuantityDialogFragment.Listener {
+    LogFoodQuantityDialogFragment.Listener {
 
     private var _binding: FragmentRecipeBuilderBinding? = null
     private val binding get() = _binding!!
@@ -93,8 +94,11 @@ class RecipeBuilderFragment : Fragment(),
     }
 
     override fun onFoodSelected(food: FoodItem) {
-        RecipeIngredientQuantityDialogFragment.newInstance(food)
-            .show(childFragmentManager, "RECIPE_INGREDIENT_QUANTITY")
+        LogFoodQuantityDialogFragment.newInstance(
+            food = food,
+            showMealSlot = false,
+            titleRes = R.string.recipe_ingredient_quantity_title
+        ).show(childFragmentManager, "RECIPE_INGREDIENT_QUANTITY")
     }
 
     override fun onQuickAddRequested() {
@@ -105,12 +109,17 @@ class RecipeBuilderFragment : Fragment(),
         ).show()
     }
 
-    override fun onIngredientConfirmed(food: FoodItem, quantity: Double, unit: ServingUnit) {
+    override fun onFoodQuantityConfirmed(
+        food: FoodItem,
+        quantity: Double,
+        unit: ServingUnit,
+        slot: String?
+    ) {
         binding.tvDraftsError.visibility = View.GONE
-        viewModel.addIngredient(NewRecipeIngredient.fromFoodItem(food, quantity, unit))
+        viewModel.addIngredient(RecipeIngredient.fromFoodItem(food, quantity, unit))
     }
 
-    private fun refreshDrafts(drafts: List<NewRecipeIngredient>) {
+    private fun refreshDrafts(drafts: List<RecipeIngredient>) {
         adapter.submitList(drafts)
         if (drafts.isEmpty()) {
             binding.tvEmptyIngredients.visibility = View.VISIBLE

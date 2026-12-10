@@ -1,5 +1,6 @@
 package com.example.myfoodtracker.domain.usecase
 
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.repository.MealRepository
 import org.junit.Assert.*
@@ -20,8 +21,9 @@ class LogQuickAddUseCaseTest {
 
     @Test
     fun invoke_delegatesNameMacrosSlotAndDateToRepository() {
-        val entries = useCase("Office lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
+        useCase("Office lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-09-30")
         assertEquals(1, entries.size)
         assertEquals("LUNCH", entries[0].title)
         assertEquals("2026-09-30", entries[0].date)
@@ -65,16 +67,18 @@ class LogQuickAddUseCaseTest {
 
     @Test
     fun invoke_withLowercaseSlot_acceptsAndNormalizes() {
-        val entries = useCase("Toast", 130.0, 4.0, 25.0, 2.0, "breakfast", "2026-09-30")
+        useCase("Toast", 130.0, 4.0, 25.0, 2.0, "breakfast", "2026-09-30")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-09-30")
         assertEquals(1, entries.size)
         assertEquals("BREAKFAST", entries[0].title)
     }
 
     @Test
     fun invoke_withSlotContainingWhitespace_acceptsAndNormalizes() {
-        val entries = useCase("Toast", 130.0, 4.0, 25.0, 2.0, "  breakfast  ", "2026-09-30")
+        useCase("Toast", 130.0, 4.0, 25.0, 2.0, "  breakfast  ", "2026-09-30")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-09-30")
         assertEquals(1, entries.size)
         assertEquals("BREAKFAST", entries[0].title)
     }
@@ -92,8 +96,9 @@ class LogQuickAddUseCaseTest {
 
     @Test
     fun invoke_withZeroMacros_accepted() {
-        val entries = useCase("Water", 0.0, 0.0, 0.0, 0.0, "SNACK", "2026-09-30")
+        useCase("Water", 0.0, 0.0, 0.0, 0.0, "SNACK", "2026-09-30")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-09-30")
         assertEquals(1, entries.size)
         assertEquals(0.0, entries[0].foods[0].calories, 0.001)
     }
@@ -107,8 +112,13 @@ class LogQuickAddUseCaseTest {
             return entriesByDate[date]?.toList() ?: emptyList()
         }
 
-        override fun deleteMealEntry(id: String): List<MealEntry> = emptyList()
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> = emptyList()
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
+            emptyList()
+
+        override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+
+        override fun deleteMealEntry(id: String) = Unit
+        override fun restoreMealEntry(entry: MealEntry) = Unit
 
         override fun logQuickAdd(
             name: String,
@@ -118,7 +128,7 @@ class LogQuickAddUseCaseTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> {
+        ) {
             val entry = MealEntry(
                 id = UUID.randomUUID().toString(),
                 title = mealSlot,
@@ -137,7 +147,6 @@ class LogQuickAddUseCaseTest {
                 )
             )
             entriesByDate.getOrPut(date) { mutableListOf() }.add(entry)
-            return getMealEntriesByDate(date)
         }
 
         override fun logFoodEntry(
@@ -150,6 +159,12 @@ class LogQuickAddUseCaseTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = emptyList()
+        ) = Unit
+
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) = Unit
     }
 }

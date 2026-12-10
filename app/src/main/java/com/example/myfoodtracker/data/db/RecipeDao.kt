@@ -28,6 +28,10 @@ interface RecipeDao {
     @Query("SELECT * FROM recipes WHERE profile_id = :profileId ORDER BY updated_at DESC")
     fun getRecipesWithIngredientsByProfileId(profileId: String): List<RecipeWithIngredients>
 
+    @Transaction
+    @Query("SELECT * FROM recipes WHERE id = :id AND profile_id = :profileId LIMIT 1")
+    fun getRecipeWithIngredientsById(id: String, profileId: String): RecipeWithIngredients?
+
     @Query("DELETE FROM recipes WHERE id = :id AND profile_id = :profileId")
     fun deleteRecipe(id: String, profileId: String)
 

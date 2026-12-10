@@ -1,6 +1,7 @@
 package com.example.myfoodtracker.domain.usecase
 
 import com.example.myfoodtracker.domain.model.Food
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.repository.MealRepository
 import org.junit.Assert.assertEquals
@@ -39,9 +40,10 @@ class RestoreMealEntryUseCaseTest {
             )
         )
 
-        val result = useCase(entry)
+        useCase(entry)
 
         assertEquals(entry, fakeMealRepository.lastRestored)
+        val result = fakeMealRepository.getMealEntriesByDate("2026-09-30")
         assertTrue(result.any { it.id == "meal-restore-1" })
         val restored = result.first { it.id == "meal-restore-1" }
         assertEquals("LUNCH", restored.title)
@@ -80,7 +82,12 @@ class RestoreMealEntryUseCaseTest {
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
             stored.values.filter { it.date == date }
 
-        override fun deleteMealEntry(id: String): List<MealEntry> = emptyList()
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
+            emptyList()
+
+        override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+
+        override fun deleteMealEntry(id: String) = Unit
 
         override fun logQuickAdd(
             name: String,
@@ -90,7 +97,7 @@ class RestoreMealEntryUseCaseTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = emptyList()
+        ) = Unit
 
         override fun logFoodEntry(
             foodName: String,
@@ -102,12 +109,17 @@ class RestoreMealEntryUseCaseTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = emptyList()
+        ) = Unit
 
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> {
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) = Unit
+
+        override fun restoreMealEntry(entry: MealEntry) {
             lastRestored = entry
             stored[entry.id] = entry
-            return getMealEntriesByDate(entry.date)
         }
     }
 }

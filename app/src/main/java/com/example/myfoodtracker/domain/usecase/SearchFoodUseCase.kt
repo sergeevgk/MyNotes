@@ -18,11 +18,7 @@ class SearchFoodUseCase(
         // buckets. Meal names are free text with no catalog FK, so frequency is
         // counted by normalized name (accepted MVP behavior).
         if (results.none { it.isCustom }) return results
-        val frequency = mealRepository.getMealEntries()
-            .flatMap { it.foods }
-            .filter { it.name.isNotBlank() }
-            .groupingBy { it.name.trim().lowercase() }
-            .eachCount()
+        val frequency = mealRepository.getFoodFrequencies()
         return results.sortedWith(
             compareByDescending<FoodItem> { it.isCustom }
                 .thenByDescending { frequency[it.name.trim().lowercase()] ?: 0 }

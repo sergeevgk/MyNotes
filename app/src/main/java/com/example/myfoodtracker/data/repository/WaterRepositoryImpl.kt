@@ -36,6 +36,12 @@ class WaterRepositoryImpl(
         return waterLogDao.getWaterLogsByProfileId(profileId).map { it.toDomain() }
     }
 
+    override fun getWaterLogsByDateRange(fromDate: String, toDate: String): List<WaterLog> {
+        val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
+        return waterLogDao.getWaterLogsByProfileIdAndDateRange(profileId, fromDate, toDate)
+            .map { it.toDomain() }
+    }
+
     // Mapping Helpers
     private fun WaterLogEntity.toDomain(): WaterLog {
         return WaterLog(

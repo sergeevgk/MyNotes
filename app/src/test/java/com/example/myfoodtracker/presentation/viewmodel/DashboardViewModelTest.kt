@@ -3,6 +3,7 @@ package com.example.myfoodtracker.presentation.viewmodel
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.example.myfoodtracker.domain.model.DailyGoal
 import com.example.myfoodtracker.domain.model.Food
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.FoodItem
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.model.ServingUnit
@@ -554,19 +555,22 @@ class DashboardViewModelTest {
             return entriesByDate[date] ?: emptyList()
         }
 
-        override fun deleteMealEntry(id: String): List<MealEntry> {
-            sessionRepository.getActiveProfileId() ?: return emptyList()
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
+            emptyList()
+
+        override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+
+        override fun deleteMealEntry(id: String) {
+            sessionRepository.getActiveProfileId() ?: return
             entriesByDate.forEach { (date, entries) ->
                 entriesByDate[date] = entries.filter { it.id != id }
             }
-            return emptyList()
         }
 
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> {
-            sessionRepository.getActiveProfileId() ?: return emptyList()
+        override fun restoreMealEntry(entry: MealEntry) {
+            sessionRepository.getActiveProfileId() ?: return
             val current = getMealEntriesByDate(entry.date).filter { it.id != entry.id }
             entriesByDate[entry.date] = current + entry
-            return getMealEntriesByDate(entry.date)
         }
 
         override fun logQuickAdd(
@@ -577,8 +581,8 @@ class DashboardViewModelTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> {
-            sessionRepository.getActiveProfileId() ?: return getMealEntriesByDate(date)
+        ) {
+            sessionRepository.getActiveProfileId() ?: return
             val entry = MealEntry(
                 id = java.util.UUID.randomUUID().toString(),
                 title = mealSlot,
@@ -597,7 +601,6 @@ class DashboardViewModelTest {
                 )
             )
             entriesByDate[date] = getMealEntriesByDate(date) + entry
-            return getMealEntriesByDate(date)
         }
 
         override fun logFoodEntry(
@@ -610,8 +613,8 @@ class DashboardViewModelTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> {
-            sessionRepository.getActiveProfileId() ?: return getMealEntriesByDate(date)
+        ) {
+            sessionRepository.getActiveProfileId() ?: return
             val entry = MealEntry(
                 id = java.util.UUID.randomUUID().toString(),
                 title = mealSlot,
@@ -630,8 +633,13 @@ class DashboardViewModelTest {
                 )
             )
             entriesByDate[date] = getMealEntriesByDate(date) + entry
-            return getMealEntriesByDate(date)
         }
+
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) = Unit
     }
 
     private class FakeWaterRepository(
@@ -661,5 +669,8 @@ class DashboardViewModelTest {
                     }
                 }
         }
+
+        override fun getWaterLogsByDateRange(fromDate: String, toDate: String): List<WaterLog> =
+            getAllWaterLogs().filter { it.date >= fromDate && it.date <= toDate }
     }
 }

@@ -4,5 +4,5 @@ import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.repository.MealRepository
 
 class RestoreMealEntryUseCase(private val repository: MealRepository) {
-    operator fun invoke(entry: MealEntry): List<MealEntry> = repository.restoreMealEntry(entry)
+    operator fun invoke(entry: MealEntry) = repository.restoreMealEntry(entry)
 }

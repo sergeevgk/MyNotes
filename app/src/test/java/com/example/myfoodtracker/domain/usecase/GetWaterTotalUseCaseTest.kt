@@ -61,5 +61,8 @@ class GetWaterTotalUseCaseTest {
                 }
             }
         }
+
+        override fun getWaterLogsByDateRange(fromDate: String, toDate: String): List<WaterLog> =
+            getAllWaterLogs().filter { it.date >= fromDate && it.date <= toDate }
     }
 }

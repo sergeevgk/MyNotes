@@ -1,11 +1,11 @@
 package com.example.myfoodtracker.domain.usecase
 
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
 import com.example.myfoodtracker.domain.model.Recipe
+import com.example.myfoodtracker.domain.model.RecipeIngredient
 import com.example.myfoodtracker.domain.repository.RecipeRepository
 
 class SaveRecipeUseCase(private val repository: RecipeRepository) {
-    operator fun invoke(name: String, ingredients: List<NewRecipeIngredient>): List<Recipe> {
+    operator fun invoke(name: String, ingredients: List<RecipeIngredient>): List<Recipe> {
         require(name.isNotBlank()) { "Enter a recipe name" }
         require(ingredients.isNotEmpty()) { "Add at least one ingredient" }
         ingredients.forEach {

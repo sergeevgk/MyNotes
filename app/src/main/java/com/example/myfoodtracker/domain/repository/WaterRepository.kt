@@ -6,4 +6,5 @@ interface WaterRepository {
     fun getWaterTotalMl(date: String): Int
     fun logWater(amountMl: Int, date: String): Int
     fun getAllWaterLogs(): List<WaterLog>
+    fun getWaterLogsByDateRange(fromDate: String, toDate: String): List<WaterLog>
 }

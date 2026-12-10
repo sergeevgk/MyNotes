@@ -1,7 +1,7 @@
 package com.example.myfoodtracker.presentation.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
+import com.example.myfoodtracker.domain.model.RecipeIngredient
 import com.example.myfoodtracker.domain.model.Recipe
 import com.example.myfoodtracker.domain.repository.RecipeRepository
 import com.example.myfoodtracker.domain.usecase.SaveRecipeUseCase
@@ -24,7 +24,7 @@ class RecipeBuilderViewModelTest {
     private lateinit var fakeRecipeRepository: RecordingRecipeRepository
     private lateinit var viewModel: RecipeBuilderViewModel
 
-    private val chicken = NewRecipeIngredient(
+    private val chicken = RecipeIngredient(
         foodName = "Chicken Breast",
         quantityGrams = 150.0,
         calories = 180.0,
@@ -34,7 +34,7 @@ class RecipeBuilderViewModelTest {
         fiberG = 1.5
     )
 
-    private val rice = NewRecipeIngredient(
+    private val rice = RecipeIngredient(
         foodName = "Rice",
         quantityGrams = 100.0,
         calories = 130.0,
@@ -56,7 +56,7 @@ class RecipeBuilderViewModelTest {
 
     @Test
     fun init_startsEmpty() {
-        assertEquals(emptyList<NewRecipeIngredient>(), viewModel.drafts.value)
+        assertEquals(emptyList<RecipeIngredient>(), viewModel.drafts.value)
         assertEquals("", viewModel.name.value)
     }
 
@@ -106,7 +106,7 @@ class RecipeBuilderViewModelTest {
     fun removeIngredient_onEmptyDrafts_isANoOp() {
         viewModel.removeIngredient(0)
 
-        assertEquals(emptyList<NewRecipeIngredient>(), viewModel.drafts.value)
+        assertEquals(emptyList<RecipeIngredient>(), viewModel.drafts.value)
     }
 
     // --- Save ------------------------------------------------------------------------
@@ -127,9 +127,9 @@ class RecipeBuilderViewModelTest {
     /** Records the saveRecipe call so the use-case forwarding can be asserted. */
     private class RecordingRecipeRepository : RecipeRepository {
         var savedName: String? = null
-        var savedIngredients: List<NewRecipeIngredient>? = null
+        var savedIngredients: List<RecipeIngredient>? = null
 
-        override fun saveRecipe(name: String, ingredients: List<NewRecipeIngredient>): List<Recipe> {
+        override fun saveRecipe(name: String, ingredients: List<RecipeIngredient>): List<Recipe> {
             savedName = name
             savedIngredients = ingredients
             return emptyList()

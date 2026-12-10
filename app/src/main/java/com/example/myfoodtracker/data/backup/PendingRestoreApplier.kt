@@ -19,8 +19,6 @@ import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase.Companion.
 import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase.Companion.META_TABLE
 import com.example.myfoodtracker.domain.usecase.BackupDatabaseUseCase.Companion.SERVING_UNITS_TABLE
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.IOException
 
 /**
@@ -49,19 +47,19 @@ class PendingRestoreApplier(
      * crashing.
      */
     fun applyPendingDatabaseSwap(): List<CustomFoodBackup>? {
-        val stagedFile = File(stagingDirectory(), MAIN_DB_NAME)
+        val stagedFile = File(BackupSqliteHelpers.stagingDirectory(context), MAIN_DB_NAME)
         if (!stagedFile.exists()) return null
 
         return try {
             val customFoods = prepareStagedFile(stagedFile)
             if (customFoods == null) {
                 Log.e(LOG_TAG, "The staged restore is unusable and will be discarded")
-                discardStagedRestore()
+                BackupSqliteHelpers.discardStagedRestore(context, LOG_TAG)
                 null
             } else {
                 replaceLiveDatabase(stagedFile)
                 clearRememberedSession()
-                discardStagedRestore()
+                BackupSqliteHelpers.discardStagedRestore(context, LOG_TAG)
                 customFoods
             }
         } catch (e: Exception) {
@@ -70,7 +68,7 @@ class PendingRestoreApplier(
             // already completed) and the staged file is dropped so it cannot be
             // applied twice.
             Log.e(LOG_TAG, "Could not apply the staged database restore", e)
-            discardStagedRestore()
+            BackupSqliteHelpers.discardStagedRestore(context, LOG_TAG)
             null
         }
     }
@@ -179,7 +177,7 @@ class PendingRestoreApplier(
                 Log.e(LOG_TAG, "Failed to switch staged database to rollback journal: journal_mode was $journalMode")
                 return null
             }
-            if (!isIntegrityOk(database)) return null
+            if (!BackupSqliteHelpers.isIntegrityOk(database)) return null
 
             val customFoods = readCustomFoods(database)
             // Read before the drop — the v2 serving-unit table disappears with
@@ -228,8 +226,7 @@ class PendingRestoreApplier(
             return null
         } finally {
             database.close()
-            File(stagedFile.path + "-wal").delete()
-            File(stagedFile.path + "-shm").delete()
+            BackupSqliteHelpers.deleteSidecars(stagedFile)
         }
     }
 
@@ -335,15 +332,6 @@ class PendingRestoreApplier(
             emptyList()
         }
 
-    private fun isIntegrityOk(database: SQLiteDatabase): Boolean =
-        try {
-            database.rawQuery("PRAGMA integrity_check", null).use { cursor ->
-                cursor.moveToFirst() && cursor.getString(0).equals("ok", ignoreCase = true)
-            }
-        } catch (e: SQLiteException) {
-            false
-        }
-
     /**
      * Removes the old database **with its sidecars** before writing the restored
      * file. Replaying stale WAL frames against a new file would corrupt it.
@@ -357,13 +345,7 @@ class PendingRestoreApplier(
         val tmpFile = File(directory, "$MAIN_DB_NAME.restore_tmp")
         if (tmpFile.exists()) tmpFile.delete()
         try {
-            FileInputStream(stagedFile).use { input ->
-                FileOutputStream(tmpFile).use { output ->
-                    input.copyTo(output)
-                    output.flush()
-                    output.fd.sync()
-                }
-            }
+            BackupSqliteHelpers.copyFileWithSync(stagedFile, tmpFile)
             context.deleteDatabase(MAIN_DB_NAME)
             if (!tmpFile.renameTo(liveFile)) {
                 throw IOException("Could not move restored database into place")
@@ -395,15 +377,6 @@ class PendingRestoreApplier(
             context.getSharedPreferences(SharedPrefsSessionStorage.PREFS_NAME, Context.MODE_PRIVATE)
         )
     }
-
-    private fun discardStagedRestore() {
-        val stagingDirectory = stagingDirectory()
-        if (stagingDirectory.exists() && !stagingDirectory.deleteRecursively()) {
-            Log.w(LOG_TAG, "Could not delete the restore staging directory $stagingDirectory")
-        }
-    }
-
-    private fun stagingDirectory(): File = File(context.filesDir, STAGING_DIRECTORY_NAME)
 
     companion object {
         /** App-private staging location; must survive a process kill, not a cache wipe. */

@@ -74,7 +74,7 @@ class DatabaseBackupManager(
             liveFile.copyTo(destination, overwrite = true)
             appendBackupTables(destination)
         } catch (e: Exception) {
-            deleteSidecars(destination)
+            BackupSqliteHelpers.deleteSidecars(destination)
             destination.delete()
             throw e
         }
@@ -152,7 +152,7 @@ class DatabaseBackupManager(
         if (!candidate.exists()) {
             throw IOException("The validated restore candidate is missing")
         }
-        val stagingDirectory = stagingDirectory()
+        val stagingDirectory = BackupSqliteHelpers.stagingDirectory(context)
         if (!stagingDirectory.exists() && !stagingDirectory.mkdirs()) {
             throw IOException("Could not create the restore staging directory")
         }
@@ -161,13 +161,7 @@ class DatabaseBackupManager(
         if (temporaryFile.exists()) temporaryFile.delete()
 
         try {
-            FileInputStream(candidate).use { input ->
-                FileOutputStream(temporaryFile).use { output ->
-                    input.copyTo(output)
-                    output.flush()
-                    output.fd.sync()
-                }
-            }
+            BackupSqliteHelpers.copyFileWithSync(candidate, temporaryFile)
             if (stagedFile.exists() && !stagedFile.delete()) {
                 throw IOException("Could not replace the previously staged restore")
             }
@@ -183,10 +177,7 @@ class DatabaseBackupManager(
 
     /** Aborts a staged restore; called when the user cancels a dialog. */
     fun discardStagedRestore() {
-        val stagingDirectory = stagingDirectory()
-        if (stagingDirectory.exists() && !stagingDirectory.deleteRecursively()) {
-            Log.w(LOG_TAG, "Could not delete the restore staging directory $stagingDirectory")
-        }
+        BackupSqliteHelpers.discardStagedRestore(context, LOG_TAG)
     }
 
     // --- Backup creation internals ---------------------------------------------------
@@ -268,7 +259,7 @@ class DatabaseBackupManager(
         } finally {
             database.close()
         }
-        deleteSidecars(copyFile)
+        BackupSqliteHelpers.deleteSidecars(copyFile)
     }
 
     private fun switchToRollbackJournal(database: SQLiteDatabase) {
@@ -432,7 +423,7 @@ class DatabaseBackupManager(
             return BackupFacts(
                 fileReadable = true,
                 metaTablePresent = true,
-                integrityOk = isIntegrityOk(database),
+                integrityOk = BackupSqliteHelpers.isIntegrityOk(database),
                 formatVersion = meta[META_KEY_FORMAT_VERSION]?.toIntOrNull(),
                 declaredUserVersion = meta[META_KEY_MAIN_USER_VERSION]?.toIntOrNull(),
                 actualUserVersion = readUserVersion(database),
@@ -481,15 +472,6 @@ class DatabaseBackupManager(
             }
         } catch (e: SQLiteException) {
             null
-        }
-
-    private fun isIntegrityOk(database: SQLiteDatabase): Boolean =
-        try {
-            database.rawQuery("PRAGMA integrity_check", null).use { cursor ->
-                cursor.moveToFirst() && cursor.getString(0).equals("ok", ignoreCase = true)
-            }
-        } catch (e: SQLiteException) {
-            false
         }
 
     private fun tableExists(database: SQLiteDatabase, table: String): Boolean =
@@ -560,11 +542,6 @@ class DatabaseBackupManager(
             FALLBACK_APP_VERSION
         }
 
-    private fun deleteSidecars(databaseFile: File) {
-        File(databaseFile.path + "-wal").delete()
-        File(databaseFile.path + "-shm").delete()
-    }
-
     private fun deleteUserDocument(uri: Uri) {
         try {
             DocumentsContract.deleteDocument(context.contentResolver, uri)
@@ -576,9 +553,6 @@ class DatabaseBackupManager(
     private fun backupsDirectory(): File = File(context.cacheDir, BACKUPS_DIR)
 
     private fun restoreDirectory(): File = File(context.cacheDir, RESTORE_DIR)
-
-    private fun stagingDirectory(): File =
-        File(context.filesDir, PendingRestoreApplier.STAGING_DIRECTORY_NAME)
 
     private fun cachedBackupFile(fileName: String): File = File(backupsDirectory(), fileName)
 

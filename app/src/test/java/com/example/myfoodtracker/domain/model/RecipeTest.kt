@@ -55,7 +55,7 @@ class RecipeTest {
             fatG = 2.0, fiberG = 0.0, sugarG = 0.0, sodiumMg = 70.0
         )
 
-        val draft = NewRecipeIngredient.fromFoodItem(food, 150.0, ServingUnit.G)
+        val draft = RecipeIngredient.fromFoodItem(food, 150.0, ServingUnit.G)
 
         assertEquals("Chicken Breast", draft.foodName)
         assertEquals(150.0, draft.quantityGrams, 0.001)
@@ -74,7 +74,7 @@ class RecipeTest {
             baseServingSize = 40.0
         )
 
-        val draft = NewRecipeIngredient.fromFoodItem(food, 2.0, ServingUnit.SERVINGS)
+        val draft = RecipeIngredient.fromFoodItem(food, 2.0, ServingUnit.SERVINGS)
 
         // 2 servings x 40 g = 80 g -> factor 0.8
         assertEquals(80.0, draft.quantityGrams, 0.001)
@@ -90,7 +90,7 @@ class RecipeTest {
             fatG = 2.0, fiberG = 0.0, sugarG = 0.0, sodiumMg = 70.0
         )
 
-        val draft = NewRecipeIngredient.fromFoodItem(food, 12.5, ServingUnit.G)
+        val draft = RecipeIngredient.fromFoodItem(food, 12.5, ServingUnit.G)
 
         assertEquals(15.0, draft.calories, 0.001)
         assertEquals(2.875, draft.proteinG, 0.0001)

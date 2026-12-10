@@ -198,6 +198,8 @@ class RecipeIngredientLinkRemapperTest {
             TODO("not used by the remapper")
         override fun getRecipesWithIngredientsByProfileId(profileId: String): List<RecipeWithIngredients> =
             TODO("not used by the remapper")
+        override fun getRecipeWithIngredientsById(id: String, profileId: String): RecipeWithIngredients? =
+            TODO("not used by the remapper")
         override fun deleteRecipe(id: String, profileId: String) = TODO("not used by the remapper")
     }
 

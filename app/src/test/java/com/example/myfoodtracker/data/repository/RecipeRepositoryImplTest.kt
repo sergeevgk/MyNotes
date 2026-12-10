@@ -5,7 +5,7 @@ import com.example.myfoodtracker.data.db.RecipeEntity
 import com.example.myfoodtracker.data.db.RecipeIngredientEntity
 import com.example.myfoodtracker.data.db.RecipeIngredientLinkRow
 import com.example.myfoodtracker.data.db.RecipeWithIngredients
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
+import com.example.myfoodtracker.domain.model.RecipeIngredient
 import com.example.myfoodtracker.domain.repository.SessionRepository
 import com.example.myfoodtracker.domain.model.UserProfile
 import org.junit.Assert.*
@@ -30,7 +30,7 @@ class RecipeRepositoryImplTest {
         val saved = repository.saveRecipe(
             "Chicken Bowl",
             listOf(
-                NewRecipeIngredient(
+                RecipeIngredient(
                     catalogFoodId = 7L, foodName = "Chicken Breast",
                     quantityGrams = 150.0, unit = "g",
                     calories = 180.0, proteinG = 34.5,
@@ -55,7 +55,7 @@ class RecipeRepositoryImplTest {
         repository.saveRecipe(
             "Chicken Bowl",
             listOf(
-                NewRecipeIngredient(
+                RecipeIngredient(
                     catalogFoodId = 7L, foodName = "Chicken Breast",
                     quantityGrams = 150.0, unit = "g",
                     calories = 180.0, proteinG = 34.5,
@@ -102,6 +102,27 @@ class RecipeRepositoryImplTest {
     }
 
     @Test
+    fun getRecipeById_usesTargetedDaoQueryWithoutFullProfileScan() {
+        fakeDao.recipes.add(
+            RecipeEntity(
+                id = "r1", profileId = "profile-1", name = "Bowl",
+                createdAt = 1000L, updatedAt = 2000L
+            )
+        )
+
+        val found = repository.getRecipeById("r1")
+
+        assertNotNull(found)
+        assertEquals("Bowl", found!!.name)
+        assertEquals(1, fakeDao.getByIdCalls)
+        assertFalse(fakeDao.getByProfileCalled)
+        assertNull(repository.getRecipeById("missing"))
+
+        fakeSession.profileId = null
+        assertNull(repository.getRecipeById("r1"))
+    }
+
+    @Test
     fun deleteRecipe_scopesByProfile_andReturnsRemaining() {
         fakeDao.recipes.add(
             RecipeEntity(
@@ -123,6 +144,7 @@ class RecipeRepositoryImplTest {
         var lastRecipe: RecipeEntity? = null
         var insertedIngredients = listOf<RecipeIngredientEntity>()
         var getByProfileCalled = false
+        var getByIdCalls = 0
         var lastDeletedRecipeId: String? = null
         var lastDeletedRecipeProfile: String? = null
         var transactionalInsertCalls = 0
@@ -166,6 +188,19 @@ class RecipeRepositoryImplTest {
                     ingredients = ingredientsByRecipe[recipe.id]?.toList() ?: emptyList()
                 )
             }
+        }
+
+        override fun getRecipeWithIngredientsById(
+            id: String,
+            profileId: String
+        ): RecipeWithIngredients? {
+            getByIdCalls++
+            val recipe = recipes.firstOrNull { it.id == id && it.profileId == profileId }
+                ?: return null
+            return RecipeWithIngredients(
+                recipe = recipe,
+                ingredients = ingredientsByRecipe[recipe.id]?.toList() ?: emptyList()
+            )
         }
 
         override fun deleteRecipe(id: String, profileId: String) {

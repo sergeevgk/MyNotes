@@ -1,6 +1,7 @@
 package com.example.myfoodtracker.domain.usecase
 
 import com.example.myfoodtracker.domain.model.Food
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.FoodItem
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.model.ServingUnit
@@ -40,8 +41,9 @@ class LogFoodEntryUseCaseTest {
 
     @Test
     fun invoke_grams150_scalesBy1Point5() {
-        val entries = useCase(chicken, 150.0, ServingUnit.G, "BREAKFAST", "2026-10-04")
+        useCase(chicken, 150.0, ServingUnit.G, "BREAKFAST", "2026-10-04")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-10-04")
         assertEquals(1, entries.size)
         assertEquals("BREAKFAST", entries[0].title)
         assertEquals("2026-10-04", entries[0].date)
@@ -60,8 +62,9 @@ class LogFoodEntryUseCaseTest {
 
     @Test
     fun invoke_ml_mapsOneToOneToGrams() {
-        val entries = useCase(chicken, 200.0, ServingUnit.ML, "LUNCH", "2026-10-04")
+        useCase(chicken, 200.0, ServingUnit.ML, "LUNCH", "2026-10-04")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-10-04")
         assertEquals(200.0, entries[0].foods.single().weight, 0.001)
         assertEquals(240.0, entries[0].foods.single().calories, 0.001)
         assertEquals(46.0, entries[0].foods.single().protein, 0.001)
@@ -70,8 +73,9 @@ class LogFoodEntryUseCaseTest {
     @Test
     fun invoke_servings_multipliesByBaseServingSize() {
         val bigServing = chicken.copy(baseServingSize = 150.0)
-        val entries = useCase(bigServing, 2.0, ServingUnit.SERVINGS, "DINNER", "2026-10-04")
+        useCase(bigServing, 2.0, ServingUnit.SERVINGS, "DINNER", "2026-10-04")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-10-04")
         // 2 servings x 150 g = 300 g -> factor 3.0
         assertEquals(300.0, entries[0].foods.single().weight, 0.001)
         assertEquals(360.0, entries[0].foods.single().calories, 0.001)
@@ -80,16 +84,18 @@ class LogFoodEntryUseCaseTest {
 
     @Test
     fun invoke_fractionalQuantity_scalesPrecisely() {
-        val entries = useCase(chicken, 12.5, ServingUnit.G, "SNACK", "2026-10-04")
+        useCase(chicken, 12.5, ServingUnit.G, "SNACK", "2026-10-04")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-10-04")
         assertEquals(15.0, entries[0].foods.single().calories, 0.001)
         assertEquals(2.875, entries[0].foods.single().protein, 0.0001)
     }
 
     @Test
     fun invoke_largeQuantity_noOverflow() {
-        val entries = useCase(chicken, 5000.0, ServingUnit.G, "LUNCH", "2026-10-04")
+        useCase(chicken, 5000.0, ServingUnit.G, "LUNCH", "2026-10-04")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-10-04")
         assertEquals(6000.0, entries[0].foods.single().calories, 0.001)
         assertTrue(entries[0].foods.single().calories.isFinite())
     }
@@ -97,8 +103,9 @@ class LogFoodEntryUseCaseTest {
     @Test
     fun invoke_fiber_passesRealValueNotZero() {
         val fibrous = chicken.copy(fiberG = 2.5)
-        val entries = useCase(fibrous, 200.0, ServingUnit.G, "LUNCH", "2026-10-04")
+        useCase(fibrous, 200.0, ServingUnit.G, "LUNCH", "2026-10-04")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-10-04")
         assertEquals(5.0, entries[0].foods.single().fiber, 0.001)
         assertEquals(5.0, fakeMealRepository.lastFiberG!!, 0.001)
     }
@@ -135,8 +142,9 @@ class LogFoodEntryUseCaseTest {
 
     @Test
     fun invoke_lowercaseSlot_acceptsAndNormalizes() {
-        val entries = useCase(chicken, 100.0, ServingUnit.G, "breakfast", "2026-10-04")
+        useCase(chicken, 100.0, ServingUnit.G, "breakfast", "2026-10-04")
 
+        val entries = fakeMealRepository.getMealEntriesByDate("2026-10-04")
         assertEquals("BREAKFAST", entries[0].title)
         assertEquals("BREAKFAST", fakeMealRepository.lastMealSlot)
     }
@@ -164,8 +172,13 @@ class LogFoodEntryUseCaseTest {
             return entriesByDate[date]?.toList() ?: emptyList()
         }
 
-        override fun deleteMealEntry(id: String): List<MealEntry> = emptyList()
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> = emptyList()
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
+            emptyList()
+
+        override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+
+        override fun deleteMealEntry(id: String) = Unit
+        override fun restoreMealEntry(entry: MealEntry) = Unit
 
         override fun logQuickAdd(
             name: String,
@@ -175,7 +188,13 @@ class LogFoodEntryUseCaseTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = emptyList()
+        ) = Unit
+
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) = Unit
 
         override fun logFoodEntry(
             foodName: String,
@@ -187,7 +206,7 @@ class LogFoodEntryUseCaseTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> {
+        ) {
             lastQuantityGrams = quantityGrams
             lastCalories = calories
             lastFiberG = fiberG
@@ -211,7 +230,6 @@ class LogFoodEntryUseCaseTest {
                 )
             )
             entriesByDate.getOrPut(date) { mutableListOf() }.add(entry)
-            return getMealEntriesByDate(date)
         }
     }
 }

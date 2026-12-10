@@ -109,8 +109,33 @@ class WaterRepositoryImplTest {
         assertEquals(550, repository.getWaterTotalMl("2026-10-31"))
     }
 
+    @Test
+    fun getWaterLogsByDateRange_delegatesToTargetedDaoQueryAndScopesProfile() {
+        fakeSessionRepository.clearSession()
+        assertTrue(repository.getWaterLogsByDateRange("2026-10-01", "2026-10-31").isEmpty())
+        assertEquals(0, fakeWaterLogDao.getByDateRangeCalls)
+
+        fakeSessionRepository.setActiveProfile(user1)
+        fakeWaterLogDao.insertWaterLog(
+            WaterLogEntity("w1", "user-1", "2026-10-01", 250, 1000L)
+        )
+        fakeWaterLogDao.insertWaterLog(
+            WaterLogEntity("w2", "user-1", "2026-10-15", 300, 1100L)
+        )
+        fakeWaterLogDao.insertWaterLog(
+            WaterLogEntity("w3", "user-2", "2026-10-15", 500, 1200L)
+        )
+
+        val logs = repository.getWaterLogsByDateRange("2026-10-10", "2026-10-20")
+
+        assertEquals(1, fakeWaterLogDao.getByDateRangeCalls)
+        assertEquals(1, logs.size)
+        assertEquals("w2", logs[0].id)
+    }
+
     private class FakeWaterLogDao : WaterLogDao {
         val logs = mutableListOf<WaterLogEntity>()
+        var getByDateRangeCalls = 0
 
         override fun getTotalWaterMlByProfileIdAndDate(profileId: String, date: String): Int {
             return logs.filter { it.profileId == profileId && it.date == date }.sumOf { it.amountMl }
@@ -118,6 +143,17 @@ class WaterRepositoryImplTest {
 
         override fun getWaterLogsByProfileId(profileId: String): List<WaterLogEntity> {
             return logs.filter { it.profileId == profileId }
+        }
+
+        override fun getWaterLogsByProfileIdAndDateRange(
+            profileId: String,
+            fromDate: String,
+            toDate: String
+        ): List<WaterLogEntity> {
+            getByDateRangeCalls++
+            return logs.filter {
+                it.profileId == profileId && it.date >= fromDate && it.date <= toDate
+            }
         }
 
         override fun insertWaterLog(waterLog: WaterLogEntity) {

@@ -47,7 +47,7 @@ class RecipeDetailDialogFragment : DialogFragment() {
         binding.tvDetailRecipeIngredients.text = ingredientsText
         binding.tvDetailRecipeTotals.text = totalsText
 
-        capIngredientScrollHeight()
+        capIngredientScrollHeight(binding.scrollDetailRecipeIngredients)
 
         val builder = MaterialAlertDialogBuilder(requireContext())
             .setTitle(getString(R.string.recipe_detail_title))
@@ -62,21 +62,6 @@ class RecipeDetailDialogFragment : DialogFragment() {
         }
 
         return builder.create()
-    }
-
-    private fun capIngredientScrollHeight() {
-        val scroll = _binding?.scrollDetailRecipeIngredients ?: return
-        scroll.post {
-            if (!isAdded || _binding == null) return@post
-            val maxHeight = resources.getDimensionPixelSize(
-                R.dimen.dialog_log_recipe_ingredients_max_height
-            )
-            if (scroll.height > maxHeight) {
-                val params = scroll.layoutParams
-                params.height = maxHeight
-                scroll.layoutParams = params
-            }
-        }
     }
 
     override fun onDestroyView() {

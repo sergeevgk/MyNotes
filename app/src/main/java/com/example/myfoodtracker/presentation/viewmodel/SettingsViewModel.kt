@@ -123,23 +123,24 @@ class SettingsViewModel(
      * never touches [CyclePreferencesStore] — no silent clamping.
      */
     fun onBaselineCycleLengthChanged(rawInput: String) {
-        val parsed = rawInput.toIntOrNull()
-        val isValid = parsed != null &&
-            parsed in CycleDefaults.MIN_CYCLE_LENGTH_DAYS..CycleDefaults.MAX_CYCLE_LENGTH_DAYS
-        if (!isValid) {
-            _cycleSettingsState.value = currentCycleSettingsState().copy(
-                cycleLengthInput = rawInput,
-                cycleLengthError = CycleBaselineError.OUT_OF_RANGE
-            )
-            return
-        }
-        if (parsed != cyclePreferencesStore.getBaselineCycleLength()) {
-            cyclePreferencesStore.setBaselineCycleLength(parsed)
-        }
-        refreshCycleSettingsInternal(
-            cycleLengthError = null,
-            periodDurationError = currentCycleSettingsState().periodDurationError,
-            cycleLengthInputOverride = rawInput
+        updateBaselineSetting(
+            rawInput = rawInput,
+            validRange = CycleDefaults.MIN_CYCLE_LENGTH_DAYS..CycleDefaults.MAX_CYCLE_LENGTH_DAYS,
+            getPersisted = cyclePreferencesStore::getBaselineCycleLength,
+            setPersisted = cyclePreferencesStore::setBaselineCycleLength,
+            onInvalid = { state ->
+                state.copy(
+                    cycleLengthInput = rawInput,
+                    cycleLengthError = CycleBaselineError.OUT_OF_RANGE
+                )
+            },
+            onValid = { state ->
+                refreshCycleSettingsInternal(
+                    cycleLengthError = null,
+                    periodDurationError = state.periodDurationError,
+                    cycleLengthInputOverride = rawInput
+                )
+            }
         )
     }
 
@@ -150,24 +151,44 @@ class SettingsViewModel(
      * never touches [CyclePreferencesStore] — no silent clamping.
      */
     fun onBaselinePeriodDurationChanged(rawInput: String) {
+        updateBaselineSetting(
+            rawInput = rawInput,
+            validRange = CycleDefaults.MIN_PERIOD_DURATION_DAYS..CycleDefaults.MAX_PERIOD_DURATION_DAYS,
+            getPersisted = cyclePreferencesStore::getBaselinePeriodDuration,
+            setPersisted = cyclePreferencesStore::setBaselinePeriodDuration,
+            onInvalid = { state ->
+                state.copy(
+                    periodDurationInput = rawInput,
+                    periodDurationError = CycleBaselineError.OUT_OF_RANGE
+                )
+            },
+            onValid = { state ->
+                refreshCycleSettingsInternal(
+                    cycleLengthError = state.cycleLengthError,
+                    periodDurationError = null,
+                    periodDurationInputOverride = rawInput
+                )
+            }
+        )
+    }
+
+    private fun updateBaselineSetting(
+        rawInput: String,
+        validRange: IntRange,
+        getPersisted: () -> Int,
+        setPersisted: (Int) -> Unit,
+        onInvalid: (CycleSettingsUiState) -> CycleSettingsUiState,
+        onValid: (CycleSettingsUiState) -> Unit
+    ) {
         val parsed = rawInput.toIntOrNull()
-        val isValid = parsed != null &&
-            parsed in CycleDefaults.MIN_PERIOD_DURATION_DAYS..CycleDefaults.MAX_PERIOD_DURATION_DAYS
-        if (!isValid) {
-            _cycleSettingsState.value = currentCycleSettingsState().copy(
-                periodDurationInput = rawInput,
-                periodDurationError = CycleBaselineError.OUT_OF_RANGE
-            )
+        if (parsed == null || parsed !in validRange) {
+            _cycleSettingsState.value = onInvalid(currentCycleSettingsState())
             return
         }
-        if (parsed != cyclePreferencesStore.getBaselinePeriodDuration()) {
-            cyclePreferencesStore.setBaselinePeriodDuration(parsed)
+        if (parsed != getPersisted()) {
+            setPersisted(parsed)
         }
-        refreshCycleSettingsInternal(
-            cycleLengthError = currentCycleSettingsState().cycleLengthError,
-            periodDurationError = null,
-            periodDurationInputOverride = rawInput
-        )
+        onValid(currentCycleSettingsState())
     }
 
     /**

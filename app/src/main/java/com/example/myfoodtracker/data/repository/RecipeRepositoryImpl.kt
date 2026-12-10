@@ -4,7 +4,6 @@ import com.example.myfoodtracker.data.db.RecipeDao
 import com.example.myfoodtracker.data.db.RecipeEntity
 import com.example.myfoodtracker.data.db.RecipeIngredientEntity
 import com.example.myfoodtracker.data.db.RecipeWithIngredients
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
 import com.example.myfoodtracker.domain.model.Recipe
 import com.example.myfoodtracker.domain.model.RecipeIngredient
 import com.example.myfoodtracker.domain.repository.RecipeRepository
@@ -16,7 +15,7 @@ class RecipeRepositoryImpl(
     private val sessionRepository: SessionRepository
 ) : RecipeRepository {
 
-    override fun saveRecipe(name: String, ingredients: List<NewRecipeIngredient>): List<Recipe> {
+    override fun saveRecipe(name: String, ingredients: List<RecipeIngredient>): List<Recipe> {
         val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
         val now = System.currentTimeMillis()
         val recipeId = UUID.randomUUID().toString()
@@ -53,9 +52,7 @@ class RecipeRepositoryImpl(
 
     override fun getRecipeById(recipeId: String): Recipe? {
         val profileId = sessionRepository.getActiveProfileId() ?: return null
-        return recipeDao.getRecipesWithIngredientsByProfileId(profileId)
-            .firstOrNull { it.recipe.id == recipeId }
-            ?.toDomain()
+        return recipeDao.getRecipeWithIngredientsById(recipeId, profileId)?.toDomain()
     }
 
     override fun deleteRecipe(recipeId: String): List<Recipe> {

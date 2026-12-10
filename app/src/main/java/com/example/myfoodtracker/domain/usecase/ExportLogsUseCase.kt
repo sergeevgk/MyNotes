@@ -29,7 +29,10 @@ class ExportLogsUseCase(
     operator fun invoke(format: ExportFormat, from: LocalDate, to: LocalDate): ExportPayload {
         require(!from.isAfter(to)) { INVALID_DATE_RANGE }
 
-        val mealRows = mealRepository.getMealEntries()
+        val fromIso = from.toString()
+        val toIso = to.toString()
+
+        val mealRows = mealRepository.getMealEntriesByDateRange(fromIso, toIso)
             .mapNotNull { meal -> parseIsoDate(meal.date)?.let { meal to it } }
             .filter { (_, date) -> !date.isBefore(from) && !date.isAfter(to) }
             .flatMap { (meal, date) ->
@@ -37,7 +40,7 @@ class ExportLogsUseCase(
                 meal.foods.map { food -> ExportRow(meal, food, date) }
             }
 
-        val waterRows = waterRepository.getAllWaterLogs()
+        val waterRows = waterRepository.getWaterLogsByDateRange(fromIso, toIso)
             .mapNotNull { water -> parseIsoDate(water.date)?.let { water to it } }
             .filter { (_, date) -> !date.isBefore(from) && !date.isAfter(to) }
             .map { (water, date) ->

@@ -1,10 +1,12 @@
 package com.example.myfoodtracker.data.repository
 
 import com.example.myfoodtracker.data.db.FoodEntity
+import com.example.myfoodtracker.data.db.FoodFrequencyRow
 import com.example.myfoodtracker.data.db.MealDao
 import com.example.myfoodtracker.data.db.MealEntryEntity
 import com.example.myfoodtracker.data.db.MealWithFoods
 import com.example.myfoodtracker.domain.model.DailyGoal
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.UserProfile
 import com.example.myfoodtracker.domain.repository.SessionRepository
 import org.junit.Assert.*
@@ -143,9 +145,9 @@ class MealRepositoryImplTest {
     fun logQuickAdd_withActiveSession_createsMealWithSlotTitleAndFood() {
         fakeSessionRepository.setActiveProfile(user1)
 
-        val entries = repository.logQuickAdd("Office lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
+        repository.logQuickAdd("Office lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
 
-        assertEquals(1, entries.size)
+        assertEquals(0, fakeMealDao.readQueryCalls)
         assertEquals(1, fakeMealDao.meals.size)
         assertEquals(1, fakeMealDao.foods.size)
         assertEquals("LUNCH", fakeMealDao.meals[0].title)
@@ -156,6 +158,8 @@ class MealRepositoryImplTest {
         assertEquals(20.0, fakeMealDao.foods[0].protein, 0.001)
         assertEquals(45.0, fakeMealDao.foods[0].carbs, 0.001)
         assertEquals(15.0, fakeMealDao.foods[0].fat, 0.001)
+        val entries = repository.getMealEntriesByDate("2026-09-30")
+        assertEquals(1, entries.size)
         assertEquals("LUNCH", entries[0].title)
     }
 
@@ -210,12 +214,12 @@ class MealRepositoryImplTest {
     }
 
     @Test
-    fun logQuickAdd_noActiveSession_writesNothingAndReturnsEmpty() {
+    fun logQuickAdd_noActiveSession_writesNothing() {
         fakeSessionRepository.clearSession()
 
-        val entries = repository.logQuickAdd("Snack", 100.0, 1.0, 1.0, 1.0, "SNACK", "2026-09-30")
+        repository.logQuickAdd("Snack", 100.0, 1.0, 1.0, 1.0, "SNACK", "2026-09-30")
 
-        assertTrue(entries.isEmpty())
+        assertEquals(0, fakeMealDao.readQueryCalls)
         assertTrue(fakeMealDao.meals.isEmpty())
         assertTrue(fakeMealDao.foods.isEmpty())
     }
@@ -266,9 +270,12 @@ class MealRepositoryImplTest {
         val deleted = repository.getMealEntriesByDate("2026-09-30").first()
         repository.deleteMealEntry(deleted.id)
         assertTrue(repository.getMealEntriesByDate("2026-09-30").isEmpty())
+        val readsBefore = fakeMealDao.readQueryCalls
 
-        val restored = repository.restoreMealEntry(deleted)
+        repository.restoreMealEntry(deleted)
 
+        assertEquals(readsBefore, fakeMealDao.readQueryCalls)
+        val restored = repository.getMealEntriesByDate("2026-09-30")
         assertEquals(1, restored.size)
         assertEquals(deleted.id, restored[0].id)
         assertEquals("LUNCH", restored[0].title)
@@ -281,15 +288,16 @@ class MealRepositoryImplTest {
     }
 
     @Test
-    fun restoreMealEntry_noActiveSession_writesNothingAndReturnsEmpty() {
+    fun restoreMealEntry_noActiveSession_writesNothing() {
         fakeSessionRepository.setActiveProfile(user1)
         repository.logQuickAdd("Lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
         val deleted = repository.getMealEntriesByDate("2026-09-30").first()
+        val readsBefore = fakeMealDao.readQueryCalls
 
         fakeSessionRepository.clearSession()
-        val result = repository.restoreMealEntry(deleted)
+        repository.restoreMealEntry(deleted)
 
-        assertTrue(result.isEmpty())
+        assertEquals(readsBefore, fakeMealDao.readQueryCalls)
         // Pre-existing quick-add row untouched; restore added nothing.
         assertEquals(1, fakeMealDao.meals.size)
         assertEquals(1, fakeMealDao.foods.size)
@@ -340,11 +348,59 @@ class MealRepositoryImplTest {
         repository.logQuickAdd("Lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
         repository.logQuickAdd("Snack", 100.0, 1.0, 10.0, 5.0, "SNACK", "2026-09-29")
         val todayId = repository.getMealEntriesByDate("2026-09-30").first().id
+        val readsBefore = fakeMealDao.readQueryCalls
 
         repository.deleteMealEntry(todayId)
 
+        assertEquals(readsBefore, fakeMealDao.readQueryCalls)
         assertTrue(repository.getMealEntriesByDate("2026-09-30").isEmpty())
         assertEquals(1, repository.getMealEntriesByDate("2026-09-29").size)
+    }
+
+    @Test
+    fun logFoodEntries_insertsAllInSingleBatchTransactionWithZeroReads() {
+        fakeSessionRepository.setActiveProfile(user1)
+        val entries = listOf(
+            FoodEntryInput("Chicken", 150.0, 240.0, 45.0, 0.0, 5.0, 0.0),
+            FoodEntryInput("Rice", 200.0, 260.0, 5.0, 56.0, 0.6, 1.0)
+        )
+
+        repository.logFoodEntries(entries, "lunch", "2026-09-30")
+
+        assertEquals(1, fakeMealDao.batchTransactionalInsertCalls)
+        assertEquals(0, fakeMealDao.transactionalInsertCalls)
+        assertEquals(0, fakeMealDao.readQueryCalls)
+        assertEquals(2, fakeMealDao.meals.size)
+        assertEquals(2, fakeMealDao.foods.size)
+        assertTrue(fakeMealDao.meals.all { it.title == "LUNCH" && it.date == "2026-09-30" })
+    }
+
+    @Test
+    fun getFoodFrequencies_delegatesToDaoAndHandlesNullSession() {
+        fakeSessionRepository.clearSession()
+        assertTrue(repository.getFoodFrequencies().isEmpty())
+
+        fakeSessionRepository.setActiveProfile(user1)
+        repository.logFoodEntry("Oats", 80.0, 300.0, 10.0, 54.0, 5.0, 8.0, "BREAKFAST", "2026-09-30")
+        repository.logFoodEntry(" oats ", 80.0, 300.0, 10.0, 54.0, 5.0, 8.0, "BREAKFAST", "2026-09-29")
+
+        val frequencies = repository.getFoodFrequencies()
+        assertEquals(mapOf("oats" to 2), frequencies)
+        assertEquals(1, fakeMealDao.frequencyQueryCalls)
+    }
+
+    @Test
+    fun getMealEntriesByDateRange_delegatesToTargetedDaoQuery() {
+        fakeSessionRepository.setActiveProfile(user1)
+        repository.logQuickAdd("Early", 100.0, 10.0, 10.0, 5.0, "BREAKFAST", "2026-09-01")
+        repository.logQuickAdd("Inside", 200.0, 20.0, 20.0, 5.0, "LUNCH", "2026-09-15")
+        repository.logQuickAdd("Late", 300.0, 30.0, 30.0, 5.0, "DINNER", "2026-09-30")
+
+        val ranged = repository.getMealEntriesByDateRange("2026-09-10", "2026-09-20")
+
+        assertEquals(1, fakeMealDao.dateRangeQueryCalls)
+        assertEquals(1, ranged.size)
+        assertEquals("2026-09-15", ranged[0].date)
     }
 
     private class FakeSessionRepository : SessionRepository {
@@ -368,7 +424,11 @@ class MealRepositoryImplTest {
         val meals = mutableListOf<MealEntryEntity>()
         val foods = mutableListOf<FoodEntity>()
         var transactionalInsertCalls = 0
+        var batchTransactionalInsertCalls = 0
         var directInsertMealCalls = 0
+        var readQueryCalls = 0
+        var frequencyQueryCalls = 0
+        var dateRangeQueryCalls = 0
 
         override fun insertMealWithFoods(meal: MealEntryEntity, foods: List<FoodEntity>) {
             // Record the composite entry point, then apply the same state changes the
@@ -379,7 +439,17 @@ class MealRepositoryImplTest {
             this.foods.addAll(foods)
         }
 
+        override fun insertMealsWithFoods(meals: List<MealEntryEntity>, foods: List<FoodEntity>) {
+            batchTransactionalInsertCalls++
+            meals.forEach { meal ->
+                this.meals.removeAll { it.id == meal.id }
+                this.meals.add(meal)
+            }
+            this.foods.addAll(foods)
+        }
+
         override fun getMealsWithFoodsByProfileIdAndDate(profileId: String, date: String): List<MealWithFoods> {
+            readQueryCalls++
             return meals.filter { it.profileId == profileId && it.date == date }.map { meal ->
                 val associatedFoods = foods.filter { it.mealId == meal.id }
                 MealWithFoods(meal, associatedFoods)
@@ -387,16 +457,50 @@ class MealRepositoryImplTest {
         }
 
         override fun getMealsWithFoodsByProfileId(profileId: String): List<MealWithFoods> {
+            readQueryCalls++
             return meals.filter { it.profileId == profileId }.map { meal ->
                 val associatedFoods = foods.filter { it.mealId == meal.id }
                 MealWithFoods(meal, associatedFoods)
             }
         }
 
+        override fun getMealsWithFoodsByProfileIdAndDateRange(
+            profileId: String,
+            fromDate: String,
+            toDate: String
+        ): List<MealWithFoods> {
+            readQueryCalls++
+            dateRangeQueryCalls++
+            return meals.filter {
+                it.profileId == profileId && it.date >= fromDate && it.date <= toDate
+            }.map { meal ->
+                val associatedFoods = foods.filter { it.mealId == meal.id }
+                MealWithFoods(meal, associatedFoods)
+            }
+        }
+
+        override fun getFoodFrequencies(profileId: String): List<FoodFrequencyRow> {
+            readQueryCalls++
+            frequencyQueryCalls++
+            val profileMealIds = meals.filter { it.profileId == profileId }.map { it.id }.toSet()
+            return foods.filter { it.mealId in profileMealIds && it.name.isNotBlank() }
+                .groupingBy { it.name.trim().lowercase() }
+                .eachCount()
+                .map { (name, count) -> FoodFrequencyRow(foodName = name, count = count) }
+        }
+
         override fun insertMeal(meal: MealEntryEntity) {
             directInsertMealCalls++
             meals.removeAll { it.id == meal.id }
             meals.add(meal)
+        }
+
+        override fun insertMeals(meals: List<MealEntryEntity>) {
+            directInsertMealCalls += meals.size
+            meals.forEach { meal ->
+                this.meals.removeAll { it.id == meal.id }
+                this.meals.add(meal)
+            }
         }
 
         override fun insertFoods(foods: List<FoodEntity>) {

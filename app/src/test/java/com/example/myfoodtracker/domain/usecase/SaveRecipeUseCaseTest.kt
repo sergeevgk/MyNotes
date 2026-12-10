@@ -1,7 +1,7 @@
 package com.example.myfoodtracker.domain.usecase
 
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
 import com.example.myfoodtracker.domain.model.Recipe
+import com.example.myfoodtracker.domain.model.RecipeIngredient
 import com.example.myfoodtracker.domain.repository.RecipeRepository
 import org.junit.Assert.*
 import org.junit.Before
@@ -15,7 +15,7 @@ class SaveRecipeUseCaseTest {
     private fun draft(
         name: String = "Chicken Breast",
         grams: Double = 150.0
-    ) = NewRecipeIngredient(
+    ) = RecipeIngredient(
         catalogFoodId = 7L,
         foodName = name,
         quantityGrams = grams,
@@ -95,10 +95,10 @@ class SaveRecipeUseCaseTest {
     class FakeRecipeRepository : RecipeRepository {
         var hasActiveProfile = true
         var lastSavedName: String? = null
-        var lastSavedIngredients: List<NewRecipeIngredient>? = null
+        var lastSavedIngredients: List<RecipeIngredient>? = null
         private val stored = mutableListOf<Recipe>()
 
-        override fun saveRecipe(name: String, ingredients: List<NewRecipeIngredient>): List<Recipe> {
+        override fun saveRecipe(name: String, ingredients: List<RecipeIngredient>): List<Recipe> {
             if (!hasActiveProfile) return emptyList()
             lastSavedName = name
             lastSavedIngredients = ingredients

@@ -26,6 +26,7 @@ import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.model.ServingUnit
 import com.example.myfoodtracker.domain.repository.SessionRepository
 import com.example.myfoodtracker.presentation.ui.dashboard.model.DashboardUiState
+import com.example.myfoodtracker.presentation.ui.recipe.RecipeDetailFormatter
 import com.example.myfoodtracker.presentation.ui.recipe.RecipeListFragment
 import com.example.myfoodtracker.presentation.ui.search.FoodSearchBottomSheet
 import com.example.myfoodtracker.presentation.ui.search.LogFoodQuantityDialogFragment
@@ -421,28 +422,25 @@ class DashboardFragment : Fragment(),
         showQuickAddDialog()
     }
 
-    override fun onLogFoodConfirmed(
+    override fun onFoodQuantityConfirmed(
         food: FoodItem,
         quantity: Double,
         unit: ServingUnit,
-        slot: String
+        slot: String?
     ) {
-        viewModel.logFoodEntry(food, quantity, unit, slot)
+        val mealSlot = slot ?: return
+        viewModel.logFoodEntry(food, quantity, unit, mealSlot)
         val unitLabel = when (unit) {
             ServingUnit.G -> "g"
             ServingUnit.ML -> "ml"
             ServingUnit.SERVINGS -> if (quantity == 1.0) " serving" else " servings"
         }
-        val quantityLabel = if (quantity % 1.0 == 0.0 && quantity <= Long.MAX_VALUE && quantity >= Long.MIN_VALUE) {
-            quantity.toLong().toString()
-        } else {
-            quantity.toString()
-        }
+        val quantityLabel = RecipeDetailFormatter.formatQuantity(quantity)
         val message = getString(
             R.string.log_food_logged_format,
             "$quantityLabel$unitLabel",
             food.name.trim(),
-            slot
+            mealSlot
         )
         Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
         binding.root.announceForAccessibility(message)

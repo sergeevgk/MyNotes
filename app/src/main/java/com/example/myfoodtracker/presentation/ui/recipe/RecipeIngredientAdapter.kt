@@ -7,12 +7,11 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.myfoodtracker.R
 import com.example.myfoodtracker.databinding.ItemRecipeIngredientBinding
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
-import java.util.Locale
+import com.example.myfoodtracker.domain.model.RecipeIngredient
 
 class RecipeIngredientAdapter(
     private val onRemoveClicked: (Int) -> Unit
-) : ListAdapter<NewRecipeIngredient, RecipeIngredientAdapter.IngredientViewHolder>(IngredientDiffCallback) {
+) : ListAdapter<RecipeIngredient, RecipeIngredientAdapter.IngredientViewHolder>(IngredientDiffCallback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): IngredientViewHolder {
         val binding = ItemRecipeIngredientBinding.inflate(
@@ -32,14 +31,10 @@ class RecipeIngredientAdapter(
         private val onRemoveClicked: (Int) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(ingredient: NewRecipeIngredient) {
+        fun bind(ingredient: RecipeIngredient) {
             val context = binding.root.context
             binding.tvIngredientName.text = ingredient.foodName
-            val quantityLabel = if (ingredient.quantityGrams % 1.0 == 0.0) {
-                String.format(Locale.getDefault(), "%,.0f", ingredient.quantityGrams)
-            } else {
-                String.format(Locale.getDefault(), "%,.1f", ingredient.quantityGrams)
-            }
+            val quantityLabel = RecipeDetailFormatter.formatQuantity(ingredient.quantityGrams)
             binding.tvIngredientQuantity.text = context.getString(
                 R.string.recipe_ingredient_quantity_format,
                 quantityLabel,
@@ -61,17 +56,17 @@ class RecipeIngredientAdapter(
         }
     }
 
-    companion object IngredientDiffCallback : DiffUtil.ItemCallback<NewRecipeIngredient>() {
+    companion object IngredientDiffCallback : DiffUtil.ItemCallback<RecipeIngredient>() {
         override fun areItemsTheSame(
-            oldItem: NewRecipeIngredient,
-            newItem: NewRecipeIngredient
+            oldItem: RecipeIngredient,
+            newItem: RecipeIngredient
         ): Boolean {
             return oldItem == newItem
         }
 
         override fun areContentsTheSame(
-            oldItem: NewRecipeIngredient,
-            newItem: NewRecipeIngredient
+            oldItem: RecipeIngredient,
+            newItem: RecipeIngredient
         ): Boolean {
             return oldItem == newItem
         }

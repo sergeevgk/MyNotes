@@ -1,8 +1,8 @@
 package com.example.myfoodtracker.presentation.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.MealEntry
-import com.example.myfoodtracker.domain.model.NewRecipeIngredient
 import com.example.myfoodtracker.domain.model.Recipe
 import com.example.myfoodtracker.domain.model.RecipeIngredient
 import com.example.myfoodtracker.domain.repository.MealRepository
@@ -112,7 +112,7 @@ class RecipeViewModelTest {
         var getRecipesCallCount = 0
         val stored = mutableListOf<Recipe>()
 
-        override fun saveRecipe(name: String, ingredients: List<NewRecipeIngredient>): List<Recipe> =
+        override fun saveRecipe(name: String, ingredients: List<RecipeIngredient>): List<Recipe> =
             stored.toList()
 
         override fun getRecipes(): List<Recipe> {
@@ -144,8 +144,11 @@ class RecipeViewModelTest {
 
         override fun getMealEntries(): List<MealEntry> = emptyList()
         override fun getMealEntriesByDate(date: String): List<MealEntry> = emptyList()
-        override fun deleteMealEntry(id: String): List<MealEntry> = throw UnsupportedOperationException()
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> = throw UnsupportedOperationException()
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
+            emptyList()
+        override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+        override fun deleteMealEntry(id: String) = throw UnsupportedOperationException()
+        override fun restoreMealEntry(entry: MealEntry) = throw UnsupportedOperationException()
 
         override fun logQuickAdd(
             name: String,
@@ -155,7 +158,7 @@ class RecipeViewModelTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = throw UnsupportedOperationException()
+        ) = throw UnsupportedOperationException()
 
         override fun logFoodEntry(
             foodName: String,
@@ -167,9 +170,16 @@ class RecipeViewModelTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> {
-            calls.add(Call(foodName, quantityGrams, calories, mealSlot, date))
-            return emptyList()
+        ) = throw UnsupportedOperationException()
+
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) {
+            entries.forEach {
+                calls.add(Call(it.foodName, it.quantityGrams, it.calories, mealSlot, date))
+            }
         }
     }
 }

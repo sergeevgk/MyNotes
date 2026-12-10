@@ -1,6 +1,7 @@
 package com.example.myfoodtracker.presentation.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.FoodItem
 import com.example.myfoodtracker.domain.repository.FoodCatalogRepository
 import com.example.myfoodtracker.domain.repository.MealRepository
@@ -287,8 +288,11 @@ class FoodSearchViewModelTest {
         override fun getMealEntries(): List<MealEntry> = storedEntries
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
             storedEntries.filter { it.date == date }
-        override fun deleteMealEntry(id: String): List<MealEntry> = emptyList()
-        override fun restoreMealEntry(entry: MealEntry): List<MealEntry> = emptyList()
+        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
+            emptyList()
+        override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+        override fun deleteMealEntry(id: String) = Unit
+        override fun restoreMealEntry(entry: MealEntry) = Unit
         override fun logQuickAdd(
             name: String,
             calories: Double,
@@ -297,7 +301,7 @@ class FoodSearchViewModelTest {
             fatG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = emptyList()
+        ) = Unit
 
         override fun logFoodEntry(
             foodName: String,
@@ -309,6 +313,12 @@ class FoodSearchViewModelTest {
             fiberG: Double,
             mealSlot: String,
             date: String
-        ): List<MealEntry> = emptyList()
+        ) = Unit
+
+        override fun logFoodEntries(
+            entries: List<FoodEntryInput>,
+            mealSlot: String,
+            date: String
+        ) = Unit
     }
 }
