@@ -83,3 +83,20 @@ after = [4]
 hitl = true
 risk = "low"
 refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Rename Project Package & Active Paths to MyNotes"
+description = "Rename Kotlin packages, source directories, Gradle namespace/applicationId, Room schema folders, and active documentation paths from myfoodtracker to mynotes while leaving archived documents untouched."
+verify = "testDebugUnitTest, :app:assembleDebug, and :app:assembleDebugAndroidTest pass with com.example.mynotes and zero stale myfoodtracker code/doc references."
+covers = ["E06-REQ-13", "E06-REQ-14"]
+invariants = ["INV-1", "INV-3", "INV-4"]
+context = [
+  "AGENTS.md",
+  "docs/codebase-simplification-plan.md",
+]
+after = [5]
+hitl = false
+risk = "medium"
+refine = true
