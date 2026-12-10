@@ -43,8 +43,7 @@ class MealRepositoryImpl(
         date: String
     ): List<MealEntry> {
         val profileId = sessionRepository.getActiveProfileId() ?: return getMealEntriesByDate(date)
-        val slot = mealSlot.trim().uppercase()
-        require(slot in setOf("BREAKFAST", "LUNCH", "DINNER", "SNACK")) { "Invalid meal slot" }
+        val slot = mealSlot.uppercase()
         val currentTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
         val meal = MealEntryEntity(
             id = UUID.randomUUID().toString(),
@@ -83,8 +82,7 @@ class MealRepositoryImpl(
         date: String
     ): List<MealEntry> {
         val profileId = sessionRepository.getActiveProfileId() ?: return getMealEntriesByDate(date)
-        val slot = mealSlot.trim().uppercase()
-        require(slot in setOf("BREAKFAST", "LUNCH", "DINNER", "SNACK")) { "Invalid meal slot" }
+        val slot = mealSlot.uppercase()
         val currentTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
         val meal = MealEntryEntity(
             id = UUID.randomUUID().toString(),

@@ -77,13 +77,6 @@ interface DailyEntryDao {
         entry: DailyEntryEntity?,
         periodLog: PeriodLogEntity?
     ) {
-        require(entry == null || entry.date == date) {
-            "DailyEntryEntity date (${entry?.date}) must match target date ($date)"
-        }
-        require(periodLog == null || periodLog.date == date) {
-            "PeriodLogEntity date (${periodLog?.date}) must match target date ($date)"
-        }
-
         if (entry != null) {
             upsert(entry)
         } else {

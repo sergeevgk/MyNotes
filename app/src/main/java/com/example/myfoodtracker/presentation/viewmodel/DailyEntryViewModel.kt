@@ -7,7 +7,6 @@ import com.example.myfoodtracker.domain.model.FlowIntensity
 import com.example.myfoodtracker.domain.usecase.GetDailyRecordUseCase
 import com.example.myfoodtracker.domain.usecase.SaveDailyRecordUseCase
 import java.time.LocalDate
-import java.util.Locale
 
 /**
  * Context-free ViewModel holding draft state for [DailyEntryBottomSheet].
@@ -92,7 +91,7 @@ class DailyEntryViewModel(
 
     fun toggleMood(moodKey: String) {
         val current = _uiState.value ?: return
-        val nextMood = if (current.mood.equals(moodKey, ignoreCase = true)) null else moodKey
+        val nextMood = if (current.mood == moodKey) null else moodKey
         if (current.mood == nextMood) return
 
         publishState(current.copy(mood = nextMood))
@@ -100,7 +99,7 @@ class DailyEntryViewModel(
 
     fun toggleSleepQuality(sleepKey: String) {
         val current = _uiState.value ?: return
-        val nextSleep = if (current.sleepQuality.equals(sleepKey, ignoreCase = true)) null else sleepKey
+        val nextSleep = if (current.sleepQuality == sleepKey) null else sleepKey
         if (current.sleepQuality == nextSleep) return
 
         publishState(current.copy(sleepQuality = nextSleep))
@@ -108,7 +107,7 @@ class DailyEntryViewModel(
 
     fun toggleEnergyLevel(energyKey: String) {
         val current = _uiState.value ?: return
-        val nextEnergy = if (current.energyLevel.equals(energyKey, ignoreCase = true)) null else energyKey
+        val nextEnergy = if (current.energyLevel == energyKey) null else energyKey
         if (current.energyLevel == nextEnergy) return
 
         publishState(current.copy(energyLevel = nextEnergy))
@@ -159,12 +158,10 @@ class DailyEntryViewModel(
     private fun DailyEntryUiState.toSnapshot(): NormalizedSnapshot = NormalizedSnapshot(
         isPeriodActive = isPeriodActive,
         flowIntensity = if (isPeriodActive) flowIntensity else null,
-        mood = mood?.trim()?.takeIf { it.isNotEmpty() }?.lowercase(Locale.ROOT),
-        sleepQuality = sleepQuality?.trim()?.takeIf { it.isNotEmpty() }?.lowercase(Locale.ROOT),
-        energyLevel = energyLevel?.trim()?.takeIf { it.isNotEmpty() }?.lowercase(Locale.ROOT),
-        symptoms = symptoms.mapNotNull { symptom ->
-            symptom.trim().takeIf { it.isNotEmpty() }?.lowercase(Locale.ROOT)
-        }.toSet(),
+        mood = mood?.takeIf { it.isNotEmpty() },
+        sleepQuality = sleepQuality?.takeIf { it.isNotEmpty() },
+        energyLevel = energyLevel?.takeIf { it.isNotEmpty() },
+        symptoms = symptoms.filter { it.isNotEmpty() }.toSet(),
         freeformNote = freeformNote.takeIf { it.isNotBlank() }
     )
 }

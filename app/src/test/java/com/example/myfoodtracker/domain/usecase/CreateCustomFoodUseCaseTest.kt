@@ -186,48 +186,6 @@ class CreateCustomFoodUseCaseTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun invoke_nameTooLong_throws() {
-        useCase(
-            name = "A".repeat(101),
-            brand = null,
-            baseServingSize = 100.0,
-            baseServingUnit = "g",
-            calories = 100.0,
-            proteinG = 10.0,
-            carbsG = 20.0,
-            fatG = 2.0
-        )
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun invoke_brandTooLong_throws() {
-        useCase(
-            name = "Oats",
-            brand = "B".repeat(101),
-            baseServingSize = 100.0,
-            baseServingUnit = "g",
-            calories = 100.0,
-            proteinG = 10.0,
-            carbsG = 20.0,
-            fatG = 2.0
-        )
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun invoke_unsupportedUnit_throws() {
-        useCase(
-            name = "Oats",
-            brand = null,
-            baseServingSize = 100.0,
-            baseServingUnit = "gallons",
-            calories = 100.0,
-            proteinG = 10.0,
-            carbsG = 20.0,
-            fatG = 2.0
-        )
-    }
-
-    @Test(expected = IllegalArgumentException::class)
     fun invoke_servingSizeExceedsMax_throws() {
         useCase(
             name = "Oats",

@@ -21,14 +21,12 @@ class GetCalendarMonthUseCase(
         gridStartDate: LocalDate,
         gridEndDate: LocalDate
     ): Map<LocalDate, CalendarDaySummary> {
-        if (gridStartDate.isAfter(gridEndDate)) return emptyMap()
-
-        val confirmedLogs = periodRepository.getAllLogs().filter { it.isConfirmed }
+        val allLogs = periodRepository.getAllLogs()
         val prediction =
-            predictCyclesUseCase.computeFromLogs(confirmedLogs, horizonEndDate = gridEndDate)
+            predictCyclesUseCase.computeFromLogs(allLogs, horizonEndDate = gridEndDate)
         val confirmedSpans = prediction.confirmedSpans
         val projectedSpans = prediction.projectedSpans
-        val logsByDate = confirmedLogs.associateBy { it.date }
+        val logsByDate = allLogs.filter { it.isConfirmed }.associateBy { it.date }
 
         val entriesByDate = dailyEntryRepository
             .getEntriesByDateRange(gridStartDate, gridEndDate)

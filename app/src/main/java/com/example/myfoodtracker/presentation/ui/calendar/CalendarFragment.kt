@@ -82,12 +82,8 @@ class CalendarFragment : Fragment() {
             baseYearMonth = calendarViewModel.anchorYearMonth,
             getMonthDays = calendarViewModel::getMonthDays
         ) { day ->
-            if (!childFragmentManager.isStateSaved &&
-                childFragmentManager.findFragmentByTag(DailyEntryBottomSheet.TAG) == null
-            ) {
-                DailyEntryBottomSheet.newInstance(day.date)
-                    .showNow(childFragmentManager, DailyEntryBottomSheet.TAG)
-            }
+            DailyEntryBottomSheet.newInstance(day.date)
+                .show(childFragmentManager, DailyEntryBottomSheet.TAG)
         }
         pagerAdapter = adapter
         binding.vpCalendarPager.adapter = adapter

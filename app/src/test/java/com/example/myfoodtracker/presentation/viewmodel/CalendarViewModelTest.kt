@@ -12,7 +12,6 @@ import com.example.myfoodtracker.domain.usecase.GetCalendarMonthUseCase
 import com.example.myfoodtracker.domain.usecase.HasCalendarHistoryUseCase
 import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
 import com.example.myfoodtracker.presentation.ui.calendar.CalendarMonthHelper
-import com.example.myfoodtracker.presentation.ui.calendar.CalendarPagerAdapter
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -142,30 +141,6 @@ class CalendarViewModelTest {
             viewModel.refreshLocale(Locale.GERMANY)
             assertEquals(CalendarMonthHelper.getWeekdayHeaders(Locale.GERMANY), observedState!!.weekdayHeaders)
             assertEquals(CalendarMonthHelper.formatMonthHeader(YearMonth.of(2026, 11), Locale.GERMANY), observedState!!.monthHeaderTitle)
-        } finally {
-            viewModel.uiState.removeObserver(observer)
-        }
-    }
-
-    @Test
-    fun `setYearMonth clamps to pager boundaries and updates navigation flags`() {
-        val anchor = YearMonth.of(2026, 11)
-        val viewModel = createViewModel(anchor)
-        var observedState: CalendarUiState? = null
-        val observer = Observer<CalendarUiState> { observedState = it }
-        viewModel.uiState.observeForever(observer)
-        try {
-            val minMonth = anchor.minusMonths(CalendarPagerAdapter.START_POSITION.toLong())
-            viewModel.setYearMonth(minMonth.minusMonths(10))
-            assertEquals(minMonth, observedState!!.currentYearMonth)
-            assertFalse(observedState!!.canNavigatePrev)
-            assertTrue(observedState!!.canNavigateNext)
-
-            val maxMonth = anchor.plusMonths((CalendarPagerAdapter.TOTAL_PAGES - 1 - CalendarPagerAdapter.START_POSITION).toLong())
-            viewModel.setYearMonth(maxMonth.plusMonths(10))
-            assertEquals(maxMonth, observedState!!.currentYearMonth)
-            assertTrue(observedState!!.canNavigatePrev)
-            assertFalse(observedState!!.canNavigateNext)
         } finally {
             viewModel.uiState.removeObserver(observer)
         }

@@ -105,9 +105,8 @@ class CalendarViewModel(
     }
 
     fun setYearMonth(yearMonth: YearMonth) {
-        val clamped = clampYearMonth(yearMonth)
-        if (_displayedYearMonth.value != clamped) {
-            _displayedYearMonth.value = clamped
+        if (_displayedYearMonth.value != yearMonth) {
+            _displayedYearMonth.value = yearMonth
         }
     }
 
@@ -119,14 +118,6 @@ class CalendarViewModel(
         val baseDays = CalendarMonthHelper.buildMonthDays(yearMonth, locale, today)
         val headerTitle = CalendarMonthHelper.formatMonthHeader(yearMonth, locale)
         val weekdayHeaders = CalendarMonthHelper.getWeekdayHeaders(locale)
-        if (baseDays.isEmpty()) {
-            return CalendarMonth(
-                yearMonth = yearMonth,
-                headerTitle = headerTitle,
-                weekdayHeaders = weekdayHeaders,
-                days = emptyList()
-            )
-        }
 
         val summaries = getCalendarMonthUseCase(
             gridStartDate = baseDays.first().date,
@@ -168,12 +159,6 @@ class CalendarViewModel(
         StatusDotCategory.MOOD -> StatusDotType.MOOD
         StatusDotCategory.WELLNESS -> StatusDotType.WELLNESS
         StatusDotCategory.NOTE -> StatusDotType.NOTE
-    }
-
-    private fun clampYearMonth(yearMonth: YearMonth): YearMonth = when {
-        yearMonth.isBefore(minYearMonth) -> minYearMonth
-        yearMonth.isAfter(maxYearMonth) -> maxYearMonth
-        else -> yearMonth
     }
 
     private companion object {

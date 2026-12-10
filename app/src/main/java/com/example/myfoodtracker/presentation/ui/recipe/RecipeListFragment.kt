@@ -58,7 +58,7 @@ class RecipeListFragment : Fragment(),
 
         setFragmentResultListener(REQUEST_RECIPE_SAVED) { _, bundle ->
             val name = bundle.getString(EXTRA_RECIPE_NAME).orEmpty()
-            if (!isAdded || name.isBlank()) return@setFragmentResultListener
+            if (name.isBlank()) return@setFragmentResultListener
             val message = getString(R.string.recipe_saved_format, name)
             Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
             binding.root.announceForAccessibility(message)
@@ -83,7 +83,6 @@ class RecipeListFragment : Fragment(),
             .setNegativeButton(getString(R.string.action_cancel), null)
             .setPositiveButton(getString(R.string.action_delete)) { _, _ ->
                 viewModel.deleteRecipe(recipe.id)
-                if (!isAdded) return@setPositiveButton
                 val message = getString(R.string.recipe_deleted_format, recipe.name)
                 Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
                 binding.root.announceForAccessibility(message)
@@ -92,7 +91,6 @@ class RecipeListFragment : Fragment(),
     }
 
     private fun openRecipeDetailDialog(recipe: Recipe) {
-        if (!isAdded) return
         val ingredientTemplate = getString(R.string.recipe_detail_ingredient_line)
         val ingredientLines = recipe.ingredients.joinToString("\n") { ingredient ->
             RecipeDetailFormatter.formatIngredientLine(
@@ -116,7 +114,6 @@ class RecipeListFragment : Fragment(),
     }
 
     override fun onLogRecipeRequested(recipeId: String) {
-        if (!isAdded) return
         val recipe = viewModel.recipes.value?.firstOrNull { it.id == recipeId }
         if (recipe == null) {
             Snackbar.make(
@@ -130,7 +127,6 @@ class RecipeListFragment : Fragment(),
     }
 
     private fun openLogDialog(recipe: Recipe) {
-        if (!isAdded) return
         val date = activeDate
         if (date.isNullOrBlank()) {
             Snackbar.make(

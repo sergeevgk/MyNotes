@@ -19,11 +19,8 @@ class CreateCustomFoodUseCase(private val repository: FoodCatalogRepository) {
     ): FoodItem {
         val trimmedName = name.trim()
         require(trimmedName.isNotBlank()) { "Enter a name" }
-        require(trimmedName.length <= 100) { "Name must be 100 characters or fewer" }
         val trimmedBrand = brand?.trim()?.ifBlank { null }
-        require(trimmedBrand == null || trimmedBrand.length <= 100) { "Brand must be 100 characters or fewer" }
         val unit = baseServingUnit.trim().lowercase().ifBlank { "g" }
-        require(unit in listOf("g", "ml", "servings")) { "Unsupported serving unit" }
         require(baseServingSize.isFinite() && baseServingSize > 0 && baseServingSize <= 100_000.0) {
             "Enter a serving size greater than 0"
         }

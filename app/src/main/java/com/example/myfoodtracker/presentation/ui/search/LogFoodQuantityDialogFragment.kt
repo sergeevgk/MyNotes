@@ -72,7 +72,7 @@ class LogFoodQuantityDialogFragment : DialogFragment() {
                     ?.replace(',', '.')
                     ?.toDoubleOrNull()
                 var valid = true
-                if (quantity == null || !quantity.isFinite() || quantity <= 0) {
+                if (quantity == null || quantity <= 0) {
                     binding.tilLogFoodQuantity.error = getString(R.string.log_food_error_quantity)
                     valid = false
                 } else {
@@ -80,12 +80,6 @@ class LogFoodQuantityDialogFragment : DialogFragment() {
                 }
                 val slot = binding.spinnerLogFoodSlot.text?.toString()?.trim()?.uppercase()
                     ?: "BREAKFAST"
-                if (slot !in slots) {
-                    binding.tilLogFoodSlot.error = getString(R.string.log_food_error_slot)
-                    valid = false
-                } else {
-                    binding.tilLogFoodSlot.error = null
-                }
                 if (!valid) return@setOnClickListener
                 val listener = parentFragment as? Listener ?: activity as? Listener
                 listener?.onLogFoodConfirmed(
@@ -107,7 +101,7 @@ class LogFoodQuantityDialogFragment : DialogFragment() {
             ?.replace(',', '.')
             ?.toDoubleOrNull()
         val unit = binding.spinnerLogFoodUnit.text?.toString()?.trim()?.lowercase().toServingUnit()
-        if (quantity == null || !quantity.isFinite() || quantity <= 0) {
+        if (quantity == null || quantity <= 0) {
             binding.tvLogFoodPreview.text = getString(
                 R.string.log_food_preview_format, 0.0, 0.0, 0.0, 0.0
             )

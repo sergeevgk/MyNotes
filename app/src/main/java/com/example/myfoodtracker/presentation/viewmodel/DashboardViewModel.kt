@@ -107,11 +107,7 @@ class DashboardViewModel(
         mealSlot: String
     ) {
         val date = _uiState.value?.activeDate ?: LocalDate.now()
-        try {
-            logQuickAddUseCase(name, calories, proteinG, carbsG, fatG, mealSlot, date.toString())
-        } catch (e: IllegalArgumentException) {
-            return
-        }
+        logQuickAddUseCase(name, calories, proteinG, carbsG, fatG, mealSlot, date.toString())
         selectDate(date)
     }
 
@@ -122,11 +118,7 @@ class DashboardViewModel(
         mealSlot: String
     ) {
         val date = _uiState.value?.activeDate ?: LocalDate.now()
-        try {
-            logFoodEntryUseCase(food, quantity, unit, mealSlot, date.toString())
-        } catch (e: IllegalArgumentException) {
-            return
-        }
+        logFoodEntryUseCase(food, quantity, unit, mealSlot, date.toString())
         selectDate(date)
     }
 

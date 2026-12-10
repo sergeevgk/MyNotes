@@ -121,7 +121,7 @@ class SaveDailyRecordUseCaseTest {
         assertEquals("pleasant", savedEntry.mood)
         assertEquals("well_rested", savedEntry.sleepQuality)
         assertEquals("high", savedEntry.energyLevel)
-        assertEquals(listOf("Cramps", "HEADACHE"), savedEntry.symptoms)
+        assertEquals(listOf("cramps", "headache"), savedEntry.symptoms)
     }
 
     private class RecordingDailyEntryRepository : DailyEntryRepository {

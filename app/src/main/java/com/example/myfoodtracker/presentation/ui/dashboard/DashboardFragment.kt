@@ -101,7 +101,6 @@ class DashboardFragment : Fragment(),
 
             viewModel.selectDate(parsed)
 
-            if (!isAdded) return@setFragmentResultListener
             val root = _binding?.root ?: return@setFragmentResultListener
             val message = getString(R.string.log_recipe_logged_format, name, slot)
             Snackbar.make(root, message, Snackbar.LENGTH_SHORT).show()
@@ -379,7 +378,6 @@ class DashboardFragment : Fragment(),
     }
 
     private fun playWaterTapFeedback() {
-        if (!isAdded) return
         binding.progressWater.animate()
             .scaleX(1.06f)
             .scaleY(1.06f)
@@ -409,20 +407,17 @@ class DashboardFragment : Fragment(),
     }
 
     private fun showFoodSearchSheet() {
-        if (!isAdded) return
         val date = viewModel.uiState.value?.activeDate ?: LocalDate.now()
         FoodSearchBottomSheet.newInstance(date.toString())
             .show(childFragmentManager, "FOOD_SEARCH_SHEET")
     }
 
     override fun onFoodSelected(food: FoodItem) {
-        if (!isAdded) return
         LogFoodQuantityDialogFragment.newInstance(food)
             .show(childFragmentManager, "LOG_FOOD_QUANTITY")
     }
 
     override fun onQuickAddRequested() {
-        if (!isAdded) return
         showQuickAddDialog()
     }
 
@@ -432,7 +427,6 @@ class DashboardFragment : Fragment(),
         unit: ServingUnit,
         slot: String
     ) {
-        if (!isAdded) return
         viewModel.logFoodEntry(food, quantity, unit, slot)
         val unitLabel = when (unit) {
             ServingUnit.G -> "g"
@@ -455,7 +449,6 @@ class DashboardFragment : Fragment(),
     }
 
     private fun showQuickAddDialog() {
-        if (!isAdded) return
         val dialogBinding = DialogQuickAddLogBinding.inflate(layoutInflater)
         val slots = listOf("BREAKFAST", "LUNCH", "DINNER", "SNACK")
         dialogBinding.spinnerMealSlot.setAdapter(
@@ -488,15 +481,9 @@ class DashboardFragment : Fragment(),
             if (!valid || calories == null || protein == null || carbs == null || fat == null) return@setOnClickListener
 
             val slot = dialogBinding.spinnerMealSlot.text?.toString()?.trim()?.uppercase() ?: "BREAKFAST"
-            if (slot !in slots) {
-                dialogBinding.tilMealSlot.error = getString(R.string.quick_add_error_slot)
-                return@setOnClickListener
-            }
-            dialogBinding.tilMealSlot.error = null
 
             viewModel.logQuickAdd(name.trim(), calories, protein, carbs, fat, slot)
             dialog.dismiss()
-            if (!isAdded) return@setOnClickListener
             binding.root.announceForAccessibility(
                 getString(
                     R.string.quick_add_logged_format,
@@ -518,7 +505,7 @@ class DashboardFragment : Fragment(),
             return 0.0
         }
         val value = trimmed.toDoubleOrNull()
-        if (value == null || !value.isFinite() || value < 0) {
+        if (value == null) {
             layout.error = getString(R.string.quick_add_error_number)
             return null
         }
@@ -527,7 +514,6 @@ class DashboardFragment : Fragment(),
     }
 
     private fun showUndoSnackbar(deleted: MealEntry) {
-        if (!isAdded) return
         val foodName = deleted.foods.firstOrNull()?.name
             ?: getString(R.string.meal_fallback_name)
         binding.root.announceForAccessibility(
@@ -539,9 +525,7 @@ class DashboardFragment : Fragment(),
             5000
         )
             .setAction(getString(R.string.action_undo)) {
-                if (!isAdded) return@setAction
                 viewModel.restoreLastDeleted()
-                if (!isAdded) return@setAction
                 binding.root.announceForAccessibility(
                     getString(R.string.a11y_restored, foodName, deleted.title)
                 )

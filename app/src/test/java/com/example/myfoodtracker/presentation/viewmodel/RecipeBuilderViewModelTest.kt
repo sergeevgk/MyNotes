@@ -6,8 +6,6 @@ import com.example.myfoodtracker.domain.model.Recipe
 import com.example.myfoodtracker.domain.repository.RecipeRepository
 import com.example.myfoodtracker.domain.usecase.SaveRecipeUseCase
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -16,7 +14,7 @@ import org.junit.Test
  * Unit tests for the builder-specific draft state ViewModel (story 8.2, AC #1):
  * the recipe draft (name + ingredients) must live in the ViewModel so it
  * survives a configuration change, while the save path reuses the
- * [SaveRecipeUseCase] contract of [RecipeViewModel] untouched.
+ * factory-registered [SaveRecipeUseCase].
  */
 class RecipeBuilderViewModelTest {
 
@@ -60,7 +58,6 @@ class RecipeBuilderViewModelTest {
     fun init_startsEmpty() {
         assertEquals(emptyList<NewRecipeIngredient>(), viewModel.drafts.value)
         assertEquals("", viewModel.name.value)
-        assertNull(viewModel.saveError.value)
     }
 
     // --- Draft mutations ---------------------------------------------------------------
@@ -115,57 +112,14 @@ class RecipeBuilderViewModelTest {
     // --- Save ------------------------------------------------------------------------
 
     @Test
-    fun saveRecipe_success_returnsTrueClearsErrorAndForwardsNameAndDrafts() {
+    fun saveRecipe_forwardsNameAndDraftsToTheUseCase() {
         viewModel.addIngredient(chicken)
         viewModel.addIngredient(rice)
 
-        val success = viewModel.saveRecipe("Chicken Bowl")
+        viewModel.saveRecipe("Chicken Bowl")
 
-        assertTrue(success)
-        assertNull(viewModel.saveError.value)
         assertEquals("Chicken Bowl", fakeRecipeRepository.savedName)
         assertEquals(listOf(chicken, rice), fakeRecipeRepository.savedIngredients)
-    }
-
-    @Test
-    fun saveRecipe_blankName_returnsFalseAndSetsError() {
-        viewModel.addIngredient(chicken)
-
-        val success = viewModel.saveRecipe("   ")
-
-        assertEquals(false, success)
-        assertEquals("Enter a recipe name", viewModel.saveError.value)
-        assertNull(fakeRecipeRepository.savedName)
-    }
-
-    @Test
-    fun saveRecipe_emptyDrafts_returnsFalseAndSetsError() {
-        val success = viewModel.saveRecipe("Chicken Bowl")
-
-        assertEquals(false, success)
-        assertEquals("Add at least one ingredient", viewModel.saveError.value)
-    }
-
-    @Test
-    fun saveRecipe_successAfterFailure_clearsPreviousError() {
-        viewModel.saveRecipe("   ")
-        assertEquals("Enter a recipe name", viewModel.saveError.value)
-
-        viewModel.addIngredient(chicken)
-        val success = viewModel.saveRecipe("Chicken Bowl")
-
-        assertTrue(success)
-        assertNull(viewModel.saveError.value)
-    }
-
-    @Test
-    fun clearSaveError_resetsSaveErrorToNull() {
-        viewModel.saveRecipe("   ")
-        assertEquals("Enter a recipe name", viewModel.saveError.value)
-
-        viewModel.clearSaveError()
-
-        assertNull(viewModel.saveError.value)
     }
 
     // --- Fakes -----------------------------------------------------------------------

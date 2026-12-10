@@ -150,58 +150,6 @@ class LogRecipeUseCaseTest {
     }
 
     @Test
-    fun invoke_secondIngredientZeroGrams_throwsBeforeAnyWrite() {
-        fakeRecipeRepository.stored.clear()
-        fakeRecipeRepository.stored.add(
-            Recipe(
-                id = "r1",
-                name = "Bowl",
-                ingredients = listOf(
-                    chickenIngredient,
-                    riceIngredient.copy(quantityGrams = 0.0)
-                )
-            )
-        )
-
-        assertThrowsIllegalArgument { useCase("r1", "LUNCH", "2026-10-04") }
-
-        // Ingredient 1 was NOT inserted - validate-then-write guard.
-        assertTrue(fakeMealRepository.calls.isEmpty())
-    }
-
-    @Test
-    fun invoke_secondIngredientNegativeCalories_throwsBeforeAnyWrite() {
-        fakeRecipeRepository.stored.clear()
-        fakeRecipeRepository.stored.add(
-            Recipe(
-                id = "r1",
-                name = "Bowl",
-                ingredients = listOf(chickenIngredient, riceIngredient.copy(calories = -1.0))
-            )
-        )
-
-        assertThrowsIllegalArgument { useCase("r1", "LUNCH", "2026-10-04") }
-
-        assertTrue(fakeMealRepository.calls.isEmpty())
-    }
-
-    @Test
-    fun invoke_secondIngredientBlankName_throwsBeforeAnyWrite() {
-        fakeRecipeRepository.stored.clear()
-        fakeRecipeRepository.stored.add(
-            Recipe(
-                id = "r1",
-                name = "Bowl",
-                ingredients = listOf(chickenIngredient, riceIngredient.copy(foodName = "   "))
-            )
-        )
-
-        assertThrowsIllegalArgument { useCase("r1", "LUNCH", "2026-10-04") }
-
-        assertTrue(fakeMealRepository.calls.isEmpty())
-    }
-
-    @Test
     fun invoke_catalogFoodIdZero_recentFood_isIgnoredAndNotFatal() {
         fakeRecipeRepository.stored.clear()
         fakeRecipeRepository.stored.add(

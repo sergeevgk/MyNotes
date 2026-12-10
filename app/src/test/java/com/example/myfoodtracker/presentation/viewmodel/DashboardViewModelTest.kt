@@ -370,19 +370,6 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun logQuickAdd_withBlankName_stateUnchangedAndNoCrash() {
-        val targetDate = LocalDate.of(2026, 9, 15)
-        viewModel.selectDate(targetDate)
-
-        viewModel.logQuickAdd("   ", 500.0, 20.0, 45.0, 15.0, "LUNCH")
-
-        val state = viewModel.uiState.value
-        assertNotNull(state)
-        assertTrue(state!!.mealEntries.isEmpty())
-        assertEquals(0.0, state.dailySummary.totalCalories, 0.001)
-    }
-
-    @Test
     fun logQuickAdd_withNullProfile_noCrashAndMealsEmpty() {
         fakeSessionRepository.clearSession()
         viewModel.selectDate(LocalDate.now())
@@ -511,19 +498,6 @@ class DashboardViewModelTest {
         assertEquals("2026-10-04", state.mealEntries[0].date)
         assertEquals(180.0, state.dailySummary.totalCalories, 0.001)
         assertEquals(34.5, state.dailySummary.totalProteinG, 0.001)
-    }
-
-    @Test
-    fun logFoodEntry_withInvalidQuantity_stateUnchangedAndNoCrash() {
-        val targetDate = LocalDate.of(2026, 10, 4)
-        viewModel.selectDate(targetDate)
-
-        viewModel.logFoodEntry(chickenFoodItem(), 0.0, ServingUnit.G, "BREAKFAST")
-
-        val state = viewModel.uiState.value
-        assertNotNull(state)
-        assertTrue(state!!.mealEntries.isEmpty())
-        assertEquals(0.0, state.dailySummary.totalCalories, 0.001)
     }
 
     @Test

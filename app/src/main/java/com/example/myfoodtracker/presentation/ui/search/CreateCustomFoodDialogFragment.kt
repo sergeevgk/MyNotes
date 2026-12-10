@@ -96,7 +96,7 @@ class CreateCustomFoodDialogFragment : DialogFragment() {
                 } else {
                     binding.tilCustomFoodName.error = null
                 }
-                if (servingSize == null || !servingSize.isFinite() || servingSize <= 0) {
+                if (servingSize == null || servingSize <= 0) {
                     binding.tilCustomFoodServingSize.error =
                         getString(R.string.custom_food_error_serving_size)
                     valid = false
@@ -136,7 +136,7 @@ class CreateCustomFoodDialogFragment : DialogFragment() {
             return null
         }
         val value = trimmed.replace(',', '.').toDoubleOrNull()
-        return if (value == null || !value.isFinite() || value < 0) {
+        return if (value == null) {
             field.error = getString(R.string.custom_food_error_number)
             null
         } else {

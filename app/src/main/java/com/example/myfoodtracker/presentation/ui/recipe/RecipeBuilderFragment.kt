@@ -45,7 +45,6 @@ class RecipeBuilderFragment : Fragment(),
         super.onViewCreated(view, savedInstanceState)
 
         adapter = RecipeIngredientAdapter { position ->
-            viewModel.clearSaveError()
             binding.tvDraftsError.visibility = View.GONE
             viewModel.removeIngredient(position)
         }
@@ -58,7 +57,6 @@ class RecipeBuilderFragment : Fragment(),
         binding.etRecipeName.setSelection(binding.etRecipeName.text?.length ?: 0)
         binding.etRecipeName.doAfterTextChanged { text ->
             viewModel.setName(text?.toString().orEmpty())
-            viewModel.clearSaveError()
             binding.tilRecipeName.error = null
         }
 
@@ -66,30 +64,12 @@ class RecipeBuilderFragment : Fragment(),
             refreshDrafts(drafts)
         }
 
-        viewModel.saveError.observe(viewLifecycleOwner) { error ->
-            if (error != null) {
-                if (error == getString(R.string.recipe_error_name) || binding.etRecipeName.text.isNullOrBlank()) {
-                    if (binding.etRecipeName.text.isNullOrBlank()) {
-                        binding.tilRecipeName.error = error
-                    }
-                } else {
-                    binding.tvDraftsError.text = error
-                    binding.tvDraftsError.visibility = View.VISIBLE
-                }
-            } else {
-                binding.tilRecipeName.error = null
-                binding.tvDraftsError.visibility = View.GONE
-            }
-        }
-
         binding.btnAddIngredient.setOnClickListener {
-            if (!isAdded) return@setOnClickListener
             FoodSearchBottomSheet.newInstance(LocalDate.now().toString(), showQuickAdd = false)
                 .show(childFragmentManager, "RECIPE_INGREDIENT_SEARCH")
         }
 
         binding.btnSaveRecipe.setOnClickListener {
-            if (!isAdded) return@setOnClickListener
             val name = binding.etRecipeName.text?.toString().orEmpty()
             var valid = true
             if (name.isBlank()) {
@@ -106,21 +86,18 @@ class RecipeBuilderFragment : Fragment(),
                 binding.tvDraftsError.visibility = View.GONE
             }
             if (!valid) return@setOnClickListener
-            if (viewModel.saveRecipe(name)) {
-                setFragmentResult(REQUEST_RECIPE_SAVED, bundleOf(EXTRA_RECIPE_NAME to name.trim()))
-                findNavController().popBackStack()
-            }
+            viewModel.saveRecipe(name)
+            setFragmentResult(REQUEST_RECIPE_SAVED, bundleOf(EXTRA_RECIPE_NAME to name.trim()))
+            findNavController().popBackStack()
         }
     }
 
     override fun onFoodSelected(food: FoodItem) {
-        if (!isAdded) return
         RecipeIngredientQuantityDialogFragment.newInstance(food)
             .show(childFragmentManager, "RECIPE_INGREDIENT_QUANTITY")
     }
 
     override fun onQuickAddRequested() {
-        if (!isAdded) return
         Snackbar.make(
             binding.root,
             getString(R.string.recipe_quick_add_unavailable),
@@ -129,14 +106,11 @@ class RecipeBuilderFragment : Fragment(),
     }
 
     override fun onIngredientConfirmed(food: FoodItem, quantity: Double, unit: ServingUnit) {
-        if (!isAdded) return
-        viewModel.clearSaveError()
         binding.tvDraftsError.visibility = View.GONE
         viewModel.addIngredient(NewRecipeIngredient.fromFoodItem(food, quantity, unit))
     }
 
     private fun refreshDrafts(drafts: List<NewRecipeIngredient>) {
-        if (_binding == null) return
         adapter.submitList(drafts)
         if (drafts.isEmpty()) {
             binding.tvEmptyIngredients.visibility = View.VISIBLE

@@ -21,12 +21,13 @@ class SaveDailyRecordUseCase(
         freeformNote: String?,
         nowMillis: Long = System.currentTimeMillis()
     ) {
-        val normalizedMood = mood?.trim()?.takeIf { it.isNotEmpty() }
-        val normalizedSleep = sleepQuality?.trim()?.takeIf { it.isNotEmpty() }
-        val normalizedEnergy = energyLevel?.trim()?.takeIf { it.isNotEmpty() }
+        val normalizedMood = mood?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
+        val normalizedSleep = sleepQuality?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
+        val normalizedEnergy = energyLevel?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
         val normalizedSymptoms = symptoms
             .mapNotNull { symptom -> symptom.trim().takeIf { it.isNotEmpty() } }
-            .distinctBy { it.lowercase(Locale.ROOT) }
+            .map { it.lowercase(Locale.ROOT) }
+            .distinct()
         val normalizedNote = freeformNote?.takeIf { it.isNotBlank() }
 
         val entry = if (

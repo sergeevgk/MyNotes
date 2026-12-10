@@ -11,9 +11,9 @@ import com.example.myfoodtracker.domain.usecase.SaveRecipeUseCase
  * plus chosen ingredients) so it survives a configuration change — the
  * Fragment owns no draft state (story 8.2, AC #1).
  *
- * Saving reuses the factory-registered [SaveRecipeUseCase]; the
- * try/catch-`IllegalArgumentException` → error-`LiveData` contract mirrors
- * [RecipeViewModel.saveRecipe]. The ViewModel stays Context-free and
+ * Saving reuses the factory-registered [SaveRecipeUseCase]; the Fragment
+ * pre-validates name and drafts, so the use case's `IllegalArgumentException`
+ * contract is the sole boundary. The ViewModel stays Context-free and
  * synchronous (no coroutines).
  */
 class RecipeBuilderViewModel(
@@ -25,9 +25,6 @@ class RecipeBuilderViewModel(
 
     private val _name = MutableLiveData("")
     val name: LiveData<String> = _name
-
-    private val _saveError = MutableLiveData<String?>(null)
-    val saveError: LiveData<String?> = _saveError
 
     fun addIngredient(ingredient: NewRecipeIngredient) {
         _drafts.value = _drafts.value.orEmpty() + ingredient
@@ -43,23 +40,8 @@ class RecipeBuilderViewModel(
         _name.value = name
     }
 
-    fun clearSaveError() {
-        _saveError.value = null
-    }
-
-    /**
-     * Saves the draft held in [drafts] under the caller-supplied [name].
-     * Returns `true` on success; on failure returns `false` and exposes the
-     * use case's `IllegalArgumentException` message through [saveError].
-     */
-    fun saveRecipe(name: String): Boolean {
-        return try {
-            saveRecipeUseCase(name, _drafts.value.orEmpty())
-            _saveError.value = null
-            true
-        } catch (e: IllegalArgumentException) {
-            _saveError.value = e.message
-            false
-        }
+    /** Saves the draft held in [drafts] under the caller-supplied [name]. */
+    fun saveRecipe(name: String) {
+        saveRecipeUseCase(name, _drafts.value.orEmpty())
     }
 }

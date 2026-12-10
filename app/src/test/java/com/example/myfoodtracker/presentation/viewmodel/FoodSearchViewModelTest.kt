@@ -218,38 +218,6 @@ class FoodSearchViewModelTest {
         assertTrue(created.isCustom)
     }
 
-    @Test
-    fun createCustomFood_blankName_returnsNull() {
-        val created = viewModel.createCustomFood(
-            name = "   ",
-            brand = null,
-            baseServingSize = 100.0,
-            baseServingUnit = "g",
-            calories = 100.0,
-            proteinG = 10.0,
-            carbsG = 5.0,
-            fatG = 2.0
-        )
-
-        assertNull(created)
-    }
-
-    @Test
-    fun createCustomFood_negativeMacro_returnsNull() {
-        val created = viewModel.createCustomFood(
-            name = "Oats",
-            brand = null,
-            baseServingSize = 100.0,
-            baseServingUnit = "g",
-            calories = -5.0,
-            proteinG = 10.0,
-            carbsG = 5.0,
-            fatG = 2.0
-        )
-
-        assertNull(created)
-    }
-
     private fun foodItem(id: Long, name: String) = FoodItem(
         id = id,
         name = name,

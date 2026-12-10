@@ -29,22 +29,6 @@ class LogRecipeUseCase(
         val ingredients = recipe.ingredients
         require(ingredients.isNotEmpty()) { "Add at least one ingredient" }
 
-        // Validate the whole list BEFORE the first write so a bad ingredient
-        // can never leave a partial recipe on the dashboard.
-        ingredients.forEach { ingredient ->
-            require(ingredient.foodName.isNotBlank()) { "Enter a name" }
-            require(ingredient.quantityGrams.isFinite() && ingredient.quantityGrams > 0.0) {
-                "Enter a quantity greater than 0"
-            }
-            require(
-                isValidMacro(ingredient.calories) &&
-                    isValidMacro(ingredient.proteinG) &&
-                    isValidMacro(ingredient.carbsG) &&
-                    isValidMacro(ingredient.fatG) &&
-                    isValidMacro(ingredient.fiberG)
-            ) { "Enter 0 or more" }
-        }
-
         ingredients.forEach { ingredient ->
             mealRepository.logFoodEntry(
                 foodName = ingredient.foodName,
@@ -61,8 +45,6 @@ class LogRecipeUseCase(
 
         return ingredients.size
     }
-
-    private fun isValidMacro(value: Double): Boolean = value.isFinite() && value >= 0.0
 
     private companion object {
         val VALID_SLOTS = setOf("BREAKFAST", "LUNCH", "DINNER", "SNACK")

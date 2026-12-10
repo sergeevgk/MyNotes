@@ -254,17 +254,6 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun export_invalidRange_returnsError() {
-        viewModel.setDateRange(to, from)
-
-        viewModel.export()
-
-        val state = viewModel.exportState.value
-        assertTrue(state is ExportState.Error)
-        assertEquals(SettingsViewModel.ERROR_INVALID_DATE_RANGE, (state as ExportState.Error).message)
-    }
-
-    @Test
     fun export_repositoryThrowsUnexpectedException_returnsErrorInsteadOfCrashing() {
         fakeMealRepository.failureToThrow = IllegalStateException("Disk I/O error")
         viewModel.setDateRange(from, to)

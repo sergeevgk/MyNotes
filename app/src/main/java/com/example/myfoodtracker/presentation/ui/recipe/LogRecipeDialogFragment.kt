@@ -67,11 +67,6 @@ class LogRecipeDialogFragment : DialogFragment() {
             dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
                 val slot = binding.spinnerLogRecipeSlot.text?.toString()?.trim()?.uppercase()
                     ?: "BREAKFAST"
-                if (slot !in slots) {
-                    binding.tilLogRecipeSlot.error = getString(R.string.log_food_error_slot)
-                    return@setOnClickListener
-                }
-                binding.tilLogRecipeSlot.error = null
 
                 val listener = parentFragment as? Listener ?: activity as? Listener
                 val error = listener?.onLogRecipeConfirmed(recipeId, slot)

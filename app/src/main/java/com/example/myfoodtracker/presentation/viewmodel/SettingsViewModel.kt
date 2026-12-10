@@ -123,8 +123,7 @@ class SettingsViewModel(
      * never touches [CyclePreferencesStore] — no silent clamping.
      */
     fun onBaselineCycleLengthChanged(rawInput: String) {
-        val trimmed = rawInput.trim()
-        val parsed = trimmed.toIntOrNull()
+        val parsed = rawInput.toIntOrNull()
         val isValid = parsed != null &&
             parsed in CycleDefaults.MIN_CYCLE_LENGTH_DAYS..CycleDefaults.MAX_CYCLE_LENGTH_DAYS
         if (!isValid) {
@@ -151,8 +150,7 @@ class SettingsViewModel(
      * never touches [CyclePreferencesStore] — no silent clamping.
      */
     fun onBaselinePeriodDurationChanged(rawInput: String) {
-        val trimmed = rawInput.trim()
-        val parsed = trimmed.toIntOrNull()
+        val parsed = rawInput.toIntOrNull()
         val isValid = parsed != null &&
             parsed in CycleDefaults.MIN_PERIOD_DURATION_DAYS..CycleDefaults.MAX_PERIOD_DURATION_DAYS
         if (!isValid) {
@@ -367,17 +365,9 @@ class SettingsViewModel(
             _exportState.value = ExportState.Error(ERROR_NO_ACTIVE_PROFILE)
             return
         }
-        if (range.from.isAfter(range.to)) {
-            _exportState.value = ExportState.Error(ERROR_INVALID_DATE_RANGE)
-            return
-        }
         val selectedFormat = _format.value ?: ExportFormat.CSV
         val payload = try {
             exportLogsUseCase(selectedFormat, range.from, range.to)
-        } catch (e: IllegalArgumentException) {
-            logExportException(e, selectedFormat, range, activeProfile.id)
-            _exportState.value = ExportState.Error(e.message ?: ERROR_INVALID_DATE_RANGE)
-            return
         } catch (e: Exception) {
             logExportException(e, selectedFormat, range, activeProfile.id)
             _exportState.value = ExportState.Error(ERROR_EXPORT_FAILED)
@@ -478,7 +468,6 @@ class SettingsViewModel(
     companion object {
         private const val LOG_TAG = "SettingsViewModel"
         const val ERROR_NO_ACTIVE_PROFILE = "No active profile"
-        const val ERROR_INVALID_DATE_RANGE = "Invalid date range"
         const val ERROR_EXPORT_FAILED = "Export failed"
 
         /** First day of the current month → today, both inclusive. */

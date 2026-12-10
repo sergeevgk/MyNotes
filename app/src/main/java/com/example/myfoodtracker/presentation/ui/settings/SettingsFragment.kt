@@ -339,7 +339,6 @@ class SettingsFragment : Fragment() {
      * as a `content://` URI. A `file://` URI would throw `FileUriExposedException`.
      */
     private fun shareExport(payload: ExportPayload) {
-        if (!isAdded) return
         try {
             val file = fileWriter.writeToCache(payload.fileName, payload.content)
             val uri = fileWriter.contentUriFor(file)
@@ -370,7 +369,6 @@ class SettingsFragment : Fragment() {
      * confirmed a destination.
      */
     private fun startSaveToFile(payload: ExportPayload) {
-        if (!isAdded) return
         pendingSavePayload = payload
         try {
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -400,7 +398,6 @@ class SettingsFragment : Fragment() {
      * returns a URI.
      */
     private fun startBackup() {
-        if (!isAdded) return
         if (viewModel.restoreState.value is RestoreState.Invalid ||
             viewModel.restoreState.value is RestoreState.Error
         ) {
@@ -451,7 +448,6 @@ class SettingsFragment : Fragment() {
     }
 
     private fun launchRestorePicker() {
-        if (!isAdded) return
         if (viewModel.backupState.value is BackupState.Error) {
             viewModel.cancelBackup()
         }
@@ -468,7 +464,6 @@ class SettingsFragment : Fragment() {
 
     /** Copies the picked file into the cache and validates it before anything is touched. */
     private fun validateAndAskToRestore(uri: Uri) {
-        if (!isAdded) return
         viewModel.onRestoreValidating()
         val candidateName = resolveDisplayName(uri) ?: DEFAULT_CANDIDATE_NAME
         val validation = try {
@@ -491,7 +486,7 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showRestoreConfirmDialog(candidateName: String) {
-        if (!isAdded || restoreDialog?.isShowing == true) return
+        if (restoreDialog?.isShowing == true) return
         // The exact overwrite wording is required; the picked file's display name
         // is appended so the user knows what is about to be restored.
         val message = getString(R.string.restore_confirm_message) + "\n\n" + candidateName
@@ -511,7 +506,6 @@ class SettingsFragment : Fragment() {
         val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
         positiveButton.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger))
         positiveButton.setOnClickListener {
-            positiveButton.isEnabled = false
             stageRestore()
         }
     }
@@ -538,7 +532,7 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showRestartDialog() {
-        if (!isAdded || restoreDialog?.isShowing == true) return
+        if (restoreDialog?.isShowing == true) return
         // AC #6: the prompt must make clear that the local data is replaced.
         val message = getString(R.string.restore_restart_message) + "\n\n" +
             getString(R.string.restore_restart_message_replace_notice)
@@ -585,7 +579,6 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showRestoreError(reason: BackupErrorReason) {
-        if (!isAdded || _binding == null) return
         // The inline danger error is rendered by the restoreState observer from
         // the retained Invalid/Error state (survives rotation, AC #5); only the
         // TalkBack announcement happens here — no duplicate Snackbar noise.
@@ -595,7 +588,6 @@ class SettingsFragment : Fragment() {
     }
 
     private fun announceBackupRestoreError(messageResId: Int) {
-        if (!isAdded || _binding == null) return
         binding.root.announceForAccessibility(getString(messageResId))
     }
 
@@ -605,7 +597,6 @@ class SettingsFragment : Fragment() {
      * an active error.
      */
     private fun renderBackupRestoreError() {
-        if (!isAdded || _binding == null) return
         val errorMessage = when (val restore = viewModel.restoreState.value) {
             is RestoreState.Invalid -> getString(restoreErrorString(restore.reason))
             is RestoreState.Error -> getString(restoreErrorString(restore.reason))
@@ -623,18 +614,15 @@ class SettingsFragment : Fragment() {
 
     /** Renders the inline `@color/danger` error inside the Backup & Restore card. */
     private fun showBackupRestoreError(message: String) {
-        if (!isAdded || _binding == null) return
         binding.tvBackupRestoreError.text = message
         binding.tvBackupRestoreError.visibility = View.VISIBLE
     }
 
     private fun hideBackupRestoreError() {
-        if (!isAdded || _binding == null) return
         binding.tvBackupRestoreError.visibility = View.GONE
     }
 
     private fun showBackupSuccess(fileName: String) {
-        if (!isAdded) return
         binding.root.announceForAccessibility(
             getString(R.string.a11y_backup_success, fileName)
         )
@@ -663,7 +651,6 @@ class SettingsFragment : Fragment() {
      * is exempt from the warm-resume passcode lock while it is foregrounded.
      */
     private fun launchImportPicker() {
-        if (!isAdded) return
         try {
             warmResumeLockGate.markExternalPickerLaunched()
             openImportDocumentLauncher.launch(IMPORT_MIME_TYPES)
@@ -772,7 +759,6 @@ class SettingsFragment : Fragment() {
      * without a feedback loop.
      */
     private fun showImportConfirmDialog(state: HistoricalImportState.ConfirmRequired) {
-        if (!isAdded) return
         if (importDialog?.isShowing == true) {
             updateImportDialog(state)
             return
@@ -1047,7 +1033,6 @@ class SettingsFragment : Fragment() {
     // --- Feedback ------------------------------------------------------------------
 
     private fun showSuccess(payload: ExportPayload) {
-        if (!isAdded) return
         val formatLabel = getString(
             if (payload.format == ExportFormat.TXT) {
                 R.string.settings_format_txt
@@ -1074,14 +1059,12 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showMessage(message: String) {
-        if (!isAdded) return
         binding.root.announceForAccessibility(message)
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
     }
 
     private fun mapErrorMessage(message: String): String = when (message) {
         SettingsViewModel.ERROR_NO_ACTIVE_PROFILE -> getString(R.string.export_error_profile)
-        SettingsViewModel.ERROR_INVALID_DATE_RANGE -> getString(R.string.export_error_range)
         else -> getString(R.string.export_error_failed)
     }
 
