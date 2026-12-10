@@ -69,8 +69,8 @@ Offline-first Android personal journaling, period-tracking, and nutrition app (K
 
 ## Where things are
 
-- DI root: `app/src/main/java/com/example/myfoodtracker/di/AppModule.kt` — register all Koin `single`, `factory`, and `viewModel` bindings here; never scatter modules.
-- Main DB: `app/src/main/java/com/example/myfoodtracker/data/db/AppDatabase.kt` (v5) and `BackupDatabaseUseCase.kt` — any schema version bump must update `EXPECTED_USER_VERSION` and `REQUIRED_TABLES` in lockstep.
+- DI root: `app/src/main/java/com/example/mynotes/di/AppModule.kt` — register all Koin `single`, `factory`, and `viewModel` bindings here; never scatter modules.
+- Main DB: `app/src/main/java/com/example/mynotes/data/db/AppDatabase.kt` (v5) and `BackupDatabaseUseCase.kt` — any schema version bump must update `EXPECTED_USER_VERSION` and `REQUIRED_TABLES` in lockstep.
 - Architecture & UX contracts: `_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md` and `_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/` (`DESIGN.md`, `EXPERIENCE.md`).
 
 ## Conventions that differ from defaults

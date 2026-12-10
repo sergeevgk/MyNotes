@@ -1,0 +1,150 @@
+package com.example.mynotes.presentation.ui.recipe
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.os.bundleOf
+import androidx.core.widget.doAfterTextChanged
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.setFragmentResult
+import androidx.navigation.fragment.findNavController
+import com.example.mynotes.R
+import com.example.mynotes.databinding.FragmentRecipeBuilderBinding
+import com.example.mynotes.domain.model.FoodItem
+import com.example.mynotes.domain.model.RecipeIngredient
+import com.example.mynotes.domain.model.ServingUnit
+import com.example.mynotes.presentation.ui.recipe.RecipeListFragment.Companion.EXTRA_RECIPE_NAME
+import com.example.mynotes.presentation.ui.recipe.RecipeListFragment.Companion.REQUEST_RECIPE_SAVED
+import com.example.mynotes.presentation.ui.search.FoodSearchBottomSheet
+import com.example.mynotes.presentation.ui.search.LogFoodQuantityDialogFragment
+import com.example.mynotes.presentation.viewmodel.RecipeBuilderViewModel
+import com.google.android.material.snackbar.Snackbar
+import org.koin.androidx.viewmodel.ext.android.viewModel
+import java.time.LocalDate
+
+class RecipeBuilderFragment : Fragment(),
+    FoodSearchBottomSheet.Listener,
+    LogFoodQuantityDialogFragment.Listener {
+
+    private var _binding: FragmentRecipeBuilderBinding? = null
+    private val binding get() = _binding!!
+
+    private val viewModel: RecipeBuilderViewModel by viewModel()
+    private lateinit var adapter: RecipeIngredientAdapter
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentRecipeBuilderBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        adapter = RecipeIngredientAdapter { position ->
+            binding.tvDraftsError.visibility = View.GONE
+            viewModel.removeIngredient(position)
+        }
+        binding.rvRecipeIngredients.adapter = adapter
+
+        // Restore the draft name BEFORE attaching the text watcher, so the
+        // restoration does not clear the validation error or re-write into
+        // the ViewModel.
+        binding.etRecipeName.setText(viewModel.name.value.orEmpty())
+        binding.etRecipeName.setSelection(binding.etRecipeName.text?.length ?: 0)
+        binding.etRecipeName.doAfterTextChanged { text ->
+            viewModel.setName(text?.toString().orEmpty())
+            binding.tilRecipeName.error = null
+        }
+
+        viewModel.drafts.observe(viewLifecycleOwner) { drafts ->
+            refreshDrafts(drafts)
+        }
+
+        binding.btnAddIngredient.setOnClickListener {
+            FoodSearchBottomSheet.newInstance(LocalDate.now().toString(), showQuickAdd = false)
+                .show(childFragmentManager, "RECIPE_INGREDIENT_SEARCH")
+        }
+
+        binding.btnSaveRecipe.setOnClickListener {
+            val name = binding.etRecipeName.text?.toString().orEmpty()
+            var valid = true
+            if (name.isBlank()) {
+                binding.tilRecipeName.error = getString(R.string.recipe_error_name)
+                valid = false
+            } else {
+                binding.tilRecipeName.error = null
+            }
+            if (viewModel.drafts.value.orEmpty().isEmpty()) {
+                binding.tvDraftsError.text = getString(R.string.recipe_error_empty)
+                binding.tvDraftsError.visibility = View.VISIBLE
+                valid = false
+            } else {
+                binding.tvDraftsError.visibility = View.GONE
+            }
+            if (!valid) return@setOnClickListener
+            viewModel.saveRecipe(name)
+            setFragmentResult(REQUEST_RECIPE_SAVED, bundleOf(EXTRA_RECIPE_NAME to name.trim()))
+            findNavController().popBackStack()
+        }
+    }
+
+    override fun onFoodSelected(food: FoodItem) {
+        LogFoodQuantityDialogFragment.newInstance(
+            food = food,
+            showMealSlot = false,
+            titleRes = R.string.recipe_ingredient_quantity_title
+        ).show(childFragmentManager, "RECIPE_INGREDIENT_QUANTITY")
+    }
+
+    override fun onQuickAddRequested() {
+        Snackbar.make(
+            binding.root,
+            getString(R.string.recipe_quick_add_unavailable),
+            Snackbar.LENGTH_SHORT
+        ).show()
+    }
+
+    override fun onFoodQuantityConfirmed(
+        food: FoodItem,
+        quantity: Double,
+        unit: ServingUnit,
+        slot: String?
+    ) {
+        binding.tvDraftsError.visibility = View.GONE
+        viewModel.addIngredient(RecipeIngredient.fromFoodItem(food, quantity, unit))
+    }
+
+    private fun refreshDrafts(drafts: List<RecipeIngredient>) {
+        adapter.submitList(drafts)
+        if (drafts.isEmpty()) {
+            binding.tvEmptyIngredients.visibility = View.VISIBLE
+            binding.rvRecipeIngredients.visibility = View.GONE
+        } else {
+            binding.tvEmptyIngredients.visibility = View.GONE
+            binding.rvRecipeIngredients.visibility = View.VISIBLE
+            binding.tvDraftsError.visibility = View.GONE
+        }
+        val calories = drafts.sumOf { it.calories }
+        val protein = drafts.sumOf { it.proteinG }
+        val carbs = drafts.sumOf { it.carbsG }
+        val fat = drafts.sumOf { it.fatG }
+        binding.tvRecipeTotals.text = getString(
+            R.string.recipe_totals_format,
+            drafts.size,
+            calories,
+            protein,
+            carbs,
+            fat
+        )
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

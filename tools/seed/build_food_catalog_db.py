@@ -126,7 +126,7 @@ SEED_DIR = os.path.join(REPO_ROOT, "tools", "seed")
 CACHE_DIR = os.path.join(SEED_DIR, ".cache")
 SCHEMA_JSON = os.path.join(
     REPO_ROOT, "app", "schemas",
-    "com.example.myfoodtracker.data.db.FoodCatalogDatabase", "1.json")
+    "com.example.mynotes.data.db.FoodCatalogDatabase", "1.json")
 ASSET_DB = os.path.join(
     REPO_ROOT, "app", "src", "main", "assets", "databases", "food_catalog.db")
 

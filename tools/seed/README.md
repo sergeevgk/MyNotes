@@ -103,7 +103,7 @@ epoch) — rebuilds are byte-identical given identical inputs.
   above.
 - `catalog_foods.id` is sequential from 1 (BLS block, then OFF block);
   schema is generated from the Room-exported
-  `app/schemas/com.example.myfoodtracker.data.db.FoodCatalogDatabase/1.json`
+  `app/schemas/com.example.mynotes.data.db.FoodCatalogDatabase/1.json`
   plus the four `room_fts_content_sync_*` triggers mirrored from
   `FoodCatalogDatabase_Impl.createAllTables`. Schema stays at version 1 —
   never bump it for seed changes (a bump + destructive migration would wipe

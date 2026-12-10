@@ -7,7 +7,7 @@
 
     <fragment
         android:id="@+id/passcodeAuthFragment"
-        android:name="com.example.myfoodtracker.presentation.ui.auth.PasscodeAuthFragment"
+        android:name="com.example.mynotes.presentation.ui.auth.PasscodeAuthFragment"
         android:label="Unlock Profile">
         <action
             android:id="@+id/action_passcodeAuthFragment_to_calendarFragment"
@@ -18,7 +18,7 @@
 
     <fragment
         android:id="@+id/calendarFragment"
-        android:name="com.example.myfoodtracker.presentation.ui.calendar.CalendarFragment"
+        android:name="com.example.mynotes.presentation.ui.calendar.CalendarFragment"
         android:label="@string/calendar_title"
         tools:layout="@layout/fragment_calendar">
         <action
@@ -30,7 +30,7 @@
 
     <fragment
         android:id="@+id/dashboardFragment"
-        android:name="com.example.myfoodtracker.presentation.ui.dashboard.DashboardFragment"
+        android:name="com.example.mynotes.presentation.ui.dashboard.DashboardFragment"
         android:label="@string/nav_nutrition">
         <action
             android:id="@+id/action_dashboardFragment_to_passcodeAuthFragment"
@@ -44,7 +44,7 @@
 
     <fragment
         android:id="@+id/settingsFragment"
-        android:name="com.example.myfoodtracker.presentation.ui.settings.SettingsFragment"
+        android:name="com.example.mynotes.presentation.ui.settings.SettingsFragment"
         android:label="@string/settings_title">
         <action
             android:id="@+id/action_settingsFragment_to_passcodeAuthFragment"
@@ -55,7 +55,7 @@
 
     <fragment
         android:id="@+id/recipeListFragment"
-        android:name="com.example.myfoodtracker.presentation.ui.recipe.RecipeListFragment"
+        android:name="com.example.mynotes.presentation.ui.recipe.RecipeListFragment"
         android:label="@string/recipe_list_title">
         <argument
             android:name="activeDate"
@@ -67,7 +67,7 @@
 
     <fragment
         android:id="@+id/recipeBuilderFragment"
-        android:name="com.example.myfoodtracker.presentation.ui.recipe.RecipeBuilderFragment"
+        android:name="com.example.mynotes.presentation.ui.recipe.RecipeBuilderFragment"
         android:label="@string/recipe_builder_title" />
 
 </navigation>

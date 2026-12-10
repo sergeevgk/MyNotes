@@ -111,7 +111,7 @@ graph TD
 - **Binds:** `data/dao/FoodCatalogDao.kt`, `data/db/FoodCatalogDatabase.kt`
 - **Prevents:** High latency (`> 50ms`) full-table `LIKE` search scans on 50k+ food items.
 - **Rule:** Offline food autocomplete MUST use the Room `@Fts5` annotation with `contentEntity` auto-sync (Room-generated `room_fts_content_sync_*` triggers; never write to the FTS table directly — all writes go through `catalog_foods`). Prefix matching is per-term (`"term"*`); FTS5 is only available via `BundledSQLiteDriver` (`androidx.sqlite:sqlite-bundled`) because platform SQLite is not compiled with FTS5.
-- **Implemented (Story 3.1):** separate `food_catalog` database (read-only bundled content must not share `meals_database` version bumps, which would risk user data), `catalog_`-prefixed tables, `catalog_foods.id INTEGER AUTOINCREMENT` as FTS `content_rowid`, seed asset `app/src/main/assets/databases/food_catalog.db` (50,500 USDA FDC foods) loaded via `createFromAsset`, schema export `app/schemas/com.example.myfoodtracker.data.db.FoodCatalogDatabase/1.json`.
+- **Implemented (Story 3.1):** separate `food_catalog` database (read-only bundled content must not share `meals_database` version bumps, which would risk user data), `catalog_`-prefixed tables, `catalog_foods.id INTEGER AUTOINCREMENT` as FTS `content_rowid`, seed asset `app/src/main/assets/databases/food_catalog.db` (50,500 USDA FDC foods) loaded via `createFromAsset`, schema export `app/schemas/com.example.mynotes.data.db.FoodCatalogDatabase/1.json`.
 
 ### AD-9 — Unified `AppDatabase` & Non-Destructive Schema Migrations
 - **Binds:** `data/db/AppDatabase.kt`, `di/AppModule.kt`, `data/backup/DatabaseBackupManager.kt`, `domain/usecase/BackupDatabaseUseCase.kt`
@@ -175,7 +175,7 @@ graph TD
 ## Structural Seed
 
 ```text
-app/src/main/java/com/example/myfoodtracker/
+app/src/main/java/com/example/mynotes/
 ├── MainActivity.kt                        # 3-tab BottomNavigationView + destination visibility gate
 ├── MainApplication.kt
 ├── data/

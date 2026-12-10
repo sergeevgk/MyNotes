@@ -8,7 +8,7 @@ Execute the cleanup and simplification findings from the codebase efficiency aud
 > **Non-Negotiable Project Constraints (`AGENTS.md`):**
 > - **Zero Room schema version bump:** Keep `AppDatabase` at `version = 5`, `exportSchema = true`, and `BackupDatabaseUseCase.EXPECTED_USER_VERSION = 5` / `REQUIRED_TABLES` untouched. Unused legacy columns/tables (`users.passcode_hash`, `user_daily_goals`) remain inert in SQLite so existing databases and `.db` backups stay 100% compatible without a v5→v6 migration.
 > - **Pure Kotlin `domain/`:** Keep zero `android.*` or `androidx.*` imports inside `domain/` (`BiometricManager` and `BiometricPrompt` live strictly in `presentation/ui/`).
-> - **Single DI root:** Keep all Koin bindings consolidated in `app/src/main/java/com/example/myfoodtracker/di/AppModule.kt` and keep `BundledSQLiteDriver()` on `FoodCatalogDatabase`.
+> - **Single DI root:** Keep all Koin bindings consolidated in `app/src/main/java/com/example/mynotes/di/AppModule.kt` and keep `BundledSQLiteDriver()` on `FoodCatalogDatabase`.
 > - **No emulator execution:** Verify each phase via JVM unit tests (`testDebugUnitTest`) and APK compilation (`:app:assembleDebug`, `:app:assembleDebugAndroidTest`); defer interactive `BiometricPrompt` and UI checks to manual on-device testing.
 
 ---
@@ -173,7 +173,7 @@ Eliminate discarded full-table/full-day queries and merge copy-pasted dialogs, m
 Trim **~3,500+ lines** of dead, fake-testing, mock-echo, and 3x–4x duplicated tests while preserving full coverage of business logic, migrations, FTS5, backup/restore, cycle prediction, and historical import.
 
 ### 5.1 Delete 22 Low-Value / Obsolete Test Files
-*(Before deleting `CreateProfileUseCaseTest.kt`, move `FakeUserRepository` into a shared `app/src/test/java/com/example/myfoodtracker/testutil/FakeUserRepository.kt` if still needed by any retained test, or inline the minimal stub into `PasscodeAuthViewModelTest.kt`.)*
+*(Before deleting `CreateProfileUseCaseTest.kt`, move `FakeUserRepository` into a shared `app/src/test/java/com/example/mynotes/testutil/FakeUserRepository.kt` if still needed by any retained test, or inline the minimal stub into `PasscodeAuthViewModelTest.kt`.)*
 
 1. **Deleted feature & dead-code suites (8 files — removed alongside Phase 2):**
    - `domain/security/PasscodeHasherTest.kt` (132)

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.myfoodtracker"
+    namespace = "com.example.mynotes"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -13,7 +13,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.myfoodtracker"
+        applicationId = "com.example.mynotes"
         minSdk = 35
         targetSdk = 36
         versionCode = 1
