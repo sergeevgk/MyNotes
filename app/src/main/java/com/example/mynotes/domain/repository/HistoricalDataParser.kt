@@ -1,0 +1,12 @@
+package com.example.mynotes.domain.repository
+
+import com.example.mynotes.domain.model.HistoricalImportParseResult
+
+/**
+ * Parses the raw UTF-8 content of a user-picked CSV or JSON history file into
+ * validated domain rows. Implementations live in the data layer; the domain
+ * and presentation layers only see this interface (AD-1).
+ */
+interface HistoricalDataParser {
+    fun parse(rawContent: String, fileName: String? = null): HistoricalImportParseResult
+}

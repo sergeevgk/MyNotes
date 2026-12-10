@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MyFoodTracker"
+rootProject.name = "MyNotes"
 include(":app")

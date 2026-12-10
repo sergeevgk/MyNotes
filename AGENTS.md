@@ -53,7 +53,7 @@ commit `local.properties`.
 
 
 <!-- bmad:context -->
-<!-- Verified 2026-12-07 against b5d0093. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
+<!-- Verified 2026-12-09 against 490f3bf. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
 
 ## MyNotes
 
@@ -63,11 +63,14 @@ Offline-first Android personal journaling, period-tracking, and nutrition app (K
 
 - Keep all user data strictly local in Room; never add network calls, ad SDKs, analytics, or telemetry.
 - Never re-add `.fallbackToDestructiveMigration()` in `AppModule.kt`; write an explicit Room `Migration` in `AppDatabaseMigrations.ALL` and keep `exportSchema = true`.
+- Lock the app to portrait orientation; never add rotation/config-change state-survival ceremony (`onSaveInstanceState` draft bundles, `isChangingConfigurations` rotation guards, or ViewModel wrappers created solely for rotation).
+- TalkBack support is frozen: never add new custom accessibility formatters, dynamic TalkBack prose, or `announceForAccessibility` calls; keep only static `contentDescription` on icon-only buttons where Android Lint requires it.
+- Use AndroidX `BiometricPrompt` (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`) configurable in Settings (immediate `BiometricPrompt` confirmation on `ON -> OFF`) for App Lock — never add custom PIN keypads, PBKDF2/KDF hashing, or custom lockout trackers.
 
 ## Where things are
 
-- DI root: `app/src/main/java/com/example/myfoodtracker/di/AppModule.kt` — register all Koin `single`, `factory`, and `viewModel` bindings here; never scatter modules.
-- Main DB: `app/src/main/java/com/example/myfoodtracker/data/db/AppDatabase.kt` (v5) and `BackupDatabaseUseCase.kt` — any schema version bump must update `EXPECTED_USER_VERSION` and `REQUIRED_TABLES` in lockstep.
+- DI root: `app/src/main/java/com/example/mynotes/di/AppModule.kt` — register all Koin `single`, `factory`, and `viewModel` bindings here; never scatter modules.
+- Main DB: `app/src/main/java/com/example/mynotes/data/db/AppDatabase.kt` (v5) and `BackupDatabaseUseCase.kt` — any schema version bump must update `EXPECTED_USER_VERSION` and `REQUIRED_TABLES` in lockstep.
 - Architecture & UX contracts: `_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md` and `_bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/` (`DESIGN.md`, `EXPERIENCE.md`).
 
 ## Conventions that differ from defaults
@@ -76,6 +79,7 @@ Offline-first Android personal journaling, period-tracking, and nutrition app (K
 - Write single-purpose UseCases as Koin `factory` classes with `operator fun invoke()`.
 - Keep local Room DAO reads/writes synchronous (`.allowMainThreadQueries()`); offload CPU/IO-heavy work (PBKDF2 passcode hashing, CSV/JSON import) to `Dispatchers.Default` / `Dispatchers.IO`.
 - Keep all SQL inside DAO interfaces, enforce `ForeignKey.CASCADE` + indexed FK columns on child entities, and let SQLite handle cascade deletes.
+- Keep Room repository writes returning `Unit` instead of running discarded post-write `SELECT`s; use targeted SQL queries (by ID, date range, or `GROUP BY`) instead of whole-table Kotlin scans.
 - In Fragments, nullify `_binding = null` in `onDestroyView()` and observe `LiveData` with `viewLifecycleOwner`; never hold Android `Context` or Views in ViewModels (pass string resource IDs).
 - Use `activity_`, `fragment_`, `item_` prefixes and `snake_case` view IDs in XML layouts.
 - Mock repository interfaces in JVM unit tests (`testDebugUnitTest`); run DAO integration tests in `androidTest` with `Room.inMemoryDatabaseBuilder` closed in `tearDown()`.
@@ -84,5 +88,8 @@ Offline-first Android personal journaling, period-tracking, and nutrition app (K
 
 - Keep `BundledSQLiteDriver()` on `FoodCatalogDatabase` in `AppModule.kt` — platform SQLite lacks FTS5 and breaks food search.
 - Room 3 `@Relation` requires plural `parentColumns`/`entityColumns` arrays plus explicit `entity = X::class`.
+- Do not add double-tap or in-flight guards on synchronous Room actions or idempotent writes; reserve them strictly for slow, non-idempotent background IO (e.g., historical CSV/JSON merge import).
+- Validate user input at one boundary only — never re-validate values already constrained by XML controls (`inputType`, `maxLength`, fixed dropdowns/chips, `MaterialDatePicker`) or re-validate DB-persisted rows across ViewModels, UseCases, and Repositories.
+- Do not write unit tests for 1-line pass-through UseCases, literal constants, or trivial `LiveData` getter/setter echoes; test business logic once at its owning layer.
 
 <!-- /bmad:context -->

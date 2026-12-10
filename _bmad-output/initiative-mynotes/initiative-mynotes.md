@@ -8,7 +8,7 @@ companions:
   - _bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md
   - _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/DESIGN.md
   - _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md
-status: done
+status: in-progress
 risk: medium
 ---
 
@@ -38,12 +38,12 @@ A user logs a daily well-being check-in or period status in under 15 seconds on 
 - R12 (FR-12): Full Offline Backup and Export — Export and restore the unified Room database (encompassing notes, cycles, profiles, and food tracking) to user-selected local storage via Android SAF, creating a timestamped local backup and restoring cleanly without orphaned relationships.
 - R13 (FR-13): Top-Level Navigation Architecture — Provide a persistent 3-tab Bottom Navigation Bar with `Calendar / Notes` (default landing view), `Nutrition` (preserved Food Tracker module), and `Settings & Data`, preserving scroll and active state across tab switches.
 - R14 (FR-14): Nutrition Module Isolation & Regression Protection — Preserve existing food logging, FTS5 food catalog search (< 50ms), custom food creation, reusable recipes, weekly/monthly nutrition navigation, water `+250ml` quick-logging, and CSV/TXT export views, ViewModels, and database tables with zero feature regression.
-- R15 (FR-15): Optional Passcode Lock & Implicit Local Profile — Passcode Lock is OFF by default, auto-loading an implicit single local profile directly to `Calendar / Notes`. When enabled in Settings (requiring Set + Confirm 4-digit PIN to enable and current PIN verification to disable), prompt for 4-digit PIN on cold start and warm-resume (exempting in-flight SAF file pickers).
+- R15 (FR-15): Optional App Lock & Implicit Local Profile — App Lock is OFF by default, auto-loading an implicit single local profile directly to `Calendar / Notes`. When enabled in Settings (requiring enrolled OS biometric or device credential to turn ON, and immediate `BiometricPrompt` confirmation to turn OFF), prompt via AndroidX `BiometricPrompt` (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`) on cold start and warm-resume (exempting in-flight SAF file pickers and external biometric prompts), with self-healing fallback if OS credentials are removed.
 
 ## Constraints
 
 - NFR-1 (Data Privacy & Local Sovereignty): All journal entries, period records, health notes, and nutrition logs stay strictly in local Room storage; zero network requests, analytics SDKs, or telemetry.
-- NFR-2 (Performance & Frame Rate): Month Calendar renders at 60fps; date cell tap-to-sheet latency <= 100ms; FTS5 food autocomplete < 50ms; 0ms main-thread blocking from PBKDF2 passcode hashing.
+- NFR-2 (Performance & Frame Rate): Month Calendar renders at 60fps; date cell tap-to-sheet latency <= 100ms; FTS5 food autocomplete < 50ms; App Lock uses OS `BiometricPrompt` with zero custom PBKDF2 hashing or main-thread crypto blocking.
 - NFR-3 (Aesthetic & Ergonomic Simplicity): Soft, warm tones with muted greens and understated rose accents; high-contrast neon colors, dense decoration, streak gamification, and unsolicited medical advice are forbidden.
 - NFR-4 (Database Integrity): Non-destructive Room schema migration from v4 to v5+ preserving all existing food, recipe, water, and profile records (`fallbackToDestructiveMigration()` prohibited).
 - Architecture & UX Invariants: Clean Architecture + MVVM (`AD-1`–`AD-13` in Architecture Spine) and Material 3 warm tokens / accessibility (`UX-DR1`–`UX-DR12` in `DESIGN.md` & `EXPERIENCE.md`).
@@ -69,7 +69,9 @@ A user logs a daily well-being check-in or period status in under 15 seconds on 
 - experience — _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md
 - brief — _bmad-output/initiative-mynotes/brief-MyFoodTracker-2026-08-02/brief-MyFoodTracker-2026-08-02.md
 - spec — _bmad-output/initiative-mynotes/spec-myfoodtracker/spec-myfoodtracker.md
+- simplification-plan — docs/codebase-simplification-plan.md
 
 ## Notes
 
 - Action item: [Epic 8, owner: Sally (UX Designer)] Refactor Dashboard UI hierarchy to place calendar navigation at the top and compact macro/water/user cards to maximize diary viewport
+- Decision: (2026-12-09) Adopted `docs/codebase-simplification-plan.md` as Epic 6 (5 sequential stories); superseded 4-digit PIN/PBKDF2 with AndroidX `BiometricPrompt`, locked portrait orientation, and froze TalkBack support.

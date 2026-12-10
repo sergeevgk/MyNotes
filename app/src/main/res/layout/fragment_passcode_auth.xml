@@ -1,266 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface_base"
-    android:fillViewport="true">
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingVertical="32dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <TextView
+        android:id="@+id/tv_title"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:text="@string/auth_biometric_title"
+        android:textColor="@color/ink_primary"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_subtitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
         android:gravity="center"
-        android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingVertical="32dp">
+        android:text="@string/auth_biometric_subtitle"
+        android:textColor="@color/ink_secondary"
+        android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/tv_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/auth_title_enter_passcode"
-            android:textColor="@color/ink_primary"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tv_subtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/auth_subtitle_passcode"
-            android:textColor="@color/ink_secondary"
-            android:textSize="14sp" />
-
-        <!-- 4 circular 12dp PIN indicator dots -->
-        <LinearLayout
-            android:id="@+id/pin_dots_container"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:gravity="center"
-            android:importantForAccessibility="yes"
-            android:orientation="horizontal">
-
-            <View
-                android:id="@+id/dot_1"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginEnd="16dp"
-                android:background="@drawable/bg_pin_dot_empty" />
-
-            <View
-                android:id="@+id/dot_2"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginEnd="16dp"
-                android:background="@drawable/bg_pin_dot_empty" />
-
-            <View
-                android:id="@+id/dot_3"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginEnd="16dp"
-                android:background="@drawable/bg_pin_dot_empty" />
-
-            <View
-                android:id="@+id/dot_4"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:background="@drawable/bg_pin_dot_empty" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tv_passcode_error"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:accessibilityLiveRegion="polite"
-            android:gravity="center"
-            android:minHeight="20dp"
-            android:textColor="@color/danger"
-            android:textSize="14sp"
-            android:visibility="invisible"
-            tools:text="Incorrect passcode."
-            tools:visibility="visible" />
-
-        <ProgressBar
-            android:id="@+id/progress_bar"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginTop="8dp"
-            android:visibility="gone" />
-
-        <!-- 3x4 Numeric Keypad (>= 48dp circular buttons) -->
-        <LinearLayout
-            android:id="@+id/keypad_container"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <!-- Row 1: 1 2 3 -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:orientation="horizontal">
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_digit_1"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:layout_marginEnd="20dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:fontFeatureSettings="tnum"
-                    android:stateListAnimator="@null"
-                    android:text="1"
-                    android:textColor="@color/ink_primary"
-                    android:textSize="22sp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_digit_2"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:layout_marginEnd="20dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:fontFeatureSettings="tnum"
-                    android:stateListAnimator="@null"
-                    android:text="2"
-                    android:textColor="@color/ink_primary"
-                    android:textSize="22sp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_digit_3"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:fontFeatureSettings="tnum"
-                    android:stateListAnimator="@null"
-                    android:text="3"
-                    android:textColor="@color/ink_primary"
-                    android:textSize="22sp" />
-            </LinearLayout>
-
-            <!-- Row 2: 4 5 6 -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:orientation="horizontal">
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_digit_4"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:layout_marginEnd="20dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:fontFeatureSettings="tnum"
-                    android:stateListAnimator="@null"
-                    android:text="4"
-                    android:textColor="@color/ink_primary"
-                    android:textSize="22sp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_digit_5"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:layout_marginEnd="20dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:fontFeatureSettings="tnum"
-                    android:stateListAnimator="@null"
-                    android:text="5"
-                    android:textColor="@color/ink_primary"
-                    android:textSize="22sp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_digit_6"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:fontFeatureSettings="tnum"
-                    android:stateListAnimator="@null"
-                    android:text="6"
-                    android:textColor="@color/ink_primary"
-                    android:textSize="22sp" />
-            </LinearLayout>
-
-            <!-- Row 3: 7 8 9 -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:orientation="horizontal">
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_digit_7"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:layout_marginEnd="20dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:fontFeatureSettings="tnum"
-                    android:stateListAnimator="@null"
-                    android:text="7"
-                    android:textColor="@color/ink_primary"
-                    android:textSize="22sp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_digit_8"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:layout_marginEnd="20dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:fontFeatureSettings="tnum"
-                    android:stateListAnimator="@null"
-                    android:text="8"
-                    android:textColor="@color/ink_primary"
-                    android:textSize="22sp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_digit_9"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:fontFeatureSettings="tnum"
-                    android:stateListAnimator="@null"
-                    android:text="9"
-                    android:textColor="@color/ink_primary"
-                    android:textSize="22sp" />
-            </LinearLayout>
-
-            <!-- Row 4: Spacer 0 Backspace -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <Space
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:layout_marginEnd="20dp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_digit_0"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:layout_marginEnd="20dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:fontFeatureSettings="tnum"
-                    android:stateListAnimator="@null"
-                    android:text="0"
-                    android:textColor="@color/ink_primary"
-                    android:textSize="22sp" />
-
-                <ImageButton
-                    android:id="@+id/btn_backspace"
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:background="@drawable/bg_keypad_button"
-                    android:contentDescription="@string/a11y_pin_backspace"
-                    android:scaleType="center"
-                    android:src="@drawable/ic_backspace" />
-            </LinearLayout>
-        </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_unlock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:minHeight="48dp"
+        android:text="@string/action_unlock" />
+</LinearLayout>

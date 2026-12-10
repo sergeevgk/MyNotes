@@ -1,0 +1,53 @@
+package com.example.mynotes.domain.usecase
+
+import com.example.mynotes.domain.model.FoodEntryInput
+import com.example.mynotes.domain.repository.MealRepository
+import com.example.mynotes.domain.repository.RecipeRepository
+
+/**
+ * Fans a saved recipe out into one intake row per constituent.
+ *
+ * Recipe ingredients already store absolute grams and already-scaled macros
+ * (see [com.example.mynotes.domain.model.RecipeIngredient.fromFoodItem]),
+ * so the snapshots are forwarded to [MealRepository.logFoodEntries] unchanged
+ * in a single atomic batch transaction. No per-100g rescaling happens here.
+ */
+class LogRecipeUseCase(
+    private val recipeRepository: RecipeRepository,
+    private val mealRepository: MealRepository
+) {
+
+    operator fun invoke(recipeId: String, mealSlot: String, date: String): Int {
+        val logDate = date.trim()
+        require(DATE_PATTERN.matches(logDate)) { "Missing log date" }
+
+        val slot = mealSlot.trim().uppercase()
+        require(slot in VALID_SLOTS) { "Invalid meal slot" }
+
+        val recipe = recipeRepository.getRecipeById(recipeId)
+            ?: throw IllegalArgumentException("Recipe not found")
+
+        val ingredients = recipe.ingredients
+        require(ingredients.isNotEmpty()) { "Add at least one ingredient" }
+
+        val entries = ingredients.map { ingredient ->
+            FoodEntryInput(
+                foodName = ingredient.foodName,
+                quantityGrams = ingredient.quantityGrams,
+                calories = ingredient.calories,
+                proteinG = ingredient.proteinG,
+                carbsG = ingredient.carbsG,
+                fatG = ingredient.fatG,
+                fiberG = ingredient.fiberG
+            )
+        }
+        mealRepository.logFoodEntries(entries = entries, mealSlot = slot, date = logDate)
+
+        return ingredients.size
+    }
+
+    private companion object {
+        val VALID_SLOTS = setOf("BREAKFAST", "LUNCH", "DINNER", "SNACK")
+        val DATE_PATTERN = Regex("""\d{4}-\d{2}-\d{2}""")
+    }
+}

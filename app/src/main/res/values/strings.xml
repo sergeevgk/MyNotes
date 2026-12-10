@@ -29,8 +29,6 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_close">Close</string>
     <string name="action_unlock">Unlock</string>
-    <string name="action_create_profile">Create Profile</string>
-    <string name="action_add_new_profile">Add New Profile</string>
 
     <!-- Dialog titles -->
     <string name="dialog_quick_add_title">Quick Add</string>
@@ -47,27 +45,9 @@
     <string name="quick_add_error_number">Enter 0 or more</string>
     <string name="quick_add_error_slot">Select a meal slot</string>
 
-    <!-- Auth screen -->
-    <string name="auth_title_welcome_back">Welcome Back</string>
-    <string name="auth_subtitle_passcode">Select profile and enter your 4-digit passcode</string>
-    <string name="auth_hint_profile">Select Profile</string>
-    <string name="auth_hint_passcode">4-Digit Passcode</string>
-    <string name="auth_cb_remember_device">Remember user for this device</string>
-    <string name="auth_error_lockout">Too many attempts. Try again in %1$d s</string>
-    <string name="auth_continue_as">Continue as %1$s</string>
-    <string name="auth_not_you">Not you?</string>
-
-    <!-- Profile setup screen -->
-    <string name="profile_title_create">Create Local Profile</string>
-    <string name="profile_disclaimer">Targets are user-configured and not clinically audited</string>
-    <string name="profile_section_targets">Daily Targets (Optional)</string>
-    <string name="profile_hint_username">Username *</string>
-    <string name="profile_hint_passcode">4-Digit Passcode *</string>
-    <string name="profile_hint_calories">Daily Calories (kcal)</string>
-    <string name="profile_hint_protein">Protein (g)</string>
-    <string name="profile_hint_carbs">Carbohydrates (g)</string>
-    <string name="profile_hint_fat">Fats (g)</string>
-    <string name="profile_hint_water">Water (ml)</string>
+    <!-- Auth & BiometricPrompt strings -->
+    <string name="auth_biometric_title">Unlock MyNotes</string>
+    <string name="auth_biometric_subtitle">Use your device screen lock or biometrics</string>
 
     <!-- Content descriptions -->
     <string name="cd_calendar_picker">Select date from month calendar</string>
@@ -76,7 +56,6 @@
     <string name="cd_quick_add">Quick-add calories and macros</string>
     <string name="cd_meal_entries">Logged meal entries</string>
     <string name="cd_add_water">+250 milliliters water</string>
-    <string name="cd_disclaimer">Disclaimer</string>
 
     <!-- Parameterized format templates -->
     <string name="welcome_banner_format">Welcome, %1$s!</string>
@@ -92,7 +71,6 @@
     <string name="meal_macros_format">%1$.0f kcal · P %2$.0fg · C %3$.0fg · F %4$.0fg</string>
     <string name="meal_count_format">%1$d meal(s) logged</string>
     <string name="snackbar_deleted_format">Deleted %1$s from %2$s</string>
-    <string name="toast_profile_created">Profile \'%1$s\' created successfully!</string>
     <string name="water_added_with_target">+250 milliliters water added. Total: %1$s milliliters of %2$s milliliters</string>
     <string name="water_added_no_target">+250 milliliters water added. Total: %1$s milliliters</string>
     <string name="quick_add_logged_format">Logged %1$s, %2$d kilocalories to %3$s</string>
@@ -183,7 +161,6 @@
     <string name="cd_add_ingredient">Add ingredient from food search</string>
     <string name="cd_delete_recipe">Delete recipe</string>
     <string name="cd_remove_ingredient">Remove ingredient</string>
-    <string name="a11y_recipe_item">%1$s, %2$d ingredients, %3$d kilocalories</string>
 
     <!-- Recipe details inspection (Story 8.3) -->
     <string name="recipe_detail_title">Recipe Details</string>
@@ -198,7 +175,6 @@
     <string name="log_recipe_error_date">Missing log date</string>
     <string name="log_recipe_ingredient_line">%1$s &#183; %2$s %3$s &#183; %4$.0f kcal</string>
     <string name="a11y_recipe_logged">Logged %1$s to %2$s, %3$d foods added</string>
-    <string name="a11y_recipe_log_row">Log %1$s, %2$d ingredients, %3$d kilocalories</string>
 
     <!-- Settings &amp; Data Management (Epic 5, Story 5.1) -->
     <string name="settings_title">Settings</string>
@@ -267,9 +243,6 @@
     <string name="a11y_restore_button">Restore the local database from a backup file</string>
     <string name="a11y_backup_success">Database backup saved as %1$s</string>
     <string name="a11y_restore_invalid">This file cannot be restored: %1$s</string>
-    <!-- Settings Logout (Story 8.4) -->
-    <string name="a11y_settings_logout">Log out of active profile</string>
-    <string name="a11y_logged_out">Logged out</string>
 
     <!-- Bottom Navigation & Calendar Landing (Story 2.2) -->
     <string name="nav_calendar_notes">Calendar / Notes</string>
@@ -297,30 +270,19 @@
     <string name="flow_medium">Medium</string>
     <string name="flow_heavy">Heavy</string>
 
-    <!-- Optional Passcode Lock & PIN Dialogs (Story 2.3) -->
-    <string name="auth_title_enter_passcode">Enter Passcode</string>
-    <string name="auth_error_incorrect_passcode">Incorrect passcode.</string>
-    <string name="a11y_pin_backspace">Delete last digit</string>
-    <string name="a11y_pin_dots_progress">%1$d of 4 digits entered</string>
+    <!-- Optional App Lock (BiometricPrompt) -->
     <string name="settings_section_security">Privacy &amp; Lock</string>
-    <string name="settings_passcode_lock_title">Passcode Lock</string>
-    <string name="settings_passcode_lock_summary">Require a 4-digit PIN when opening MyNotes</string>
+    <string name="settings_passcode_lock_title">App Lock</string>
+    <string name="settings_passcode_lock_summary">Require device biometric or screen lock when opening MyNotes</string>
     <string name="settings_lock_now">Lock App Now</string>
-    <string name="pin_dialog_enable_title">Set 4-Digit PIN</string>
-    <string name="pin_dialog_hint_pin">Enter 4-digit PIN</string>
-    <string name="pin_dialog_hint_confirm">Confirm 4-digit PIN</string>
-    <string name="pin_dialog_enable_positive">Enable Lock</string>
-    <string name="pin_dialog_disable_title">Verify Current PIN</string>
-    <string name="pin_dialog_disable_message">Enter your current 4-digit PIN to turn off Passcode Lock.</string>
-    <string name="pin_dialog_disable_positive">Disable Lock</string>
-    <string name="pin_dialog_error_length">Passcode must be 4 digits.</string>
-    <string name="pin_dialog_error_mismatch">Passcodes do not match.</string>
-    <string name="pin_dialog_error_failed">Could not update passcode lock.</string>
-    <string name="settings_passcode_enabled">Passcode Lock enabled</string>
-    <string name="settings_passcode_disabled">Passcode Lock disabled</string>
+    <string name="settings_biometric_disable_title">Disable App Lock</string>
+    <string name="settings_biometric_disable_subtitle">Confirm your identity to turn off App Lock</string>
+    <string name="settings_passcode_no_device_lock">Set up a screen lock or biometric in Android Settings first</string>
+    <string name="settings_passcode_enabled">App Lock enabled</string>
+    <string name="settings_passcode_disabled">App Lock disabled</string>
     <string name="a11y_settings_lock_now">Lock app now</string>
     <string name="a11y_app_locked">App locked</string>
-    <string name="a11y_switch_passcode_lock">Passcode Lock</string>
+    <string name="a11y_switch_passcode_lock">App Lock</string>
 
     <!-- Unified Daily Entry Sheet (Story 3.3) -->
     <string name="action_done">Done</string>
@@ -349,9 +311,7 @@
     <string name="symptom_tender_breasts">Tender breasts</string>
 
     <string name="cd_daily_entry_done">Done, save and close daily entry</string>
-    <string name="cd_daily_entry_period_switch">Period active today</string>
     <string name="cd_daily_entry_flow_selector">Flow intensity</string>
-    <string name="cd_daily_entry_note">Daily journal note</string>
 
     <!-- Historical Data Import (Story 5.1) -->
     <string name="settings_section_import">Historical Data Import</string>

@@ -275,7 +275,7 @@ The system must preserve existing food, macro, recipe, and water tracking views,
 
 ### Open Questions (Triage Status)
 1. **OQ-1: Multi-line text in CSV vs. JSON**: *Resolved in addendum §3.* Both RFC 4180 escaped CSV and structured JSON arrays are supported by the import specification.
-2. **OQ-2: Optional Passcode Lock on Launch**: *Resolved.* Reuses existing startup profile lock infrastructure (`Story 1.2` / `Story 7.1`), toggled via Settings.
+2. **OQ-2: Optional Passcode Lock on Launch**: *Resolved (updated 2026-12-09).* Replaced custom 4-digit PIN/PBKDF2 with Settings-configurable AndroidX `BiometricPrompt` (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`), requiring OS credential enrollment to turn ON and immediate `BiometricPrompt` confirmation on `ON -> OFF`.
 
 ### Assumptions Index
 - `[ASSUMPTION: Default Cycle Baseline]`: 28-day cycle length and 5-day period duration serve as standard starting baselines before 3 cycles are recorded. (Ref: §4.3, FR-8)
