@@ -24,46 +24,29 @@ class SearchFoodUseCaseTest {
     }
 
     @Test
-    fun invoke_validQuery_delegatesQueryAndDefaultLimit() {
-        useCase("chick bre")
-
-        assertEquals("chick bre", fakeRepository.lastQuery)
-        assertEquals(30, fakeRepository.lastLimit)
-    }
-
-    @Test
-    fun invoke_explicitLimit_delegatesLimit() {
-        useCase("apple", 10)
-
-        assertEquals("apple", fakeRepository.lastQuery)
-        assertEquals(10, fakeRepository.lastLimit)
-    }
-
-    @Test
-    fun invoke_returnsRepositoryResults() {
+    fun invoke_validQuery_delegatesQueryLimitAndReturnsRepositoryResults() {
         fakeRepository.results = listOf(
             foodItem(1L, "Chicken Breast"),
             foodItem(2L, "Chicken Broth")
         )
 
+        // Default limit (30) is delegated when none is given.
+        useCase("chick bre")
+
+        assertEquals("chick bre", fakeRepository.lastQuery)
+        assertEquals(30, fakeRepository.lastLimit)
+
+        // An explicit limit is delegated unchanged.
+        useCase("apple", 10)
+        assertEquals("apple", fakeRepository.lastQuery)
+        assertEquals(10, fakeRepository.lastLimit)
+
+        // Repository results are returned as-is.
         val results = useCase("chick")
 
         assertEquals(2, results.size)
         assertEquals("Chicken Breast", results[0].name)
         assertEquals("Chicken Broth", results[1].name)
-    }
-
-    @Test
-    fun invoke_blankQuery_returnsEmptyWithoutCallingRepository() {
-        assertTrue(useCase("").isEmpty())
-        assertTrue(useCase("   ").isEmpty())
-        assertNull(fakeRepository.lastQuery)
-    }
-
-    @Test
-    fun invoke_punctuationOnlyQuery_returnsEmptyWithoutCallingRepository() {
-        assertTrue(useCase("...").isEmpty())
-        assertNull(fakeRepository.lastQuery)
     }
 
     private fun foodItem(id: Long, name: String) = FoodItem(

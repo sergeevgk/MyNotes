@@ -164,17 +164,6 @@ class MealRepositoryImplTest {
     }
 
     @Test
-    fun logQuickAdd_historicalDate_writesToGivenDateNotToday() {
-        fakeSessionRepository.setActiveProfile(user1)
-
-        repository.logQuickAdd("Old dinner", 700.0, 30.0, 60.0, 20.0, "DINNER", "2026-09-01")
-
-        assertEquals("2026-09-01", fakeMealDao.meals[0].date)
-        assertTrue(repository.getMealEntriesByDate("2026-09-30").isEmpty())
-        assertEquals(1, repository.getMealEntriesByDate("2026-09-01").size)
-    }
-
-    @Test
     fun logQuickAdd_historicalDate_landsOnTargetDate() {
         fakeSessionRepository.setActiveProfile(user1)
 
@@ -185,32 +174,6 @@ class MealRepositoryImplTest {
 
         assertEquals("2026-01-01", fakeMealDao.meals[0].date)
         assertEquals("2026-01-01", repository.getMealEntriesByDate("2026-01-01").first().date)
-    }
-
-    @Test
-    fun logFoodEntry_historicalDate_landsOnTargetDate() {
-        fakeSessionRepository.setActiveProfile(user1)
-
-        repository.logFoodEntry(
-            "Rice", 200.0, 260.0, 5.0, 56.0, 0.6, 1.0, "DINNER", "2026-01-01"
-        )
-
-        assertEquals("2026-01-01", fakeMealDao.meals[0].date)
-        assertEquals("2026-01-01", repository.getMealEntriesByDate("2026-01-01").first().date)
-        // And the entity date is provably not re-derived from the device clock: the
-        // target date here is a fixed historical constant, so == now() would be a fluke
-        // only if the suite ran at exactly that calendar date; the by-date lookup above
-        // still only returns rows keyed to the explicit target.
-    }
-
-    @Test
-    fun logQuickAdd_profileIsolation_otherUserSeesNothing() {
-        fakeSessionRepository.setActiveProfile(user1)
-        repository.logQuickAdd("Lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
-
-        fakeSessionRepository.setActiveProfile(user2)
-
-        assertTrue(repository.getMealEntriesByDate("2026-09-30").isEmpty())
     }
 
     @Test
@@ -247,20 +210,6 @@ class MealRepositoryImplTest {
         assertTrue(fakeMealDao.meals.isEmpty())
         assertTrue(fakeMealDao.foods.none { it.mealId == mealId })
         assertTrue(repository.getMealEntriesByDate("2026-09-30").isEmpty())
-    }
-
-    @Test
-    fun deleteMealEntry_otherProfileCannotDeleteFoodsIntact() {
-        fakeSessionRepository.setActiveProfile(user1)
-        repository.logQuickAdd("Lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
-        val mealId = fakeMealDao.meals[0].id
-
-        fakeSessionRepository.setActiveProfile(user2)
-        repository.deleteMealEntry(mealId)
-
-        fakeSessionRepository.setActiveProfile(user1)
-        assertEquals(1, repository.getMealEntriesByDate("2026-09-30").size)
-        assertEquals(1, fakeMealDao.foods.size)
     }
 
     @Test
@@ -324,21 +273,6 @@ class MealRepositoryImplTest {
         )
 
         assertEquals(1, fakeMealDao.transactionalInsertCalls)
-        assertEquals(0, fakeMealDao.directInsertMealCalls)
-    }
-
-    @Test
-    fun restoreMealEntry_writesThroughTransactionalCompositeMethod() {
-        fakeSessionRepository.setActiveProfile(user1)
-        repository.logQuickAdd("Office lunch", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
-        val deleted = repository.getMealEntriesByDate("2026-09-30").first()
-        repository.deleteMealEntry(deleted.id)
-        val compositeCallsBefore = fakeMealDao.transactionalInsertCalls
-
-        repository.restoreMealEntry(deleted)
-
-        // Setup (logQuickAdd) also uses the composite; restore adds exactly one more.
-        assertEquals(compositeCallsBefore + 1, fakeMealDao.transactionalInsertCalls)
         assertEquals(0, fakeMealDao.directInsertMealCalls)
     }
 

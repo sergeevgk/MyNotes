@@ -3,6 +3,7 @@ package com.example.myfoodtracker.domain.usecase
 import com.example.myfoodtracker.domain.model.FoodItem
 import com.example.myfoodtracker.domain.repository.FoodCatalogRepository
 import org.junit.Assert.*
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 
@@ -185,32 +186,34 @@ class CreateCustomFoodUseCaseTest {
         )
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun invoke_servingSizeExceedsMax_throws() {
-        useCase(
-            name = "Oats",
-            brand = null,
-            baseServingSize = 200_000.0,
-            baseServingUnit = "g",
-            calories = 100.0,
-            proteinG = 10.0,
-            carbsG = 20.0,
-            fatG = 2.0
-        )
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun invoke_macroExceedsMax_throws() {
-        useCase(
-            name = "Oats",
-            brand = null,
-            baseServingSize = 100.0,
-            baseServingUnit = "g",
-            calories = 150_000.0,
-            proteinG = 10.0,
-            carbsG = 20.0,
-            fatG = 2.0
-        )
+    @Test
+    fun invoke_valuesExceedingMaxCaps_throw() {
+        // Serving-size cap:
+        assertThrows(IllegalArgumentException::class.java) {
+            useCase(
+                name = "Oats",
+                brand = null,
+                baseServingSize = 200_000.0,
+                baseServingUnit = "g",
+                calories = 100.0,
+                proteinG = 10.0,
+                carbsG = 20.0,
+                fatG = 2.0
+            )
+        }
+        // Macro cap:
+        assertThrows(IllegalArgumentException::class.java) {
+            useCase(
+                name = "Oats",
+                brand = null,
+                baseServingSize = 100.0,
+                baseServingUnit = "g",
+                calories = 150_000.0,
+                proteinG = 10.0,
+                carbsG = 20.0,
+                fatG = 2.0
+            )
+        }
     }
 
     private class FakeFoodCatalogRepository : FoodCatalogRepository {

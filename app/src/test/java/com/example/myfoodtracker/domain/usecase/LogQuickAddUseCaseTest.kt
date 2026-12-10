@@ -3,7 +3,8 @@ package com.example.myfoodtracker.domain.usecase
 import com.example.myfoodtracker.domain.model.FoodEntryInput
 import com.example.myfoodtracker.domain.model.MealEntry
 import com.example.myfoodtracker.domain.repository.MealRepository
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import java.util.UUID
@@ -40,24 +41,12 @@ class LogQuickAddUseCaseTest {
         useCase("   ", 500.0, 20.0, 45.0, 15.0, "LUNCH", "2026-09-30")
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun invoke_withNegativeCalories_throws() {
-        useCase("Snack", -10.0, 5.0, 5.0, 5.0, "SNACK", "2026-09-30")
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun invoke_withNegativeProtein_throws() {
-        useCase("Snack", 100.0, -1.0, 5.0, 5.0, "SNACK", "2026-09-30")
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun invoke_withNegativeCarbs_throws() {
-        useCase("Snack", 100.0, 5.0, -1.0, 5.0, "SNACK", "2026-09-30")
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun invoke_withNegativeFat_throws() {
-        useCase("Snack", 100.0, 5.0, 5.0, -1.0, "SNACK", "2026-09-30")
+    @Test
+    fun invoke_withNegativeMacro_throws() {
+        assertThrows(IllegalArgumentException::class.java) { useCase("Snack", -10.0, 5.0, 5.0, 5.0, "SNACK", "2026-09-30") }
+        assertThrows(IllegalArgumentException::class.java) { useCase("Snack", 100.0, -1.0, 5.0, 5.0, "SNACK", "2026-09-30") }
+        assertThrows(IllegalArgumentException::class.java) { useCase("Snack", 100.0, 5.0, -1.0, 5.0, "SNACK", "2026-09-30") }
+        assertThrows(IllegalArgumentException::class.java) { useCase("Snack", 100.0, 5.0, 5.0, -1.0, "SNACK", "2026-09-30") }
     }
 
     @Test(expected = IllegalArgumentException::class)

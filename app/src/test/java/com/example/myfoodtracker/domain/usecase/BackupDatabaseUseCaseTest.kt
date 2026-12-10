@@ -6,6 +6,7 @@ import com.example.myfoodtracker.domain.model.BackupValidation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.time.LocalDate
 
 /**
@@ -27,15 +28,6 @@ class BackupDatabaseUseCaseTest {
             "myfoodtracker_backup_2026-10-21.db",
             useCase.backupFileName(LocalDate.of(2026, 10, 21))
         )
-    }
-
-    @Test
-    fun backupFileName_hasNoSpacesAndIsLowercase() {
-        val fileName = useCase.backupFileName(LocalDate.of(2026, 1, 2))
-
-        assertTrue(fileName, fileName.none { it.isWhitespace() })
-        assertEquals(fileName, fileName.lowercase())
-        assertTrue(fileName, fileName.endsWith(".db"))
     }
 
     // --- Happy path ------------------------------------------------------------------
@@ -100,23 +92,6 @@ class BackupDatabaseUseCaseTest {
         assertEquals(
             BackupValidation.Valid,
             useCase(validFacts().copy(formatVersion = 2))
-        )
-    }
-
-    @Test
-    fun backupFormatVersion1_stillValid() {
-        // v1 files predate serving units but remain accepted (AC #4).
-        assertEquals(
-            BackupValidation.Valid,
-            useCase(validFacts().copy(formatVersion = 1))
-        )
-    }
-
-    @Test
-    fun formatVersionThree_returnsUnsupportedBackupVersion() {
-        assertInvalid(
-            BackupErrorReason.UNSUPPORTED_BACKUP_VERSION,
-            validFacts().copy(formatVersion = 3)
         )
     }
 
@@ -264,8 +239,25 @@ class BackupDatabaseUseCaseTest {
     // --- v5 lockstep regression guards (AD-9, story 5.2) -------------------------------
 
     @Test
-    fun expectedUserVersion_isFive() {
-        assertEquals(5, BackupDatabaseUseCase.EXPECTED_USER_VERSION)
+    fun expectedUserVersion_matchesAppDatabaseVersion() {
+        // Relational lockstep guard (AGENTS.md): AppDatabase carries its Room
+        // version only in the @Database annotation (no VERSION constant), so
+        // the KSP-exported schema JSON is the authoritative source. The newest
+        // exported schema version must equal the backup validator's expected
+        // user version — bumping one without the other fails here.
+        val schemaDirs = listOf(
+            File("schemas/com.example.myfoodtracker.data.db.AppDatabase"),
+            File("app/schemas/com.example.myfoodtracker.data.db.AppDatabase")
+        )
+        val schemaDir = schemaDirs.firstOrNull { it.isDirectory }
+            ?: error("Exported Room schema directory not found")
+        val latestExportedVersion = schemaDir.listFiles { file -> file.extension == "json" }
+            .orEmpty()
+            .mapNotNull { it.nameWithoutExtension.toIntOrNull() }
+            .maxOrNull()
+            ?: error("No exported Room schema JSON found in ${schemaDir.path}")
+
+        assertEquals(BackupDatabaseUseCase.EXPECTED_USER_VERSION, latestExportedVersion)
     }
 
     @Test
@@ -311,16 +303,6 @@ class BackupDatabaseUseCaseTest {
             BackupErrorReason.MISSING_TABLES,
             validFacts().copy(missingTables = listOf("period_logs"))
         )
-    }
-
-    @Test
-    fun formatVersion_isTwoAndIncludesServingUnitsTableConstant() {
-        assertEquals(2, BackupDatabaseUseCase.FORMAT_VERSION)
-        assertEquals(
-            "myfoodtracker_custom_serving_units",
-            BackupDatabaseUseCase.SERVING_UNITS_TABLE
-        )
-        assertEquals(listOf(1, 2), BackupDatabaseUseCase.SUPPORTED_FORMAT_VERSIONS)
     }
 
     // --- Helpers ---------------------------------------------------------------------

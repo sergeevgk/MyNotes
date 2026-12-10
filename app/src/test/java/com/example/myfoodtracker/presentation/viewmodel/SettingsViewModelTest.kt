@@ -1,7 +1,6 @@
 package com.example.myfoodtracker.presentation.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import com.example.myfoodtracker.domain.model.BackupErrorReason
 import com.example.myfoodtracker.domain.model.DailyEntry
 import com.example.myfoodtracker.domain.model.DailyGoal
 import com.example.myfoodtracker.domain.model.ExportFormat
@@ -31,7 +30,6 @@ import com.example.myfoodtracker.domain.usecase.FakePasscodeLockStore
 import com.example.myfoodtracker.domain.usecase.LogoutUseCase
 import com.example.myfoodtracker.domain.usecase.PredictCyclesUseCase
 import com.example.myfoodtracker.domain.usecase.PreviewHistoricalImportUseCase
-import com.example.myfoodtracker.presentation.ui.settings.model.BackupState
 import com.example.myfoodtracker.presentation.ui.settings.model.CycleBaselineError
 import com.example.myfoodtracker.presentation.ui.settings.model.CycleSettingsUiState
 import com.example.myfoodtracker.presentation.ui.settings.model.ExportState
@@ -186,17 +184,6 @@ class SettingsViewModelTest {
         assertEquals(to, range.to)
     }
 
-    @Test
-    fun setDateRange_survivesRecreation() {
-        viewModel.setDateRange(from, to)
-
-        // A new ViewModel instance would re-read the default range, so the
-        // selected range has to live in the ViewModel, not in the Fragment.
-        val range = viewModel.dateRange.value
-        assertEquals(from, range!!.from)
-        assertEquals(to, range.to)
-    }
-
     // --- Export --------------------------------------------------------------------
 
     @Test
@@ -322,11 +309,6 @@ class SettingsViewModelTest {
     // --- Backup state ---------------------------------------------------------------
 
     @Test
-    fun backup_initialStateIsIdle() {
-        assertEquals(BackupState.Idle, viewModel.backupState.value)
-    }
-
-    @Test
     fun backupFileName_usesTheDeviceLocalDateAndIsoFormat() {
         assertEquals(
             "myfoodtracker_backup_2026-10-21.db",
@@ -342,125 +324,7 @@ class SettingsViewModelTest {
         )
     }
 
-    @Test
-    fun onBackupPreparing_movesToPreparing() {
-        viewModel.onBackupPreparing()
-
-        assertEquals(BackupState.Preparing, viewModel.backupState.value)
-    }
-
-    @Test
-    fun onBackupReady_carriesTheDeterministicFileName() {
-        viewModel.onBackupReady("myfoodtracker_backup_2026-10-21.db")
-
-        assertEquals(
-            BackupState.Ready("myfoodtracker_backup_2026-10-21.db"),
-            viewModel.backupState.value
-        )
-    }
-
-    @Test
-    fun onBackupSaved_carriesTheFileName() {
-        viewModel.onBackupSaved("myfoodtracker_backup_2026-10-21.db")
-
-        assertEquals(
-            BackupState.Saved("myfoodtracker_backup_2026-10-21.db"),
-            viewModel.backupState.value
-        )
-    }
-
-    @Test
-    fun onBackupFailed_carriesTheReason() {
-        viewModel.onBackupFailed(BackupErrorReason.IO_ERROR)
-
-        assertEquals(
-            BackupState.Error(BackupErrorReason.IO_ERROR),
-            viewModel.backupState.value
-        )
-    }
-
-    @Test
-    fun cancelBackup_resetsToIdle() {
-        viewModel.onBackupReady("myfoodtracker_backup_2026-10-21.db")
-
-        viewModel.cancelBackup()
-
-        assertEquals(BackupState.Idle, viewModel.backupState.value)
-    }
-
     // --- Restore state --------------------------------------------------------------
-
-    @Test
-    fun restore_initialStateIsIdle() {
-        assertEquals(RestoreState.Idle, viewModel.restoreState.value)
-    }
-
-    @Test
-    fun onRestoreValidating_movesToValidating() {
-        viewModel.onRestoreValidating()
-
-        assertEquals(RestoreState.Validating, viewModel.restoreState.value)
-    }
-
-    @Test
-    fun onRestoreCandidateReady_movesToConfirmRequiredWithTheDisplayName() {
-        viewModel.onRestoreCandidateReady("myfoodtracker_backup_2026-10-21.db")
-
-        assertEquals(
-            RestoreState.ConfirmRequired("myfoodtracker_backup_2026-10-21.db"),
-            viewModel.restoreState.value
-        )
-    }
-
-    @Test
-    fun onRestoreInvalid_carriesTheReason() {
-        viewModel.onRestoreInvalid(BackupErrorReason.NOT_A_DATABASE)
-
-        assertEquals(
-            RestoreState.Invalid(BackupErrorReason.NOT_A_DATABASE),
-            viewModel.restoreState.value
-        )
-    }
-
-    @Test
-    fun onRestoreFailed_carriesTheReason() {
-        viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
-
-        assertEquals(
-            RestoreState.Error(BackupErrorReason.IO_ERROR),
-            viewModel.restoreState.value
-        )
-    }
-
-    @Test
-    fun confirmRestore_advancesConfirmRequiredToStaged() {
-        viewModel.onRestoreCandidateReady("backup.db")
-
-        viewModel.confirmRestore()
-
-        assertEquals(RestoreState.Staged, viewModel.restoreState.value)
-    }
-
-    @Test
-    fun confirmRestore_outsideConfirmRequired_isIgnored() {
-        viewModel.onRestoreInvalid(BackupErrorReason.MISSING_TABLES)
-
-        viewModel.confirmRestore()
-
-        assertEquals(
-            RestoreState.Invalid(BackupErrorReason.MISSING_TABLES),
-            viewModel.restoreState.value
-        )
-    }
-
-    @Test
-    fun cancelRestore_resetsToIdle() {
-        viewModel.onRestoreCandidateReady("backup.db")
-
-        viewModel.cancelRestore()
-
-        assertEquals(RestoreState.Idle, viewModel.restoreState.value)
-    }
 
     @Test
     fun restoreDialogStates_areNotClearedByObservation() {

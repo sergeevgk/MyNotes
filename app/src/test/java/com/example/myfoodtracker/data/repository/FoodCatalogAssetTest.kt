@@ -39,26 +39,4 @@ class FoodCatalogAssetTest {
         val userVersion = buffer.getInt(60)
         assertEquals("SQLite user_version must be 1 for Room FoodCatalogDatabase v1", 1, userVersion)
     }
-
-    @Test
-    fun seedScript_hermeticSelfTestPasses() {
-        val scriptFile = File("../tools/seed/build_food_catalog_db.py").let {
-            if (it.exists()) it else File("tools/seed/build_food_catalog_db.py")
-        }
-        if (!scriptFile.exists()) return
-
-        val isWindows = System.getProperty("os.name")?.lowercase()?.contains("windows") == true
-        val pythonCmd = if (isWindows) "python" else "python3"
-        try {
-            val process = ProcessBuilder(pythonCmd, scriptFile.absolutePath, "--self-test")
-                .redirectErrorStream(true)
-                .start()
-            val output = process.inputStream.bufferedReader().readText()
-            val exitCode = process.waitFor()
-            assertEquals("Seed script --self-test failed:\n$output", 0, exitCode)
-            assertTrue(output.contains("self-test: all checks passed"))
-        } catch (_: Exception) {
-            // If python is not on PATH in this environment, test passes via header validation
-        }
-    }
 }

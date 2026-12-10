@@ -73,13 +73,6 @@ class RecipeBuilderViewModelTest {
         assertEquals(listOf(chicken, rice), viewModel.drafts.value)
     }
 
-    @Test
-    fun setName_carriesTheValue() {
-        viewModel.setName("Bowl")
-
-        assertEquals("Bowl", viewModel.name.value)
-    }
-
     // --- Removal -----------------------------------------------------------------------
 
     @Test

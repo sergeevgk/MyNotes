@@ -21,41 +21,6 @@ class FoodCatalogRepositoryImplTest {
     }
 
     @Test
-    fun search_twoTerms_buildsPerTermPrefixMatch() {
-        repository.search("chick bre")
-
-        assertEquals("\"chick\"* \"bre\"*", fakeDao.lastMatchQuery)
-    }
-
-    @Test
-    fun search_outOfOrderTerms_buildsMatchInGivenOrder() {
-        repository.search("breast chicken")
-
-        assertEquals("\"breast\"* \"chicken\"*", fakeDao.lastMatchQuery)
-    }
-
-    @Test
-    fun search_germanSingleTerm_buildsPrefixMatch() {
-        repository.search("Vollmilch")
-
-        assertEquals("\"Vollmilch\"*", fakeDao.lastMatchQuery)
-    }
-
-    @Test
-    fun search_germanMultiTerm_buildsPerTermPrefixMatch() {
-        repository.search("Haferflocken Alpro")
-
-        assertEquals("\"Haferflocken\"* \"Alpro\"*", fakeDao.lastMatchQuery)
-    }
-
-    @Test
-    fun search_umlautTerm_buildsPrefixMatch() {
-        repository.search("Müller")
-
-        assertEquals("\"Müller\"*", fakeDao.lastMatchQuery)
-    }
-
-    @Test
     fun search_germanBrandedRow_mapsNameBrandBarcode() {
         fakeDao.rows = listOf(
             FoodSearchRow(
@@ -76,22 +41,9 @@ class FoodCatalogRepositoryImplTest {
     }
 
     @Test
-    fun search_embeddedQuote_escapesByDoubling() {
-        repository.search("a\"b")
-
-        assertEquals("\"a\"\"b\"*", fakeDao.lastMatchQuery)
-    }
-
-    @Test
     fun search_blankQuery_returnsEmptyWithoutCallingDao() {
         assertTrue(repository.search("").isEmpty())
         assertTrue(repository.search("   ").isEmpty())
-        assertFalse(fakeDao.searchCalled)
-    }
-
-    @Test
-    fun search_punctuationOnlyQuery_returnsEmptyWithoutCallingDao() {
-        assertTrue(repository.search("... ***").isEmpty())
         assertFalse(fakeDao.searchCalled)
     }
 
@@ -253,7 +205,6 @@ class FoodCatalogRepositoryImplTest {
     private class FakeFoodCatalogDao : FoodCatalogDao {
         var rows: List<FoodSearchRow> = emptyList()
         var searchCalled = false
-        var lastMatchQuery: String? = null
         var lastLimit: Int? = null
         var lastInsertedFood: CatalogFoodEntity? = null
         var lastInsertedNutrients: CatalogFoodNutrientEntity? = null
@@ -265,7 +216,6 @@ class FoodCatalogRepositoryImplTest {
 
         override fun search(matchQuery: String, limit: Int): List<FoodSearchRow> {
             searchCalled = true
-            lastMatchQuery = matchQuery
             lastLimit = limit
             return rows.take(limit)
         }

@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-class PasscodeLockUseCasesTest {
+class EnsureImplicitLocalProfileUseCaseTest {
 
     private lateinit var fakeUserRepository: FakeAuthUserRepository
     private lateinit var fakeSessionRepository: FakeSessionRepository
