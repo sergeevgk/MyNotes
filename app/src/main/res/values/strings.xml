@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MyFoodTracker</string>
+    <string name="app_name">MyNotes</string>
     <!-- Strings used for fragments for navigation -->
     <string name="my_food_tracker_label">My Food Tracker</string>
     <string name="next">Next</string>
@@ -190,7 +190,7 @@
     <string name="settings_export_share_txt">Export TXT Logs</string>
     <string name="settings_export_save">Save to file…</string>
     <string name="export_share_title">Share nutrition log</string>
-    <string name="export_share_subject">MyFoodTracker nutrition log</string>
+    <string name="export_share_subject">MyNotes nutrition log</string>
     <string name="export_success_format">Exported %1$d rows</string>
     <string name="export_success_csv">Exported %1$d rows to CSV</string>
     <string name="export_success_txt">Exported %1$d rows to TXT</string>

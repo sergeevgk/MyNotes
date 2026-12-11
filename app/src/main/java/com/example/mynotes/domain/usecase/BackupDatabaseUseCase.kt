@@ -20,7 +20,7 @@ import java.time.LocalDate
  */
 class BackupDatabaseUseCase {
 
-    /** `myfoodtracker_backup_<yyyy-MM-dd>.db` — `LocalDate.toString()` is ISO. */
+    /** `mynotes_backup_<yyyy-MM-dd>.db` — `LocalDate.toString()` is ISO. */
     fun backupFileName(date: LocalDate): String =
         "$BACKUP_FILE_PREFIX$date$BACKUP_FILE_SUFFIX"
 
@@ -75,17 +75,17 @@ class BackupDatabaseUseCase {
         // --- File format ---------------------------------------------------------
 
         /** The single source of truth for the backup file format. */
-        const val META_TABLE = "myfoodtracker_backup_meta"
-        const val CUSTOM_FOODS_TABLE = "myfoodtracker_custom_foods"
+        const val META_TABLE = "mynotes_backup_meta"
+        const val CUSTOM_FOODS_TABLE = "mynotes_custom_foods"
         /** Backup-only since format v2 (story 6.3); absent in every v1 file. */
-        const val SERVING_UNITS_TABLE = "myfoodtracker_custom_serving_units"
+        const val SERVING_UNITS_TABLE = "mynotes_custom_serving_units"
 
         /**
          * The version this app version **writes** (the single source of truth
          * for the file format).
          *
          * v1: custom foods + nutrients (+ `source_catalog_id` since 6.2).
-         * v2 (story 6.3): additionally carries `myfoodtracker_custom_serving_units`
+         * v2 (story 6.3): additionally carries `mynotes_custom_serving_units`
          * rows (the serving units of the custom foods). Only [FORMAT_VERSION]
          * declares what a *writer* produces; **validation** accepts every
          * version in [SUPPORTED_FORMAT_VERSIONS].
@@ -122,7 +122,7 @@ class BackupDatabaseUseCase {
             "period_logs"
         )
 
-        private const val BACKUP_FILE_PREFIX = "myfoodtracker_backup_"
+        private const val BACKUP_FILE_PREFIX = "mynotes_backup_"
         private const val BACKUP_FILE_SUFFIX = ".db"
     }
 }

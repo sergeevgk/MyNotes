@@ -293,7 +293,7 @@ class PendingRestoreApplier(
     // --- Serving-unit read (format v2, story 6.3) ----------------------------------------
 
     /**
-     * Data-layer-only projection row for one `myfoodtracker_custom_serving_units`
+     * Data-layer-only projection row for one `myNotes_custom_serving_units`
      * line of a v2 backup. `sourceCatalogId` links back to the carried custom
      * food; restore re-allocates the catalog unit id.
      */

@@ -516,7 +516,7 @@ class ExportLogsUseCaseTest {
 
         val payload = useCase(ExportFormat.CSV, from, to)
 
-        assertEquals("myfoodtracker_logs_2026-10-01_2026-10-21.csv", payload.fileName)
+        assertEquals("myNotes_logs_2026-10-01_2026-10-21.csv", payload.fileName)
     }
 
     @Test
@@ -525,7 +525,7 @@ class ExportLogsUseCaseTest {
 
         val payload = useCase(ExportFormat.TXT, from, to)
 
-        assertEquals("myfoodtracker_logs_2026-10-01_2026-10-21.txt", payload.fileName)
+        assertEquals("myNotes_logs_2026-10-01_2026-10-21.txt", payload.fileName)
     }
 
     // --- Validation ----------------------------------------------------------------

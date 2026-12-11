@@ -14,7 +14,7 @@ design_experience: intermediate
 
 # Core Configuration Values
 user_name: Georgii
-project_name: MyFoodTracker
+project_name: MyNotes
 communication_language: English
 document_output_language: English
 output_folder: "{project-root}/_bmad-output"

@@ -200,7 +200,7 @@ class SettingsViewModelTest {
         val payload = (state as ExportState.Ready).payload
         assertEquals(1, payload.rowCount)
         assertEquals(ExportFormat.CSV, payload.format)
-        assertEquals("myfoodtracker_logs_2026-10-01_2026-10-21.csv", payload.fileName)
+        assertEquals("myNotes_logs_2026-10-01_2026-10-21.csv", payload.fileName)
     }
 
     @Test
@@ -215,7 +215,7 @@ class SettingsViewModelTest {
         assertTrue(state is ExportState.Ready)
         val payload = (state as ExportState.Ready).payload
         assertEquals(ExportFormat.TXT, payload.format)
-        assertEquals("myfoodtracker_logs_2026-10-01_2026-10-21.txt", payload.fileName)
+        assertEquals("myNotes_logs_2026-10-01_2026-10-21.txt", payload.fileName)
     }
 
     @Test
@@ -263,7 +263,7 @@ class SettingsViewModelTest {
         val state = viewModel.exportState.value
         assertTrue(state is ExportState.Ready)
         // The file name carries the caller-supplied range.
-        assertEquals("2026-10-01_2026-10-21", (state as ExportState.Ready).payload.fileName.removePrefix("myfoodtracker_logs_").removeSuffix(".csv"))
+        assertEquals("2026-10-01_2026-10-21", (state as ExportState.Ready).payload.fileName.removePrefix("myNotes_logs_").removeSuffix(".csv"))
     }
 
     // --- State reset ---------------------------------------------------------------
@@ -311,7 +311,7 @@ class SettingsViewModelTest {
     @Test
     fun backupFileName_usesTheDeviceLocalDateAndIsoFormat() {
         assertEquals(
-            "myfoodtracker_backup_2026-10-21.db",
+            "myNotes_backup_2026-10-21.db",
             viewModel.backupFileName(LocalDate.of(2026, 10, 21))
         )
     }
@@ -319,7 +319,7 @@ class SettingsViewModelTest {
     @Test
     fun backupFileName_defaultsToToday() {
         assertEquals(
-            "myfoodtracker_backup_${LocalDate.now()}.db",
+            "myNotes_backup_${LocalDate.now()}.db",
             viewModel.backupFileName()
         )
     }

@@ -25,7 +25,7 @@ class BackupDatabaseUseCaseTest {
     @Test
     fun backupFileName_usesIsoLocalDateAndDbSuffix() {
         assertEquals(
-            "myfoodtracker_backup_2026-10-21.db",
+            "myNotes_backup_2026-10-21.db",
             useCase.backupFileName(LocalDate.of(2026, 10, 21))
         )
     }
