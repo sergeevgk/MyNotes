@@ -1,6 +1,7 @@
 package com.example.mynotes.presentation.ui.calendar
 
 import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -42,6 +43,7 @@ class CalendarDayAdapter(
         fun bind(day: CalendarDay) {
             val context = binding.root.context
             binding.tvDayNumber.text = day.dayNumber
+            binding.tvDayNumber.setTypeface(null, if (day.isToday) Typeface.BOLD else Typeface.NORMAL)
             binding.tvDayNumber.setTextColor(
                 ContextCompat.getColor(
                     context,
@@ -50,6 +52,7 @@ class CalendarDayAdapter(
             )
 
             when {
+                day.isSelected -> binding.root.setBackgroundResource(R.drawable.bg_calendar_day_selected)
                 day.isToday && day.isCurrentMonth -> binding.root.setBackgroundResource(R.drawable.bg_calendar_day_today)
                 !day.isCurrentMonth -> binding.root.setBackgroundResource(R.drawable.bg_calendar_day_inactive)
                 else -> binding.root.background = null

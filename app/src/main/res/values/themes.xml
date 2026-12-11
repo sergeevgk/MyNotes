@@ -31,6 +31,7 @@
 
     <style name="Widget.MyNotes.BottomNav.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@color/period_predicted</item>
+        <item name="android:height">26dp</item>
     </style>
 
     <!-- Daily Entry Bottom Sheet Theme Overlay (Story 3.3) -->

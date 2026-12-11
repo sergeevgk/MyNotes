@@ -8,7 +8,7 @@
     android:clickable="true"
     android:focusable="true"
     android:foreground="@drawable/bg_calendar_day_selector"
-    android:paddingVertical="4dp">
+    android:paddingVertical="2dp">
 
     <TextView
         android:id="@+id/tv_day_number"
@@ -16,8 +16,9 @@
         android:layout_height="wrap_content"
         android:fontFeatureSettings="tnum"
         android:gravity="center"
+        android:includeFontPadding="false"
         android:paddingHorizontal="2dp"
-        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
         android:textColor="@color/ink_primary"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -27,8 +28,8 @@
     <FrameLayout
         android:id="@+id/period_pill_container"
         android:layout_width="0dp"
-        android:layout_height="20dp"
-        android:layout_marginTop="2dp"
+        android:layout_height="16dp"
+        android:layout_marginTop="1dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tv_day_number">
@@ -44,7 +45,7 @@
         android:id="@+id/status_dots_container"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="1dp"
         android:gravity="center"
         android:minHeight="6dp"
         android:orientation="horizontal"

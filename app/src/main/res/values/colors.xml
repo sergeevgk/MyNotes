@@ -24,6 +24,12 @@
     <color name="dot_symptom">#D4833B</color>
     <color name="dot_note">#8C847B</color>
 
+    <!-- Traffic-light calendar status dot tokens -->
+    <color name="dot_status_green">#2E8540</color>
+    <color name="dot_status_yellow">#D4A017</color>
+    <color name="dot_status_orange">#E07020</color>
+    <color name="dot_status_red">#C62828</color>
+
     <!-- Daily Entry Check-in Chip Selected Backgrounds -->
     <color name="chip_mood_selected_bg">#246E72B5</color>
     <color name="chip_wellness_selected_bg">#244E8C6F</color>

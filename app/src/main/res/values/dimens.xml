@@ -7,6 +7,7 @@
 
     <!-- Touch targets -->
     <dimen name="min_touch_target">48dp</dimen>
+    <dimen name="chrome_bar_height">56dp</dimen>
 
     <!-- Common padding / margins -->
     <dimen name="padding_screen">16dp</dimen>
@@ -21,10 +22,10 @@
     <!-- Recipe logging dialog -->
     <dimen name="dialog_log_recipe_ingredients_max_height">240dp</dimen>
 
-    <!-- Calendar grid & responsive layout (Story 3.1) -->
-    <dimen name="calendar_cell_gap">4dp</dimen>
+    <!-- Calendar grid & responsive layout -->
+    <dimen name="calendar_cell_gap">2dp</dimen>
     <dimen name="calendar_padding_horizontal">8dp</dimen>
-    <dimen name="calendar_cell_min_height">48dp</dimen>
+    <dimen name="calendar_cell_min_height">36dp</dimen>
     <dimen name="calendar_max_width">640dp</dimen>
     <dimen name="calendar_margin_tablet">24dp</dimen>
     <dimen name="calendar_outer_margin">0dp</dimen>

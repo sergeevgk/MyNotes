@@ -250,6 +250,9 @@
     <string name="nav_settings_data">Settings &amp; Data</string>
     <string name="calendar_title">Calendar / Notes</string>
     <string name="calendar_empty_prompt">Tap any day to add a note or log your cycle.</string>
+    <string name="cycle_day_format">Cycle Day %1$d</string>
+    <string name="calendar_summary_empty_hint">No entry logged. Tap this day to add one.</string>
+    <string name="calendar_summary_period_flow_format">Period · %1$s</string>
     <string name="a11y_date_selected">Selected %1$s</string>
     <string name="cd_prev_month">Previous month</string>
     <string name="cd_next_month">Next month</string>

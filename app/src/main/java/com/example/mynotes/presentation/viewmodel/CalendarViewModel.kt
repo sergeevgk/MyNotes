@@ -4,7 +4,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
-import com.example.mynotes.domain.model.StatusDotCategory
+import com.example.mynotes.domain.model.CalendarDaySummary
+import com.example.mynotes.domain.model.StatusDotTone
 import com.example.mynotes.domain.usecase.GetCalendarMonthUseCase
 import com.example.mynotes.domain.usecase.HasCalendarHistoryUseCase
 import com.example.mynotes.presentation.ui.calendar.CalendarMonthHelper
@@ -27,6 +28,12 @@ class CalendarViewModel(
     private val todayProvider: () -> LocalDate = { LocalDate.now() }
 ) : ViewModel() {
 
+    private data class CalendarRequest(
+        val yearMonth: YearMonth,
+        val selectedDate: LocalDate,
+        val version: Int = 0
+    )
+
     private val minYearMonth: YearMonth =
         anchorYearMonth.minusMonths(CalendarPagerAdapter.START_POSITION.toLong())
     private val maxYearMonth: YearMonth =
@@ -34,22 +41,29 @@ class CalendarViewModel(
 
     private var currentLocale: Locale = Locale.getDefault()
     private var cachedToday: LocalDate = todayProvider()
+    private var selectedDate: LocalDate = cachedToday
     private val monthCache = LinkedHashMap<YearMonth, CalendarMonth>()
+    private val extraDaySummaries = LinkedHashMap<LocalDate, CalendarDay>()
 
     private val _displayedYearMonth = MutableLiveData(anchorYearMonth)
     val displayedYearMonth: LiveData<YearMonth> = _displayedYearMonth
 
-    val uiState: LiveData<CalendarUiState> = _displayedYearMonth.map { yearMonth ->
-        val monthData = getMonthData(yearMonth)
+    private val _request = MutableLiveData(CalendarRequest(anchorYearMonth, selectedDate))
+
+    val uiState: LiveData<CalendarUiState> = _request.map { req ->
+        val monthData = getMonthData(req.yearMonth)
         val weekdayContentDescriptions = CalendarMonthHelper.getWeekdayContentDescriptions(currentLocale)
+        val selectedSummary = resolveSelectedDay(req.selectedDate, monthData)
         CalendarUiState(
-            currentYearMonth = yearMonth,
+            currentYearMonth = req.yearMonth,
             monthHeaderTitle = monthData.headerTitle,
             weekdayHeaders = monthData.weekdayHeaders,
             weekdayContentDescriptions = weekdayContentDescriptions,
             monthData = monthData,
-            canNavigatePrev = yearMonth.isAfter(minYearMonth),
-            canNavigateNext = yearMonth.isBefore(maxYearMonth),
+            selectedDate = req.selectedDate,
+            selectedDaySummary = selectedSummary,
+            canNavigatePrev = req.yearMonth.isAfter(minYearMonth),
+            canNavigateNext = req.yearMonth.isBefore(maxYearMonth),
             hasAnyHistory = hasCalendarHistoryUseCase()
         )
     }
@@ -59,55 +73,108 @@ class CalendarViewModel(
         if (today != cachedToday) {
             cachedToday = today
             monthCache.clear()
+            extraDaySummaries.clear()
         }
-        monthCache[yearMonth]?.let { return it }
-
-        val built = buildCalendarMonth(yearMonth, currentLocale, today)
-        if (monthCache.size >= MAX_CACHED_MONTHS) {
-            val eldestKey = monthCache.keys.firstOrNull()
-            if (eldestKey != null) {
-                monthCache.remove(eldestKey)
+        val cached = monthCache[yearMonth] ?: buildCalendarMonth(yearMonth, currentLocale, today).also { built ->
+            if (monthCache.size >= MAX_CACHED_MONTHS) {
+                val eldestKey = monthCache.keys.firstOrNull()
+                if (eldestKey != null) {
+                    monthCache.remove(eldestKey)
+                }
             }
+            monthCache[yearMonth] = built
         }
-        monthCache[yearMonth] = built
-        return built
+        return cached.withSelectedDate(selectedDate)
     }
 
     fun getMonthDays(yearMonth: YearMonth): List<CalendarDay> =
         getMonthData(yearMonth).days
 
+    fun onDayTapped(date: LocalDate): DayTapAction {
+        val currentMonth = _displayedYearMonth.value ?: anchorYearMonth
+        val tappedDay = getMonthData(currentMonth).days.firstOrNull { it.date == date }
+            ?: getMonthData(YearMonth.from(date)).days.firstOrNull { it.date == date }
+
+        if (tappedDay == null || !tappedDay.hasLoggedData) {
+            return DayTapAction.OPEN_SHEET
+        }
+
+        if (date == selectedDate) {
+            return DayTapAction.OPEN_SHEET
+        }
+
+        selectedDate = date
+        val current = _request.value ?: CalendarRequest(currentMonth, selectedDate)
+        _request.value = current.copy(selectedDate = date)
+        return DayTapAction.SELECT_INLINE
+    }
+
+    fun onDailyEntrySaved(date: LocalDate) {
+        selectedDate = date
+        cachedToday = todayProvider()
+        monthCache.clear()
+        extraDaySummaries.clear()
+        val current = _request.value ?: CalendarRequest(anchorYearMonth, selectedDate)
+        _request.value = current.copy(
+            selectedDate = date,
+            version = current.version + 1
+        )
+    }
+
     fun refreshMonthData() {
         cachedToday = todayProvider()
         monthCache.clear()
-        _displayedYearMonth.value = _displayedYearMonth.value ?: anchorYearMonth
+        extraDaySummaries.clear()
+        val current = _request.value ?: CalendarRequest(anchorYearMonth, selectedDate)
+        _request.value = current.copy(version = current.version + 1)
     }
 
     fun refreshLocale(locale: Locale = Locale.getDefault()) {
         if (currentLocale != locale) {
             currentLocale = locale
             monthCache.clear()
-            _displayedYearMonth.value = _displayedYearMonth.value ?: anchorYearMonth
+            extraDaySummaries.clear()
+            val current = _request.value ?: CalendarRequest(anchorYearMonth, selectedDate)
+            _request.value = current.copy(version = current.version + 1)
         }
     }
 
     fun navigateToPreviousMonth() {
         val current = _displayedYearMonth.value ?: anchorYearMonth
         if (current.isAfter(minYearMonth)) {
-            _displayedYearMonth.value = current.minusMonths(1)
+            setYearMonth(current.minusMonths(1))
         }
     }
 
     fun navigateToNextMonth() {
         val current = _displayedYearMonth.value ?: anchorYearMonth
         if (current.isBefore(maxYearMonth)) {
-            _displayedYearMonth.value = current.plusMonths(1)
+            setYearMonth(current.plusMonths(1))
         }
     }
 
     fun setYearMonth(yearMonth: YearMonth) {
         if (_displayedYearMonth.value != yearMonth) {
             _displayedYearMonth.value = yearMonth
+            val current = _request.value ?: CalendarRequest(yearMonth, selectedDate)
+            _request.value = current.copy(yearMonth = yearMonth)
         }
+    }
+
+    private fun resolveSelectedDay(targetDate: LocalDate, currentMonthData: CalendarMonth): CalendarDay {
+        currentMonthData.days.firstOrNull { it.date == targetDate }?.let { return it }
+        monthCache[YearMonth.from(targetDate)]?.days?.firstOrNull { it.date == targetDate }?.let {
+            return it.copy(isSelected = true)
+        }
+        extraDaySummaries[targetDate]?.let { return it.copy(isSelected = true) }
+        return CalendarDay(
+            date = targetDate,
+            dayNumber = targetDate.dayOfMonth.toString(),
+            isCurrentMonth = YearMonth.from(targetDate) == currentMonthData.yearMonth,
+            isToday = targetDate == cachedToday,
+            isSelected = true,
+            contentDescription = targetDate.toString()
+        )
     }
 
     private fun buildCalendarMonth(
@@ -121,29 +188,27 @@ class CalendarViewModel(
 
         val summaries = getCalendarMonthUseCase(
             gridStartDate = baseDays.first().date,
-            gridEndDate = baseDays.last().date
+            gridEndDate = baseDays.last().date,
+            includeDates = setOf(selectedDate)
         )
 
         val enrichedDays = baseDays.map { day ->
             val summary = summaries[day.date] ?: return@map day
-            val periodPill = if (summary.isPeriodActive) {
-                PeriodPillUiModel(
-                    isStart = summary.isPeriodStart,
-                    isEnd = summary.isPeriodEnd,
-                    isConfirmed = summary.isPeriodConfirmed
+            day.applySummary(summary)
+        }
+
+        if (baseDays.none { it.date == selectedDate }) {
+            summaries[selectedDate]?.let { extraSummary ->
+                val baseExtra = CalendarDay(
+                    date = selectedDate,
+                    dayNumber = selectedDate.dayOfMonth.toString(),
+                    isCurrentMonth = false,
+                    isToday = selectedDate == today,
+                    isSelected = true,
+                    contentDescription = selectedDate.toString()
                 )
-            } else {
-                null
+                extraDaySummaries[selectedDate] = baseExtra.applySummary(extraSummary)
             }
-            day.copy(
-                periodPill = periodPill,
-                periodFlow = summary.periodFlow,
-                statusDots = summary.statusDots.map { it.toUiDotType() },
-                hasWellness = summary.hasWellness,
-                hasMood = summary.hasMood,
-                hasSymptoms = summary.hasSymptoms,
-                hasFreeformNote = summary.hasFreeformNote
-            )
         }
 
         return CalendarMonth(
@@ -154,11 +219,45 @@ class CalendarViewModel(
         )
     }
 
-    private fun StatusDotCategory.toUiDotType(): StatusDotType = when (this) {
-        StatusDotCategory.SYMPTOM -> StatusDotType.SYMPTOM
-        StatusDotCategory.MOOD -> StatusDotType.MOOD
-        StatusDotCategory.WELLNESS -> StatusDotType.WELLNESS
-        StatusDotCategory.NOTE -> StatusDotType.NOTE
+    private fun CalendarMonth.withSelectedDate(targetDate: LocalDate): CalendarMonth =
+        copy(days = days.map { day ->
+            val shouldSelect = day.date == targetDate
+            if (day.isSelected == shouldSelect) day else day.copy(isSelected = shouldSelect)
+        })
+
+    private fun CalendarDay.applySummary(summary: CalendarDaySummary): CalendarDay {
+        val periodPill = if (summary.isPeriodActive) {
+            PeriodPillUiModel(
+                isStart = summary.isPeriodStart,
+                isEnd = summary.isPeriodEnd,
+                isConfirmed = summary.isPeriodConfirmed
+            )
+        } else {
+            null
+        }
+        return copy(
+            periodPill = periodPill,
+            periodFlow = summary.periodFlow,
+            hasLoggedData = summary.hasLoggedData,
+            cycleDay = summary.cycleDay,
+            statusDots = summary.statusDots.map { it.toUiDotType() },
+            mood = summary.mood,
+            energyLevel = summary.energyLevel,
+            sleepQuality = summary.sleepQuality,
+            symptoms = summary.symptoms,
+            freeformNote = summary.freeformNote,
+            hasWellness = summary.hasWellness,
+            hasMood = summary.hasMood,
+            hasSymptoms = summary.hasSymptoms,
+            hasFreeformNote = summary.hasFreeformNote
+        )
+    }
+
+    private fun StatusDotTone.toUiDotType(): StatusDotType = when (this) {
+        StatusDotTone.GREEN -> StatusDotType.GREEN
+        StatusDotTone.YELLOW -> StatusDotType.YELLOW
+        StatusDotTone.ORANGE -> StatusDotType.ORANGE
+        StatusDotTone.RED -> StatusDotType.RED
     }
 
     private companion object {

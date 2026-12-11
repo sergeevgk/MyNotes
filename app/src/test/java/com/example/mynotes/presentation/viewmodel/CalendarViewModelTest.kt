@@ -3,6 +3,7 @@ package com.example.mynotes.presentation.viewmodel
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
 import com.example.mynotes.domain.model.DailyEntry
+import com.example.mynotes.domain.model.DailyEntryOptions
 import com.example.mynotes.domain.model.FlowIntensity
 import com.example.mynotes.domain.model.PeriodLog
 import com.example.mynotes.domain.repository.DailyEntryRepository
@@ -12,10 +13,12 @@ import com.example.mynotes.domain.usecase.GetCalendarMonthUseCase
 import com.example.mynotes.domain.usecase.HasCalendarHistoryUseCase
 import com.example.mynotes.domain.usecase.PredictCyclesUseCase
 import com.example.mynotes.presentation.ui.calendar.CalendarMonthHelper
+import com.example.mynotes.presentation.ui.calendar.model.StatusDotType
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -323,6 +326,182 @@ class CalendarViewModelTest {
             assertFalse(adaptiveStart!!.isConfirmed)
             assertTrue(adaptiveStart.isStart)
             assertEquals(null, afterOct.first { it.date == LocalDate.of(2026, 10, 8) }.periodPill)
+        } finally {
+            viewModel.uiState.removeObserver(observer)
+        }
+    }
+
+    @Test
+    fun `cold open pre-selects today with cycleDay and inline summary fields`() {
+        val today = LocalDate.of(2026, 11, 11)
+        val periodStart = today.minusDays(9) // Nov 2 -> Cycle Day 10
+        periodRepository.upsertLog(PeriodLog(date = periodStart, flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.upsertEntry(
+            DailyEntry(
+                date = today,
+                mood = DailyEntryOptions.MOOD_PLEASANT,
+                energyLevel = DailyEntryOptions.ENERGY_HIGH,
+                symptoms = listOf(DailyEntryOptions.SYMPTOM_FEEL_GOOD),
+                freeformNote = "Feeling steady"
+            )
+        )
+
+        val viewModel = CalendarViewModel(
+            getCalendarMonthUseCase = getCalendarMonthUseCase,
+            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            anchorYearMonth = YearMonth.of(2026, 11),
+            todayProvider = { today }
+        )
+
+        var observedState: CalendarUiState? = null
+        val observer = Observer<CalendarUiState> { observedState = it }
+        viewModel.uiState.observeForever(observer)
+        try {
+            val state = observedState!!
+            assertEquals(today, state.selectedDate)
+            assertEquals(today, state.selectedDaySummary.date)
+            assertTrue(state.selectedDaySummary.isSelected)
+            assertEquals(10, state.selectedDaySummary.cycleDay)
+            assertEquals(DailyEntryOptions.MOOD_PLEASANT, state.selectedDaySummary.mood)
+            assertEquals("Feeling steady", state.selectedDaySummary.freeformNote)
+            assertEquals(
+                listOf(StatusDotType.GREEN, StatusDotType.GREEN, StatusDotType.GREEN),
+                state.selectedDaySummary.statusDots
+            )
+            assertTrue(state.monthData.days.first { it.date == today }.isSelected)
+        } finally {
+            viewModel.uiState.removeObserver(observer)
+        }
+    }
+
+    @Test
+    fun `cold open with no prior period omits cycleDay on empty today`() {
+        val today = LocalDate.of(2026, 11, 11)
+        val viewModel = CalendarViewModel(
+            getCalendarMonthUseCase = getCalendarMonthUseCase,
+            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            anchorYearMonth = YearMonth.of(2026, 11),
+            todayProvider = { today }
+        )
+
+        var observedState: CalendarUiState? = null
+        val observer = Observer<CalendarUiState> { observedState = it }
+        viewModel.uiState.observeForever(observer)
+        try {
+            val state = observedState!!
+            assertEquals(today, state.selectedDate)
+            assertNull(state.selectedDaySummary.cycleDay)
+            assertFalse(state.selectedDaySummary.hasLoggedData)
+        } finally {
+            viewModel.uiState.removeObserver(observer)
+        }
+    }
+
+    @Test
+    fun `tapping unselected logged day selects inline with zero extra queries and tapping again opens sheet`() {
+        val today = LocalDate.of(2026, 11, 11)
+        val loggedDay = LocalDate.of(2026, 11, 5)
+        dailyEntryRepository.upsertEntry(
+            DailyEntry(
+                date = loggedDay,
+                mood = DailyEntryOptions.MOOD_SWINGING,
+                freeformNote = "Busy afternoon"
+            )
+        )
+
+        val viewModel = CalendarViewModel(
+            getCalendarMonthUseCase = getCalendarMonthUseCase,
+            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            anchorYearMonth = YearMonth.of(2026, 11),
+            todayProvider = { today }
+        )
+
+        var observedState: CalendarUiState? = null
+        val observer = Observer<CalendarUiState> { observedState = it }
+        viewModel.uiState.observeForever(observer)
+        try {
+            assertEquals(1, periodRepository.allLogsQueryCount)
+            assertEquals(1, dailyEntryRepository.rangeQueryCount)
+
+            // First tap on unselected logged day -> SELECT_INLINE, 0 extra queries
+            val firstTap = viewModel.onDayTapped(loggedDay)
+            assertEquals(DayTapAction.SELECT_INLINE, firstTap)
+            assertEquals(1, periodRepository.allLogsQueryCount)
+            assertEquals(1, dailyEntryRepository.rangeQueryCount)
+            assertEquals(loggedDay, observedState!!.selectedDate)
+            assertEquals("Busy afternoon", observedState!!.selectedDaySummary.freeformNote)
+            assertTrue(observedState!!.monthData.days.first { it.date == loggedDay }.isSelected)
+            assertFalse(observedState!!.monthData.days.first { it.date == today }.isSelected)
+
+            // Second tap on already-selected logged day -> OPEN_SHEET
+            val secondTap = viewModel.onDayTapped(loggedDay)
+            assertEquals(DayTapAction.OPEN_SHEET, secondTap)
+        } finally {
+            viewModel.uiState.removeObserver(observer)
+        }
+    }
+
+    @Test
+    fun `tapping empty predicted-only or bridged gap day opens sheet immediately on first tap`() {
+        val today = LocalDate.of(2026, 11, 11)
+        // Confirmed logs on Nov 1 and Nov 3 -> Nov 2 is bridged gap, Nov 29 is predicted-only, Nov 15 is empty.
+        periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 1), flowIntensity = FlowIntensity.MEDIUM))
+        periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 3), flowIntensity = FlowIntensity.MEDIUM))
+
+        val viewModel = CalendarViewModel(
+            getCalendarMonthUseCase = getCalendarMonthUseCase,
+            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            anchorYearMonth = YearMonth.of(2026, 11),
+            todayProvider = { today }
+        )
+
+        val observer = Observer<CalendarUiState> { }
+        viewModel.uiState.observeForever(observer)
+        try {
+            assertEquals(DayTapAction.OPEN_SHEET, viewModel.onDayTapped(LocalDate.of(2026, 11, 15)))
+            assertEquals(DayTapAction.OPEN_SHEET, viewModel.onDayTapped(LocalDate.of(2026, 11, 29)))
+            assertEquals(DayTapAction.OPEN_SHEET, viewModel.onDayTapped(LocalDate.of(2026, 11, 2)))
+            // Confirmed logged day still selects inline first.
+            assertEquals(DayTapAction.SELECT_INLINE, viewModel.onDayTapped(LocalDate.of(2026, 11, 1)))
+        } finally {
+            viewModel.uiState.removeObserver(observer)
+        }
+    }
+
+    @Test
+    fun `onDailyEntrySaved selects saved date and refreshes inline summary`() {
+        val today = LocalDate.of(2026, 11, 11)
+        val savedDate = LocalDate.of(2026, 11, 18)
+        val viewModel = CalendarViewModel(
+            getCalendarMonthUseCase = getCalendarMonthUseCase,
+            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            anchorYearMonth = YearMonth.of(2026, 11),
+            todayProvider = { today }
+        )
+
+        var observedState: CalendarUiState? = null
+        val observer = Observer<CalendarUiState> { observedState = it }
+        viewModel.uiState.observeForever(observer)
+        try {
+            dailyEntryRepository.upsertEntry(
+                DailyEntry(
+                    date = savedDate,
+                    mood = DailyEntryOptions.MOOD_UNPLEASANT,
+                    energyLevel = DailyEntryOptions.ENERGY_LOW,
+                    symptoms = listOf(DailyEntryOptions.SYMPTOM_CRAMPS, DailyEntryOptions.SYMPTOM_HEADACHE, DailyEntryOptions.SYMPTOM_NAUSEA),
+                    freeformNote = "Rough day"
+                )
+            )
+            viewModel.onDailyEntrySaved(savedDate)
+
+            val state = observedState!!
+            assertEquals(savedDate, state.selectedDate)
+            assertEquals("Rough day", state.selectedDaySummary.freeformNote)
+            assertEquals(
+                listOf(StatusDotType.RED, StatusDotType.RED, StatusDotType.RED),
+                state.selectedDaySummary.statusDots
+            )
+            assertTrue(state.monthData.days.first { it.date == savedDate }.isSelected)
         } finally {
             viewModel.uiState.removeObserver(observer)
         }
