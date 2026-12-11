@@ -222,6 +222,121 @@ class DailyEntryViewModelTest {
         assertNull(dailyEntryRepository.lastSavedPeriodLog)
     }
 
+    @Test
+    fun `energy single-select toggles high to low to null`() {
+        viewModel.loadDate(targetDate)
+
+        viewModel.toggleEnergyLevel(DailyEntryOptions.ENERGY_HIGH)
+        assertEquals(DailyEntryOptions.ENERGY_HIGH, viewModel.uiState.value!!.energyLevel)
+
+        viewModel.toggleEnergyLevel(DailyEntryOptions.ENERGY_LOW)
+        assertEquals(DailyEntryOptions.ENERGY_LOW, viewModel.uiState.value!!.energyLevel)
+
+        viewModel.toggleEnergyLevel(DailyEntryOptions.ENERGY_LOW)
+        assertNull(viewModel.uiState.value!!.energyLevel)
+    }
+
+    @Test
+    fun `legacy sleepQuality is preserved untouched when saving edits to mood, energy, and symptoms`() {
+        dailyEntryRepository.seed(
+            DailyEntry(
+                date = targetDate,
+                mood = null,
+                energyLevel = null,
+                sleepQuality = DailyEntryOptions.SLEEP_WELL_RESTED,
+                symptoms = emptyList(),
+                freeformNote = null
+            )
+        )
+
+        viewModel.loadDate(targetDate)
+        viewModel.toggleMood(DailyEntryOptions.MOOD_PLEASANT)
+        viewModel.toggleEnergyLevel(DailyEntryOptions.ENERGY_HIGH)
+        viewModel.toggleSymptom(DailyEntryOptions.SYMPTOM_FATIGUE)
+
+        assertTrue(viewModel.commitChangesIfNeeded())
+        val persisted = dailyEntryRepository.getEntryByDate(targetDate)!!
+        assertEquals(DailyEntryOptions.SLEEP_WELL_RESTED, persisted.sleepQuality)
+        assertEquals(DailyEntryOptions.MOOD_PLEASANT, persisted.mood)
+        assertEquals(DailyEntryOptions.ENERGY_HIGH, persisted.energyLevel)
+        assertEquals(listOf(DailyEntryOptions.SYMPTOM_FATIGUE), persisted.symptoms)
+    }
+
+    @Test
+    fun `swinging mood persists and re-hydrates on reload`() {
+        viewModel.loadDate(targetDate)
+        viewModel.toggleMood(DailyEntryOptions.MOOD_SWINGING)
+        assertEquals(DailyEntryOptions.MOOD_SWINGING, viewModel.uiState.value!!.mood)
+        assertTrue(viewModel.commitChangesIfNeeded())
+        assertEquals("swinging", dailyEntryRepository.getEntryByDate(targetDate)?.mood)
+
+        val reloadedViewModel = DailyEntryViewModel(
+            GetDailyRecordUseCase(periodRepository, dailyEntryRepository),
+            SaveDailyRecordUseCase(dailyEntryRepository)
+        )
+        reloadedViewModel.loadDate(targetDate)
+        assertEquals(DailyEntryOptions.MOOD_SWINGING, reloadedViewModel.uiState.value!!.mood)
+
+        reloadedViewModel.toggleMood(DailyEntryOptions.MOOD_SWINGING)
+        assertNull(reloadedViewModel.uiState.value!!.mood)
+    }
+
+    @Test
+    fun `physical and digestive symptoms persist together while preserving existing and imported keys`() {
+        dailyEntryRepository.seed(
+            DailyEntry(
+                date = targetDate,
+                mood = null,
+                energyLevel = null,
+                sleepQuality = null,
+                symptoms = listOf(
+                    DailyEntryOptions.SYMPTOM_CRAMPS,
+                    DailyEntryOptions.SYMPTOM_BACKACHE,
+                    DailyEntryOptions.SYMPTOM_BLOATING,
+                    DailyEntryOptions.SYMPTOM_HEADACHE,
+                    DailyEntryOptions.SYMPTOM_TENDER_BREASTS,
+                    "custom_imported"
+                ),
+                freeformNote = null
+            )
+        )
+
+        viewModel.loadDate(targetDate)
+        val newPhysical = listOf(
+            DailyEntryOptions.SYMPTOM_ACNE,
+            DailyEntryOptions.SYMPTOM_FATIGUE,
+            DailyEntryOptions.SYMPTOM_INSOMNIA,
+            DailyEntryOptions.SYMPTOM_SPOTTING,
+            DailyEntryOptions.SYMPTOM_FEEL_GOOD
+        )
+        val newDigestive = listOf(
+            DailyEntryOptions.SYMPTOM_NAUSEA,
+            DailyEntryOptions.SYMPTOM_CONSTIPATION,
+            DailyEntryOptions.SYMPTOM_DIARRHEA,
+            DailyEntryOptions.SYMPTOM_GAS,
+            DailyEntryOptions.SYMPTOM_STOMACH_PAIN,
+            DailyEntryOptions.SYMPTOM_REFLUX
+        )
+        (newPhysical + newDigestive).forEach { viewModel.toggleSymptom(it) }
+
+        assertTrue(viewModel.commitChangesIfNeeded())
+
+        val expectedSymptoms = setOf(
+            "cramps", "backache", "bloating", "headache", "tender_breasts", "custom_imported",
+            "acne", "fatigue", "insomnia", "spotting", "feel_good",
+            "nausea", "constipation", "diarrhea", "gas", "stomach_pain", "reflux"
+        )
+        val persisted = dailyEntryRepository.getEntryByDate(targetDate)!!
+        assertEquals(expectedSymptoms, persisted.symptoms.toSet())
+
+        val reloadedViewModel = DailyEntryViewModel(
+            GetDailyRecordUseCase(periodRepository, dailyEntryRepository),
+            SaveDailyRecordUseCase(dailyEntryRepository)
+        )
+        reloadedViewModel.loadDate(targetDate)
+        assertEquals(expectedSymptoms, reloadedViewModel.uiState.value!!.symptoms)
+    }
+
     private class FakePeriodRepository : PeriodRepository {
         private val logs = mutableListOf<PeriodLog>()
 

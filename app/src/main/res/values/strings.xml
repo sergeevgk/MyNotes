@@ -289,8 +289,9 @@
     <string name="daily_entry_period_active">Period active today</string>
     <string name="daily_entry_flow_label">Flow intensity</string>
     <string name="daily_entry_section_mood">Mood</string>
-    <string name="daily_entry_section_energy_sleep">Energy &amp; Sleep</string>
-    <string name="daily_entry_section_symptoms">Physical Symptoms</string>
+    <string name="daily_entry_section_energy_sleep">Energy</string>
+    <string name="daily_entry_section_symptoms">Physical symptoms</string>
+    <string name="daily_entry_section_digestive">Digestive system</string>
     <string name="daily_entry_section_journal">Journal</string>
     <string name="daily_entry_note_hint">Write a note for today…</string>
     <string name="daily_entry_saved">Saved.</string>
@@ -298,17 +299,29 @@
     <string name="mood_pleasant">Pleasant</string>
     <string name="mood_neutral">Neutral</string>
     <string name="mood_unpleasant">Unpleasant</string>
+    <string name="mood_swinging">Swinging</string>
 
     <string name="sleep_well_rested">Well-rested</string>
     <string name="sleep_tired">Tired</string>
     <string name="energy_high">High energy</string>
     <string name="energy_low">Low energy</string>
 
-    <string name="symptom_cramps">Cramps</string>
+    <string name="symptom_cramps">Abdominal cramps</string>
     <string name="symptom_headache">Headache</string>
     <string name="symptom_bloating">Bloating</string>
-    <string name="symptom_backache">Backache</string>
+    <string name="symptom_backache">Low back pain</string>
     <string name="symptom_tender_breasts">Tender breasts</string>
+    <string name="symptom_acne">Acne</string>
+    <string name="symptom_fatigue">Fatigue</string>
+    <string name="symptom_insomnia">Insomnia</string>
+    <string name="symptom_spotting">Spotting</string>
+    <string name="symptom_feel_good">Feel good</string>
+    <string name="symptom_nausea">Nausea</string>
+    <string name="symptom_constipation">Constipation</string>
+    <string name="symptom_diarrhea">Diarrhea</string>
+    <string name="symptom_gas">Gas</string>
+    <string name="symptom_stomach_pain">Stomach pain</string>
+    <string name="symptom_reflux">Reflux</string>
 
     <string name="cd_daily_entry_done">Done, save and close daily entry</string>
     <string name="cd_daily_entry_flow_selector">Flow intensity</string>

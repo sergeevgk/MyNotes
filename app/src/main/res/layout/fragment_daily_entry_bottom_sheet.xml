@@ -107,6 +107,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:minHeight="@dimen/min_touch_target"
+                            app:thumbTint="@color/selector_period_switch_thumb"
+                            app:trackDecorationTint="@color/selector_period_switch_track_decoration"
                             app:trackTint="@color/selector_period_switch_track" />
                     </LinearLayout>
 
@@ -269,9 +271,24 @@
                     app:chipStrokeColor="@color/selector_chip_mood_stroke"
                     app:chipStrokeWidth="1dp"
                     app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_mood_swinging"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mood_swinging"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_mood"
+                    app:chipBackgroundColor="@color/selector_chip_mood_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_mood_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
             </com.google.android.material.chip.ChipGroup>
 
-            <!-- Tier 2: Energy & Sleep (singleSelection=false; pairs enforced by ViewModel) -->
+            <!-- Tier 2: Energy -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -288,37 +305,8 @@
                 android:layout_height="wrap_content"
                 app:chipSpacingHorizontal="@dimen/daily_entry_chip_spacing"
                 app:chipSpacingVertical="@dimen/daily_entry_chip_spacing"
-                app:singleSelection="false">
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_sleep_well_rested"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/sleep_well_rested"
-                    android:textColor="@color/ink_primary"
-                    app:checkedIconTint="@color/dot_wellness"
-                    app:chipBackgroundColor="@color/selector_chip_wellness_bg"
-                    app:chipCornerRadius="@dimen/radius_card_small"
-                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
-                    app:chipStrokeColor="@color/selector_chip_wellness_stroke"
-                    app:chipStrokeWidth="1dp"
-                    app:ensureMinTouchTargetSize="true" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_sleep_tired"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/sleep_tired"
-                    android:textColor="@color/ink_primary"
-                    app:checkedIconTint="@color/dot_wellness"
-                    app:chipBackgroundColor="@color/selector_chip_wellness_bg"
-                    app:chipCornerRadius="@dimen/radius_card_small"
-                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
-                    app:chipStrokeColor="@color/selector_chip_wellness_stroke"
-                    app:chipStrokeWidth="1dp"
-                    app:ensureMinTouchTargetSize="true" />
+                app:selectionRequired="false"
+                app:singleSelection="true">
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_energy_high"
@@ -351,7 +339,7 @@
                     app:ensureMinTouchTargetSize="true" />
             </com.google.android.material.chip.ChipGroup>
 
-            <!-- Tier 2: Physical Symptoms -->
+            <!-- Tier 2: Physical symptoms -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -401,21 +389,6 @@
                     app:ensureMinTouchTargetSize="true" />
 
                 <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_symptom_bloating"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/symptom_bloating"
-                    android:textColor="@color/ink_primary"
-                    app:checkedIconTint="@color/dot_symptom"
-                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
-                    app:chipCornerRadius="@dimen/radius_card_small"
-                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
-                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
-                    app:chipStrokeWidth="1dp"
-                    app:ensureMinTouchTargetSize="true" />
-
-                <com.google.android.material.chip.Chip
                     android:id="@+id/chip_symptom_backache"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
@@ -436,6 +409,206 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/symptom_tender_breasts"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_acne"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_acne"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_fatigue"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_fatigue"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_insomnia"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_insomnia"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_spotting"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_spotting"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_feel_good"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_feel_good"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <!-- Tier 2: Digestive system -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/daily_entry_tier_spacing"
+                android:layout_marginBottom="4dp"
+                android:accessibilityHeading="true"
+                android:text="@string/daily_entry_section_digestive"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textColor="@color/ink_primary" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_digestive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="@dimen/daily_entry_chip_spacing"
+                app:chipSpacingVertical="@dimen/daily_entry_chip_spacing"
+                app:singleSelection="false">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_bloating"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_bloating"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_nausea"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_nausea"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_constipation"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_constipation"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_diarrhea"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_diarrhea"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_gas"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_gas"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_stomach_pain"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_stomach_pain"
+                    android:textColor="@color/ink_primary"
+                    app:checkedIconTint="@color/dot_symptom"
+                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
+                    app:chipCornerRadius="@dimen/radius_card_small"
+                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
+                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="true" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_symptom_reflux"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/symptom_reflux"
                     android:textColor="@color/ink_primary"
                     app:checkedIconTint="@color/dot_symptom"
                     app:chipBackgroundColor="@color/selector_chip_symptom_bg"

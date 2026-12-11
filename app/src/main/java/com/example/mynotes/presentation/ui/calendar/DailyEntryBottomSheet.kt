@@ -22,6 +22,7 @@ import com.example.mynotes.presentation.viewmodel.DailyEntryViewModel
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.chip.Chip
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.time.LocalDate
 
@@ -152,13 +153,10 @@ class DailyEntryBottomSheet : BottomSheetDialogFragment() {
         binding.chipMoodUnpleasant.setOnClickListener {
             if (!isUpdatingFromState) viewModel.toggleMood(DailyEntryOptions.MOOD_UNPLEASANT)
         }
+        binding.chipMoodSwinging.setOnClickListener {
+            if (!isUpdatingFromState) viewModel.toggleMood(DailyEntryOptions.MOOD_SWINGING)
+        }
 
-        binding.chipSleepWellRested.setOnClickListener {
-            if (!isUpdatingFromState) viewModel.toggleSleepQuality(DailyEntryOptions.SLEEP_WELL_RESTED)
-        }
-        binding.chipSleepTired.setOnClickListener {
-            if (!isUpdatingFromState) viewModel.toggleSleepQuality(DailyEntryOptions.SLEEP_TIRED)
-        }
         binding.chipEnergyHigh.setOnClickListener {
             if (!isUpdatingFromState) viewModel.toggleEnergyLevel(DailyEntryOptions.ENERGY_HIGH)
         }
@@ -166,20 +164,10 @@ class DailyEntryBottomSheet : BottomSheetDialogFragment() {
             if (!isUpdatingFromState) viewModel.toggleEnergyLevel(DailyEntryOptions.ENERGY_LOW)
         }
 
-        binding.chipSymptomCramps.setOnClickListener {
-            if (!isUpdatingFromState) viewModel.toggleSymptom(DailyEntryOptions.SYMPTOM_CRAMPS)
-        }
-        binding.chipSymptomHeadache.setOnClickListener {
-            if (!isUpdatingFromState) viewModel.toggleSymptom(DailyEntryOptions.SYMPTOM_HEADACHE)
-        }
-        binding.chipSymptomBloating.setOnClickListener {
-            if (!isUpdatingFromState) viewModel.toggleSymptom(DailyEntryOptions.SYMPTOM_BLOATING)
-        }
-        binding.chipSymptomBackache.setOnClickListener {
-            if (!isUpdatingFromState) viewModel.toggleSymptom(DailyEntryOptions.SYMPTOM_BACKACHE)
-        }
-        binding.chipSymptomTenderBreasts.setOnClickListener {
-            if (!isUpdatingFromState) viewModel.toggleSymptom(DailyEntryOptions.SYMPTOM_TENDER_BREASTS)
+        symptomChips().forEach { (chip, key) ->
+            chip.setOnClickListener {
+                if (!isUpdatingFromState) viewModel.toggleSymptom(key)
+            }
         }
 
         binding.etFreeformNote.doAfterTextChanged { editable ->
@@ -225,26 +213,17 @@ class DailyEntryBottomSheet : BottomSheetDialogFragment() {
                 state.mood.equals(DailyEntryOptions.MOOD_NEUTRAL, ignoreCase = true)
             binding.chipMoodUnpleasant.isChecked =
                 state.mood.equals(DailyEntryOptions.MOOD_UNPLEASANT, ignoreCase = true)
+            binding.chipMoodSwinging.isChecked =
+                state.mood.equals(DailyEntryOptions.MOOD_SWINGING, ignoreCase = true)
 
-            binding.chipSleepWellRested.isChecked =
-                state.sleepQuality.equals(DailyEntryOptions.SLEEP_WELL_RESTED, ignoreCase = true)
-            binding.chipSleepTired.isChecked =
-                state.sleepQuality.equals(DailyEntryOptions.SLEEP_TIRED, ignoreCase = true)
             binding.chipEnergyHigh.isChecked =
                 state.energyLevel.equals(DailyEntryOptions.ENERGY_HIGH, ignoreCase = true)
             binding.chipEnergyLow.isChecked =
                 state.energyLevel.equals(DailyEntryOptions.ENERGY_LOW, ignoreCase = true)
 
-            binding.chipSymptomCramps.isChecked =
-                state.symptoms.any { it.equals(DailyEntryOptions.SYMPTOM_CRAMPS, ignoreCase = true) }
-            binding.chipSymptomHeadache.isChecked =
-                state.symptoms.any { it.equals(DailyEntryOptions.SYMPTOM_HEADACHE, ignoreCase = true) }
-            binding.chipSymptomBloating.isChecked =
-                state.symptoms.any { it.equals(DailyEntryOptions.SYMPTOM_BLOATING, ignoreCase = true) }
-            binding.chipSymptomBackache.isChecked =
-                state.symptoms.any { it.equals(DailyEntryOptions.SYMPTOM_BACKACHE, ignoreCase = true) }
-            binding.chipSymptomTenderBreasts.isChecked =
-                state.symptoms.any { it.equals(DailyEntryOptions.SYMPTOM_TENDER_BREASTS, ignoreCase = true) }
+            symptomChips().forEach { (chip, key) ->
+                chip.isChecked = state.symptoms.any { it.equals(key, ignoreCase = true) }
+            }
 
             if (binding.etFreeformNote.text?.toString() != state.freeformNote) {
                 binding.etFreeformNote.setText(state.freeformNote)
@@ -254,6 +233,25 @@ class DailyEntryBottomSheet : BottomSheetDialogFragment() {
             isUpdatingFromState = false
         }
     }
+
+    private fun symptomChips(): List<Pair<Chip, String>> = listOf(
+        binding.chipSymptomCramps to DailyEntryOptions.SYMPTOM_CRAMPS,
+        binding.chipSymptomHeadache to DailyEntryOptions.SYMPTOM_HEADACHE,
+        binding.chipSymptomBackache to DailyEntryOptions.SYMPTOM_BACKACHE,
+        binding.chipSymptomTenderBreasts to DailyEntryOptions.SYMPTOM_TENDER_BREASTS,
+        binding.chipSymptomAcne to DailyEntryOptions.SYMPTOM_ACNE,
+        binding.chipSymptomFatigue to DailyEntryOptions.SYMPTOM_FATIGUE,
+        binding.chipSymptomInsomnia to DailyEntryOptions.SYMPTOM_INSOMNIA,
+        binding.chipSymptomSpotting to DailyEntryOptions.SYMPTOM_SPOTTING,
+        binding.chipSymptomFeelGood to DailyEntryOptions.SYMPTOM_FEEL_GOOD,
+        binding.chipSymptomBloating to DailyEntryOptions.SYMPTOM_BLOATING,
+        binding.chipSymptomNausea to DailyEntryOptions.SYMPTOM_NAUSEA,
+        binding.chipSymptomConstipation to DailyEntryOptions.SYMPTOM_CONSTIPATION,
+        binding.chipSymptomDiarrhea to DailyEntryOptions.SYMPTOM_DIARRHEA,
+        binding.chipSymptomGas to DailyEntryOptions.SYMPTOM_GAS,
+        binding.chipSymptomStomachPain to DailyEntryOptions.SYMPTOM_STOMACH_PAIN,
+        binding.chipSymptomReflux to DailyEntryOptions.SYMPTOM_REFLUX
+    )
 
     private fun commitAndNotifyIfNeeded() {
         if (viewModel.commitChangesIfNeeded() && isAdded) {

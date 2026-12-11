@@ -127,7 +127,9 @@
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/a11y_switch_passcode_lock"
                         android:minHeight="@dimen/min_touch_target"
-                        app:trackTint="@color/selector_switch_track_tint" />
+                        app:thumbTint="@color/selector_period_switch_thumb"
+                        app:trackDecorationTint="@color/selector_period_switch_track_decoration"
+                        app:trackTint="@color/selector_period_switch_track" />
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
