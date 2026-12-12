@@ -1,9 +1,10 @@
 package com.example.mynotes.domain.usecase
 
 import com.example.mynotes.domain.model.DailyEntry
+import com.example.mynotes.domain.model.DailyEntryOptions
 import com.example.mynotes.domain.model.FlowIntensity
 import com.example.mynotes.domain.model.PeriodLog
-import com.example.mynotes.domain.model.StatusDotCategory
+import com.example.mynotes.domain.model.StatusDotTone
 import com.example.mynotes.domain.repository.DailyEntryRepository
 import com.example.mynotes.domain.repository.PeriodRepository
 import org.junit.Assert.assertEquals
@@ -142,55 +143,119 @@ class GetCalendarMonthUseCaseTest {
     }
 
     @Test
-    fun `status dots follow priority symptoms then mood then wellness and cap at 3`() {
-        val date = LocalDate.of(2026, 11, 12)
+    fun `status dots map mood 4-step energy 2-step and combined symptoms in fixed order`() {
+        val pleasantHighDate = LocalDate.of(2026, 11, 12)
+        val neutralLowDate = LocalDate.of(2026, 11, 13)
+        val swingingDate = LocalDate.of(2026, 11, 14)
+        val unpleasantDate = LocalDate.of(2026, 11, 15)
+
         dailyEntryRepository.seed(
             DailyEntry(
-                date = date,
-                mood = "pleasant",
-                energyLevel = "high",
-                sleepQuality = "well_rested",
-                symptoms = listOf("cramps"),
+                date = pleasantHighDate,
+                mood = DailyEntryOptions.MOOD_PLEASANT,
+                energyLevel = DailyEntryOptions.ENERGY_HIGH,
+                sleepQuality = DailyEntryOptions.SLEEP_WELL_RESTED,
+                symptoms = listOf(DailyEntryOptions.SYMPTOM_CRAMPS),
                 freeformNote = "Note text"
+            )
+        )
+        dailyEntryRepository.seed(
+            DailyEntry(
+                date = neutralLowDate,
+                mood = DailyEntryOptions.MOOD_NEUTRAL,
+                energyLevel = DailyEntryOptions.ENERGY_LOW,
+                symptoms = listOf(DailyEntryOptions.SYMPTOM_CRAMPS, DailyEntryOptions.SYMPTOM_BLOATING)
+            )
+        )
+        dailyEntryRepository.seed(
+            DailyEntry(
+                date = swingingDate,
+                mood = DailyEntryOptions.MOOD_SWINGING,
+                symptoms = listOf(
+                    DailyEntryOptions.SYMPTOM_CRAMPS,
+                    DailyEntryOptions.SYMPTOM_HEADACHE,
+                    DailyEntryOptions.SYMPTOM_NAUSEA
+                )
+            )
+        )
+        dailyEntryRepository.seed(
+            DailyEntry(
+                date = unpleasantDate,
+                mood = DailyEntryOptions.MOOD_UNPLEASANT,
+                energyLevel = DailyEntryOptions.ENERGY_LOW,
+                symptoms = emptyList()
             )
         )
 
         val summaries = useCase(gridStart, gridEnd)
-        val day = summaries[date]!!
+
+        val pleasantDay = summaries[pleasantHighDate]!!
+        assertEquals(
+            listOf(StatusDotTone.GREEN, StatusDotTone.GREEN, StatusDotTone.YELLOW),
+            pleasantDay.statusDots
+        )
+        assertTrue(pleasantDay.hasSymptoms)
+        assertTrue(pleasantDay.hasMood)
+        assertTrue(pleasantDay.hasWellness)
+        assertTrue(pleasantDay.hasFreeformNote)
+        assertTrue(pleasantDay.hasLoggedData)
+        assertEquals(DailyEntryOptions.MOOD_PLEASANT, pleasantDay.mood)
+        assertEquals(DailyEntryOptions.ENERGY_HIGH, pleasantDay.energyLevel)
+        assertEquals("Note text", pleasantDay.freeformNote)
 
         assertEquals(
-            listOf(StatusDotCategory.SYMPTOM, StatusDotCategory.MOOD, StatusDotCategory.WELLNESS),
-            day.statusDots
+            listOf(StatusDotTone.YELLOW, StatusDotTone.RED, StatusDotTone.YELLOW),
+            summaries[neutralLowDate]!!.statusDots
         )
-        assertTrue(day.hasSymptoms)
-        assertTrue(day.hasMood)
-        assertTrue(day.hasWellness)
-        assertTrue(day.hasFreeformNote)
+        assertEquals(
+            listOf(StatusDotTone.ORANGE, StatusDotTone.RED),
+            summaries[swingingDate]!!.statusDots
+        )
+        assertEquals(
+            listOf(StatusDotTone.RED, StatusDotTone.RED, StatusDotTone.GREEN),
+            summaries[unpleasantDate]!!.statusDots
+        )
     }
 
     @Test
-    fun `freeform-only note produces single neutral note dot and empty entry produces 0 dots`() {
-        val noteOnlyDate = LocalDate.of(2026, 11, 14)
-        val emptyDate = LocalDate.of(2026, 11, 15)
+    fun `feel_good symptom is excluded from negative symptom count and empty days emit 0 dots`() {
+        val feelGoodOnlyDate = LocalDate.of(2026, 11, 14)
+        val feelGoodPlusTwoDate = LocalDate.of(2026, 11, 15)
+        val periodOnlyDate = LocalDate.of(2026, 11, 16)
+        val emptyDate = LocalDate.of(2026, 11, 17)
+
         dailyEntryRepository.seed(
-            DailyEntry(date = noteOnlyDate, freeformNote = "Just a journal entry")
+            DailyEntry(date = feelGoodOnlyDate, symptoms = listOf(DailyEntryOptions.SYMPTOM_FEEL_GOOD))
         )
+        dailyEntryRepository.seed(
+            DailyEntry(
+                date = feelGoodPlusTwoDate,
+                symptoms = listOf(
+                    DailyEntryOptions.SYMPTOM_FEEL_GOOD,
+                    DailyEntryOptions.SYMPTOM_HEADACHE,
+                    DailyEntryOptions.SYMPTOM_GAS
+                )
+            )
+        )
+        periodRepository.seed(PeriodLog(date = periodOnlyDate, flowIntensity = FlowIntensity.MEDIUM))
 
         val summaries = useCase(gridStart, gridEnd)
 
-        assertEquals(
-            listOf(StatusDotCategory.NOTE),
-            summaries[noteOnlyDate]!!.statusDots
-        )
+        assertEquals(listOf(StatusDotTone.GREEN), summaries[feelGoodOnlyDate]!!.statusDots)
+        assertEquals(listOf(StatusDotTone.YELLOW), summaries[feelGoodPlusTwoDate]!!.statusDots)
+        assertEquals(emptyList<StatusDotTone>(), summaries[periodOnlyDate]!!.statusDots)
+        assertTrue(summaries[periodOnlyDate]!!.hasLoggedData)
         assertNull(summaries[emptyDate])
     }
 
     @Test
-    fun `blank-only symptoms do not produce symptom dot or symptom flag`() {
+    fun `unrecognized mood energy and blank symptoms are ignored`() {
         val date = LocalDate.of(2026, 11, 16)
         dailyEntryRepository.seed(
             DailyEntry(
                 date = date,
+                mood = "unknown_mood",
+                energyLevel = "   ",
                 symptoms = listOf("", "   "),
                 freeformNote = "Only a note"
             )
@@ -200,7 +265,44 @@ class GetCalendarMonthUseCaseTest {
         val day = summaries[date]!!
 
         assertFalse(day.hasSymptoms)
-        assertEquals(listOf(StatusDotCategory.NOTE), day.statusDots)
+        assertEquals(listOf(StatusDotTone.GREEN), day.statusDots)
+    }
+
+    @Test
+    fun `cycleDay computes 1-based offset from latest prior confirmed period and supports includeDates`() {
+        val periodStart = LocalDate.of(2026, 11, 2)
+        val dayTen = periodStart.plusDays(9) // Nov 11 (empty day)
+        val beforePeriod = LocalDate.of(2026, 11, 1) // empty day before any confirmed period
+        periodRepository.seed(PeriodLog(date = periodStart, flowIntensity = FlowIntensity.MEDIUM))
+        periodRepository.seed(PeriodLog(date = periodStart.plusDays(1), flowIntensity = FlowIntensity.MEDIUM))
+
+        val summaries = useCase(gridStart, gridEnd, includeDates = setOf(dayTen, beforePeriod))
+
+        assertEquals(1, summaries[periodStart]!!.cycleDay)
+        assertEquals(2, summaries[periodStart.plusDays(1)]!!.cycleDay)
+        assertEquals(10, summaries[dayTen]!!.cycleDay)
+        assertFalse(summaries[dayTen]!!.hasLoggedData)
+        assertEquals(emptyList<StatusDotTone>(), summaries[dayTen]!!.statusDots)
+        assertNull(summaries[beforePeriod]!!.cycleDay)
+        assertFalse(summaries[beforePeriod]!!.hasLoggedData)
+    }
+
+    @Test
+    fun `bridged gap day and projected day have hasLoggedData false`() {
+        periodRepository.seed(PeriodLog(date = LocalDate.of(2026, 11, 1), flowIntensity = FlowIntensity.MEDIUM))
+        periodRepository.seed(PeriodLog(date = LocalDate.of(2026, 11, 3), flowIntensity = FlowIntensity.MEDIUM))
+
+        val summaries = useCase(gridStart, gridEnd)
+
+        val bridgedGap = summaries[LocalDate.of(2026, 11, 2)]!!
+        assertTrue(bridgedGap.isPeriodActive)
+        assertFalse(bridgedGap.hasLoggedData)
+
+        val projectedDay = summaries[LocalDate.of(2026, 11, 29)]!!
+        assertTrue(projectedDay.isPeriodActive)
+        assertFalse(projectedDay.isPeriodConfirmed)
+        assertFalse(projectedDay.hasLoggedData)
+        assertEquals(emptyList<StatusDotTone>(), projectedDay.statusDots)
     }
 
     @Test

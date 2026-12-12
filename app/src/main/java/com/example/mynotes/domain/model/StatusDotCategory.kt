@@ -1,11 +1,11 @@
 package com.example.mynotes.domain.model
 
 /**
- * Pure domain representation of calendar day status dot categories, ordered by display priority.
+ * Pure domain representation of traffic-light status dot tones for calendar day cells.
  */
-enum class StatusDotCategory {
-    SYMPTOM,
-    MOOD,
-    WELLNESS,
-    NOTE
+enum class StatusDotTone {
+    GREEN,
+    YELLOW,
+    ORANGE,
+    RED
 }

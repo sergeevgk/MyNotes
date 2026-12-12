@@ -39,3 +39,11 @@ slug = "epic-codebase-simplification-and-biometric-app-lock"
 title = "Codebase Simplification & Biometric App Lock"
 description = "Lock portrait orientation, freeze TalkBack, replace custom 4-digit PIN/PBKDF2 with Settings-configurable AndroidX BiometricPrompt, strip redundant UI/validation layers, optimize Room queries, and prune obsolete tests."
 covers = ["R15"]
+
+[[epic]]
+id = 7
+slug = "epic-compact-calendar-state-encoding-and-expanded-check-in"
+title = "Compact Calendar, State Encoding & Expanded Check-In"
+description = "Fix dark-mode period switch contrast, expand daily check-in categories (Energy, Swinging mood, Physical symptoms, Digestive system), encode Mood/Energy/Symptoms on green-to-red calendar dots, and compact the calendar to <=40% height with an inline day summary."
+covers = ["R1", "R3", "R4", "R5", "R6", "R7"]
+after = [{ epic = 6, needs = "package rename to com.example.mynotes (6.6)" }]

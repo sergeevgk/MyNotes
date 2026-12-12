@@ -365,7 +365,7 @@ class DatabaseBackupManager(
     }
 
     /**
-     * One `myfoodtracker_custom_serving_units` row (format v2, story 6.3). The
+     * One `myNotes_custom_serving_units` row (format v2, story 6.3). The
      * auto-generated catalog row id is deliberately not carried — restore
      * re-allocates it; the food link is the `source_catalog_id`.
      */

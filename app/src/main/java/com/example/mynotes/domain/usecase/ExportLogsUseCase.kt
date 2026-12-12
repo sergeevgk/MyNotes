@@ -67,7 +67,7 @@ class ExportLogsUseCase(
         }
 
         return ExportPayload(
-            fileName = "myfoodtracker_logs_${from}_${to}.${format.fileExtension}",
+            fileName = "mynotes_logs_${from}_${to}.${format.fileExtension}",
             content = content,
             rowCount = rows.size,
             format = format

@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme: Warm MyNotes Material 3 (Night) -->
-    <style name="Base.Theme.MyFoodTracker" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Base.Theme.MyNotes" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/period_confirmed</item>
         <item name="colorOnPrimary">@color/period_confirmed_ink</item>
         <item name="colorSecondary">@color/period_predicted</item>

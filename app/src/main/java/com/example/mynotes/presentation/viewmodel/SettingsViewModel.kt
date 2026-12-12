@@ -408,7 +408,7 @@ class SettingsViewModel(
 
     // --- Backup ----------------------------------------------------------------------
 
-    /** `myfoodtracker_backup_<yyyy-MM-dd>.db`, device-local date by default. */
+    /** `myNotes_backup_<yyyy-MM-dd>.db`, device-local date by default. */
     fun backupFileName(date: LocalDate = LocalDate.now()): String =
         backupDatabaseUseCase.backupFileName(date)
 
