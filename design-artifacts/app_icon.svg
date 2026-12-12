@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <defs>
+    <!-- Soft pastel pink granny-square background -->
+    <radialGradient id="bgPink" cx="50%" cy="44%" r="68%">
+      <stop offset="0%" stop-color="#FCD6D9"/>
+      <stop offset="65%" stop-color="#F5B9BE"/>
+      <stop offset="100%" stop-color="#EBA4AC"/>
+    </radialGradient>
+
+    <!-- Velvety soot sprite shading -->
+    <radialGradient id="sootFill" cx="46%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#2E2C36"/>
+      <stop offset="58%" stop-color="#1D1C23"/>
+      <stop offset="100%" stop-color="#141319"/>
+    </radialGradient>
+
+    <!-- Lavender/violet konpeito flower -->
+    <radialGradient id="lavGrad" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#B3B7E8"/>
+      <stop offset="55%" stop-color="#8C90C6"/>
+      <stop offset="100%" stop-color="#7074AC"/>
+    </radialGradient>
+
+    <!-- Peach konpeito flower -->
+    <radialGradient id="peachGrad" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FDCDA9"/>
+      <stop offset="55%" stop-color="#F2A479"/>
+      <stop offset="100%" stop-color="#DA8457"/>
+    </radialGradient>
+
+    <!-- Pastel butter-yellow konpeito flower -->
+    <radialGradient id="yelGrad" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FFF0A6"/>
+      <stop offset="55%" stop-color="#F6D568"/>
+      <stop offset="100%" stop-color="#DFB23E"/>
+    </radialGradient>
+
+    <!-- Soft drop shadows -->
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="1.8" stdDeviation="2.0" flood-color="#B86B74" flood-opacity="0.30"/>
+    </filter>
+
+    <filter id="starShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.1" stdDeviation="1.2" flood-color="#7A454E" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="108" height="108" fill="url(#bgPink)"/>
+
+  <!-- Soot Sprite Arms + Fuzzy Body -->
+  <g filter="url(#softShadow)">
+    <!-- Left raised arm tucked closer around the violet flower -->
+    <path d="M 34.5,54.8 C 25.5,54.5 22.0,49.5 25.2,43.2"
+          fill="none" stroke="#1C1B22" stroke-width="4.8" stroke-linecap="round"/>
+    <!-- Right raised arm reaching slightly higher/wider for the peach flower -->
+    <path d="M 74.5,53.2 C 82.8,50.8 87.2,46.0 89.2,40.4"
+          fill="none" stroke="#1C1B22" stroke-width="4.8" stroke-linecap="round"/>
+    <!-- Fuzzy Soot Sprite Body -->
+    <path d="M 76.74,54.49 L 76.79,56.64 Q 79.32,57.72 81.85,58.80 Q 79.25,58.59 76.66,58.37 L 76.38,60.12 L 75.94,61.88 Q 78.36,63.74 80.79,65.60 Q 78.09,64.53 75.40,63.46 L 74.49,65.47 L 73.38,67.38 Q 74.76,69.24 76.14,71.10 Q 74.27,69.93 72.40,68.76 L 71.08,70.31 L 69.64,71.72 Q 70.69,74.35 71.75,76.98 Q 70.00,74.92 68.26,72.86 L 66.58,74.01 L 64.77,75.04 Q 65.22,77.48 65.66,79.93 Q 64.43,77.84 63.20,75.76 L 61.23,76.48 L 59.25,77.02 Q 59.07,80.11 58.90,83.20 Q 58.18,80.27 57.45,77.35 L 55.39,77.56 L 53.32,77.59 Q 52.92,80.43 52.51,83.26 Q 52.00,80.37 51.50,77.47 L 49.45,77.17 L 47.41,76.68 Q 46.50,79.12 45.58,81.56 Q 45.67,78.85 45.75,76.14 L 43.83,75.33 L 41.99,74.36 Q 40.63,76.46 39.27,78.56 Q 39.90,75.99 40.53,73.43 L 38.89,72.18 L 37.38,70.79 Q 35.53,72.40 33.68,74.01 Q 34.95,71.77 36.23,69.53 L 34.99,67.92 L 33.93,66.24 Q 31.45,67.55 28.97,68.85 Q 31.05,66.77 33.12,64.68 L 32.44,63.03 L 31.90,61.30 Q 29.34,61.78 26.77,62.26 Q 29.15,60.97 31.53,59.68 L 31.29,57.88 L 31.20,56.04 Q 29.10,55.79 27.00,55.55 Q 29.13,55.00 31.26,54.46 L 31.62,51.88 L 32.32,49.33 Q 31.07,48.36 29.83,47.38 Q 31.35,47.65 32.86,47.91 L 34.25,45.20 L 36.03,42.70 Q 35.13,41.15 34.23,39.60 Q 35.64,40.57 37.06,41.55 L 39.04,39.70 L 41.18,38.14 Q 40.56,35.88 39.94,33.63 Q 41.30,35.44 42.67,37.26 L 44.36,36.42 L 46.13,35.73 Q 45.88,33.18 45.64,30.63 Q 46.72,32.92 47.79,35.22 L 49.65,34.80 L 51.50,34.53 Q 51.77,31.80 52.03,29.07 Q 52.68,31.74 53.32,34.41 L 55.19,34.43 L 57.09,34.60 Q 57.85,32.13 58.60,29.67 Q 58.71,32.28 58.82,34.89 L 60.67,35.34 L 62.47,35.94 Q 64.07,34.01 65.66,32.07 Q 64.87,34.35 64.07,36.62 L 65.91,37.58 L 67.69,38.73 Q 69.43,37.66 71.17,36.60 Q 70.08,38.16 68.99,39.72 L 71.08,41.69 L 72.90,43.92 Q 74.45,43.53 76.00,43.15 Q 74.87,44.17 73.75,45.20 L 75.14,47.91 L 76.10,50.70 Q 78.41,50.91 80.72,51.13 Q 78.59,51.73 76.47,52.32 L 76.74,54.49 Z" fill="url(#sootFill)"/>
+  </g>
+
+  <!-- Big Expressive Eyes -->
+  <g>
+    <!-- Left eye -->
+    <ellipse cx="45.2" cy="52.4" rx="7.2" ry="7.9" transform="rotate(-8 45.2 52.4)"
+             fill="#FAF8F4" stroke="#E5DFD8" stroke-width="0.55"/>
+    <circle cx="46.4" cy="52.8" r="2.45" fill="#1A1920"/>
+
+    <!-- Right eye -->
+    <ellipse cx="62.8" cy="51.6" rx="7.6" ry="7.8" transform="rotate(5 62.8 51.6)"
+             fill="#FAF8F4" stroke="#E5DFD8" stroke-width="0.55"/>
+    <circle cx="61.6" cy="52.0" r="2.45" fill="#1A1920"/>
+  </g>
+
+  <!-- Left Violet/Lavender Flower (closer to character) -->
+  <g filter="url(#starShadow)">
+    <path d="M 36.10,31.97 C 40.41,27.83 45.42,38.09 39.50,38.95 C 44.77,41.77 36.56,49.70 33.92,44.34 C 32.86,50.22 22.78,44.86 27.07,40.69 C 21.15,41.51 23.13,30.26 28.42,33.05 C 25.81,27.67 37.12,26.08 36.10,31.97 Z" fill="url(#lavGrad)"/>
+    <path d="M 34.05,35.82 L 35.66,32.79 M 35.21,38.19 L 38.59,38.79 M 33.31,40.02 L 33.79,43.42 M 30.98,38.78 L 27.90,40.29 M 31.44,36.19 L 29.06,33.72" fill="none" stroke="#666AA0" stroke-width="1.05" stroke-linecap="round" opacity="0.48"/>
+    <circle cx="33.0" cy="37.8" r="2.0" fill="#A7ABDF" stroke="#666AA0" stroke-width="0.7" opacity="0.80"/>
+  </g>
+
+  <!-- Right Peach Flower (slightly higher & wider) -->
+  <g filter="url(#starShadow)">
+    <path d="M 87.81,32.63 C 93.64,33.06 89.44,43.45 84.94,39.71 C 86.33,45.39 75.16,44.61 77.32,39.18 C 72.35,42.26 69.64,31.38 75.47,31.77 C 71.01,27.99 80.51,22.05 81.95,27.72 C 84.17,22.31 92.75,29.51 87.81,32.63 Z" fill="url(#peachGrad)"/>
+    <path d="M 83.64,33.67 L 86.92,32.85 M 82.67,36.07 L 84.46,38.94 M 80.08,35.89 L 77.91,38.48 M 79.45,33.37 L 76.32,32.11 M 81.65,32.00 L 81.89,28.62" fill="none" stroke="#C97346" stroke-width="1.05" stroke-linecap="round" opacity="0.48"/>
+    <circle cx="81.5" cy="34.2" r="1.95" fill="#FCC39F" stroke="#C97346" stroke-width="0.7" opacity="0.80"/>
+  </g>
+
+  <!-- Lower-Left 7 o'clock Pastel Yellow Flower -->
+  <g filter="url(#starShadow)">
+    <path d="M 42.16,68.10 C 46.61,65.78 48.30,75.36 43.32,74.70 C 46.90,78.21 38.32,82.78 37.41,77.84 C 35.17,82.34 28.17,75.58 32.59,73.19 C 27.62,72.45 31.89,63.71 35.52,67.17 C 34.69,62.22 44.32,63.57 42.16,68.10 Z" fill="url(#yelGrad)"/>
+    <path d="M 39.55,70.81 L 41.61,68.67 M 39.94,73.05 L 42.61,74.35 M 37.93,74.12 L 37.52,77.05 M 36.29,72.54 L 33.37,73.05 M 37.29,70.49 L 35.90,67.87" fill="none" stroke="#C79628" stroke-width="0.95" stroke-linecap="round" opacity="0.48"/>
+    <circle cx="38.2" cy="72.2" r="1.75" fill="#FBE486" stroke="#C79628" stroke-width="0.65" opacity="0.85"/>
+  </g>
+</svg>

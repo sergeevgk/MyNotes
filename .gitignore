@@ -8,3 +8,4 @@
 .cxx
 local.properties
 tools/seed/.cache/
+/app/release
