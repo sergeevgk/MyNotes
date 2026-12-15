@@ -3,7 +3,7 @@ title: 'Compact Calendar, Traffic-Light Dots & Inline Day Summary'
 type: feature
 ticket: '2'
 created: '2026-12-11'
-status: built
+status: done
 baseline_revision: '286b5b10bc3fadc26cd60a3cfa68cbf121edc1d6'
 route: full
 route_source: auto
