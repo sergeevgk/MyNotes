@@ -3,7 +3,7 @@ title: 'Extract Settings IO Behind Domain Ports into DataPortabilityViewModel'
 type: refactor
 ticket: '1'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: 'd08f22257608af6ae0b25dd7b1faa55212919e96'
 route: 'full'
 route_source: 'auto'
