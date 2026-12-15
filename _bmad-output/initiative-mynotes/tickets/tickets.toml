@@ -47,3 +47,11 @@ title = "Compact Calendar, State Encoding & Expanded Check-In"
 description = "Fix dark-mode period switch contrast, expand daily check-in categories (Energy, Swinging mood, Physical symptoms, Digestive system), encode Mood/Energy/Symptoms on green-to-red calendar dots, and compact the calendar to <=40% height with an inline day summary."
 covers = ["R1", "R3", "R4", "R5", "R6", "R7"]
 after = [{ epic = 6, needs = "package rename to com.example.mynotes (6.6)" }]
+
+[[epic]]
+id = 8
+slug = "epic-architecture-deepening-and-settings-io-ports"
+title = "Architecture Deepening & Settings IO Ports"
+description = "Move Backup/Restore/Import/Export IO out of SettingsFragment behind domain ports into DataPortabilityViewModel, unify PeriodRepository into DailyEntryRepository, and remove Nutrition 1-line pass-through UseCases while localizing recentFoods() ranking."
+covers = ["R11", "R12", "R14"]
+after = [{ epic = 7, needs = "Epic 7 Calendar & Daily Entry stories settled" }]

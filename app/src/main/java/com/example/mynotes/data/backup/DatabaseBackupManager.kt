@@ -3,14 +3,15 @@ package com.example.mynotes.data.backup
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
-import android.net.Uri
-import android.provider.DocumentsContract
 import android.util.Log
 import com.example.mynotes.data.dao.FoodCatalogDao
 import com.example.mynotes.domain.model.BackupFacts
 import com.example.mynotes.domain.model.BackupValidation
 import com.example.mynotes.domain.model.CustomFoodBackup
 import com.example.mynotes.domain.model.ServingUnitBackup
+import com.example.mynotes.domain.repository.DatabaseBackupPort
+import com.example.mynotes.domain.repository.OutputFile
+import com.example.mynotes.domain.repository.PickedFile
 import com.example.mynotes.domain.usecase.BackupDatabaseUseCase
 import com.example.mynotes.domain.usecase.BackupDatabaseUseCase.Companion.CUSTOM_FOODS_TABLE
 import com.example.mynotes.domain.usecase.BackupDatabaseUseCase.Companion.EXPECTED_USER_VERSION
@@ -32,22 +33,23 @@ import java.io.FileOutputStream
 import java.io.IOException
 
 /**
- * Owns every file and SQLite operation of the database backup/restore flow.
+ * Owns every file and SQLite operation of the database backup/restore flow and
+ * adapts them to the [DatabaseBackupPort] seam (AD-1).
  *
- * Lives in the data layer because it needs a [Context] (AD-1). It deliberately
+ * Lives in the data layer because it needs a [Context]. It deliberately
  * works on the **file** of the main database with the platform
  * `android.database.sqlite.SQLiteDatabase` — never with Room (Room 3 exposes no
  * raw-SQL API) and never on `food_catalog` (that one needs FTS5 and is therefore
  * only reachable through [FoodCatalogDao]).
  *
- * Every public method throws on failure; the Fragment catches and maps the
+ * Every public method throws on failure; the ViewModel catches and maps the
  * exception to `BackupErrorReason.IO_ERROR`.
  */
 class DatabaseBackupManager(
     private val context: Context,
     private val foodCatalogDao: FoodCatalogDao,
     private val backupUseCase: BackupDatabaseUseCase
-) {
+) : DatabaseBackupPort {
 
     // --- Backup ---------------------------------------------------------------------
 
@@ -57,7 +59,7 @@ class DatabaseBackupManager(
      * The path is deterministic, so the caller can recover the file after a
      * configuration change without keeping a [File] in a Fragment field.
      */
-    fun createBackupFile(fileName: String): File {
+    override fun createBackupFile(fileName: String): File {
         val liveFile = context.getDatabasePath(MAIN_DB_NAME)
         if (!liveFile.exists()) {
             throw IOException("The live database does not exist yet")
@@ -81,31 +83,36 @@ class DatabaseBackupManager(
         return destination
     }
 
-    /** Streams the cached backup into the user-picked `content://` document. */
-    fun writeBackupTo(uri: Uri, fileName: String) {
+    /**
+     * Streams the cached backup into the user-picked destination document.
+     *
+     * The [OutputFile] fun-interface is opened here — exactly where the old
+     * `contentResolver.openOutputStream(uri, "wt")` call used to be — so the
+     * `Uri` never crosses into `domain/`. On failure the destination is
+     * deleted best-effort (legacy AC #10: do not leave a half-written backup
+     * in the user's chosen location) and the original error is rethrown.
+     */
+    override fun writeBackupTo(destination: OutputFile, fileName: String) {
         val cached = cachedBackupFile(fileName)
         if (!cached.exists()) {
             throw IOException("The prepared backup is missing")
         }
-        var documentCreated = false
         try {
-            val output = context.contentResolver.openOutputStream(uri, "wt")
-                ?: throw IOException("Could not open the selected document for writing")
-            documentCreated = true
-            output.use { stream ->
+            destination.open().use { stream ->
                 FileInputStream(cached).use { input -> input.copyTo(stream) }
                 stream.flush()
             }
         } catch (e: Exception) {
-            // AC #10: do not leave a half-written backup in the user's chosen
-            // location. Deleting the created document is best effort — some
-            // providers refuse it, and that must not mask the original error.
-            if (documentCreated) deleteUserDocument(uri)
+            try {
+                destination.delete()
+            } catch (_: Exception) {
+                // Best effort — some providers refuse it; never mask the error.
+            }
             throw e
         }
     }
 
-    fun deleteCachedBackup(fileName: String) {
+    override fun deleteCachedBackup(fileName: String) {
         val cached = cachedBackupFile(fileName)
         if (cached.exists() && !cached.delete()) {
             Log.w(LOG_TAG, "Could not delete the cached backup $cached")
@@ -120,10 +127,10 @@ class DatabaseBackupManager(
      * A candidate that fails validation is deleted immediately — only a
      * [BackupValidation.Valid] candidate stays on disk for [stageRestore].
      */
-    fun validateCandidate(uri: Uri): BackupValidation {
+    override fun validateCandidate(source: PickedFile): BackupValidation {
         val candidate = cachedCandidateFile()
         deleteCachedCandidate()
-        copyUriToFile(uri, candidate)
+        copyPickedFileToFile(source, candidate)
         val validation = backupUseCase(collectFacts(candidate))
         if (validation !is BackupValidation.Valid) {
             deleteCachedCandidate()
@@ -132,9 +139,9 @@ class DatabaseBackupManager(
     }
 
     /** The validated candidate currently sitting in the cache. */
-    fun cachedCandidateFile(): File = File(restoreDirectory(), CANDIDATE_FILE_NAME)
+    override fun cachedCandidateFile(): File = File(restoreDirectory(), CANDIDATE_FILE_NAME)
 
-    fun deleteCachedCandidate() {
+    override fun deleteCachedCandidate() {
         val candidate = cachedCandidateFile()
         if (candidate.exists() && !candidate.delete()) {
             Log.w(LOG_TAG, "Could not delete the cached restore candidate $candidate")
@@ -148,7 +155,7 @@ class DatabaseBackupManager(
      * no partially staged restore behind. `fd.sync()` makes the write survive a
      * process kill right after the user confirms the restart.
      */
-    fun stageRestore(candidate: File): File {
+    override fun stageRestore(candidate: File): File {
         if (!candidate.exists()) {
             throw IOException("The validated restore candidate is missing")
         }
@@ -176,7 +183,7 @@ class DatabaseBackupManager(
     }
 
     /** Aborts a staged restore; called when the user cancels a dialog. */
-    fun discardStagedRestore() {
+    override fun discardStagedRestore() {
         BackupSqliteHelpers.discardStagedRestore(context, LOG_TAG)
     }
 
@@ -384,17 +391,15 @@ class DatabaseBackupManager(
 
     // --- Restore validation internals --------------------------------------------------
 
-    private fun copyUriToFile(uri: Uri, destination: File) {
+    private fun copyPickedFileToFile(source: PickedFile, destination: File) {
         val directory = destination.parentFile
         if (directory != null && !directory.exists() && !directory.mkdirs()) {
             throw IOException("Could not create the restore cache directory")
         }
         try {
-            val input = context.contentResolver.openInputStream(uri)
-                ?: throw IOException("Could not open the selected file")
-            input.use { source ->
+            source.open().use { stream ->
                 FileOutputStream(destination).use { output ->
-                    source.copyTo(output)
+                    stream.copyTo(output)
                     output.flush()
                     output.fd.sync()
                 }
@@ -541,14 +546,6 @@ class DatabaseBackupManager(
         } catch (e: Exception) {
             FALLBACK_APP_VERSION
         }
-
-    private fun deleteUserDocument(uri: Uri) {
-        try {
-            DocumentsContract.deleteDocument(context.contentResolver, uri)
-        } catch (e: Exception) {
-            Log.w(LOG_TAG, "Could not delete the partially written document $uri", e)
-        }
-    }
 
     private fun backupsDirectory(): File = File(context.cacheDir, BACKUPS_DIR)
 

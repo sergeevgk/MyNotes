@@ -8,9 +8,8 @@ import com.example.mynotes.domain.model.ImportConflictStrategy
 import com.example.mynotes.domain.model.ParsedHistoricalImport
 import com.example.mynotes.domain.model.PeriodLog
 import com.example.mynotes.domain.repository.CyclePreferencesStore
-import com.example.mynotes.domain.repository.DailyEntryRepository
+import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import com.example.mynotes.domain.repository.HistoricalDataParser
-import com.example.mynotes.domain.repository.PeriodRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,13 +19,12 @@ import java.time.LocalDate
 class HistoricalImportUseCasesTest {
 
     private val fakeDailyRepository = FakeDailyEntryRepository()
-    private val fakePeriodRepository = FakePeriodRepository()
     private val fakeCyclePreferencesStore = FakeCyclePreferencesStore()
     private val predictCyclesUseCase =
-        PredictCyclesUseCase(fakePeriodRepository, fakeCyclePreferencesStore)
+        PredictCyclesUseCase(fakeDailyRepository, fakeCyclePreferencesStore)
     private val parser = ParserStub()
     private val previewUseCase = PreviewHistoricalImportUseCase(
-        parser, fakeDailyRepository, fakePeriodRepository, predictCyclesUseCase
+        parser, fakeDailyRepository, predictCyclesUseCase
     )
     private val commitUseCase = CommitHistoricalImportUseCase(
         fakeDailyRepository, predictCyclesUseCase
@@ -51,7 +49,7 @@ class HistoricalImportUseCasesTest {
         fakeDailyRepository.entries.add(
             DailyEntry(date = LocalDate.of(2023, 1, 10), freeformNote = "existing")
         )
-        fakePeriodRepository.seed(log(2023, 2, 1))
+        fakeDailyRepository.seed(log(2023, 2, 1))
 
         val outcome = previewUseCase("history.csv", "raw")
 
@@ -72,7 +70,7 @@ class HistoricalImportUseCasesTest {
             periodLogs = emptyList()
         )
         parser.nextResult = HistoricalImportParseResult.Success(parsed)
-        fakePeriodRepository.seed(log(2023, 5, 1))
+        fakeDailyRepository.seed(log(2023, 5, 1))
 
         val outcome = previewUseCase("history.csv", "raw")
 
@@ -119,8 +117,8 @@ class HistoricalImportUseCasesTest {
 
         val error = (outcome as PreviewHistoricalImportUseCase.Outcome.Failed).error
         assertEquals(HistoricalImportError.InvalidDateFormat(7), error)
-        assertEquals(0, fakeDailyRepository.getRangeCallCount)
-        assertEquals(0, fakePeriodRepository.getRangeCallCount)
+        assertEquals(0, fakeDailyRepository.entriesRangeQueryCount)
+        assertEquals(0, fakeDailyRepository.logsRangeQueryCount)
         assertEquals(0, fakeDailyRepository.applyCallCount)
     }
 
@@ -242,7 +240,7 @@ class HistoricalImportUseCasesTest {
         fakeDailyRepository.entries.add(
             DailyEntry(date = importDate, mood = "pleasant", freeformNote = "old")
         )
-        fakePeriodRepository.seed(log(2023, 1, 10))
+        fakeDailyRepository.seed(log(2023, 1, 10))
         val parsed = ParsedHistoricalImport(
             dailyEntries = listOf(
                 DailyEntry(date = importDate, mood = "neutral", freeformNote = "new")
@@ -317,60 +315,6 @@ class HistoricalImportUseCasesTest {
 
         override fun parse(rawContent: String, fileName: String?): HistoricalImportParseResult =
             nextResult
-    }
-
-    private class FakeDailyEntryRepository : DailyEntryRepository {
-        val entries = mutableListOf<DailyEntry>()
-        var appliedEntries: List<DailyEntry>? = null
-        var appliedPeriodLogs: List<PeriodLog>? = null
-        var appliedOverwrite: Boolean? = null
-        var applyCallCount = 0
-        var getRangeCallCount = 0
-
-        override fun getEntriesByDateRange(startDate: LocalDate, endDate: LocalDate): List<DailyEntry> {
-            getRangeCallCount++
-            return entries.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-        }
-
-        override fun getEntryByDate(date: LocalDate): DailyEntry? =
-            entries.firstOrNull { it.date == date }
-
-        override fun hasAnyEntries(): Boolean = entries.isNotEmpty()
-
-        override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) =
-            throw UnsupportedOperationException("Not used by the import path")
-
-        override fun applyHistoricalImport(
-            entriesToUpsert: List<DailyEntry>,
-            periodLogsToWrite: List<PeriodLog>,
-            overwriteExistingPeriodLogs: Boolean
-        ) {
-            applyCallCount++
-            appliedEntries = entriesToUpsert
-            appliedPeriodLogs = periodLogsToWrite
-            appliedOverwrite = overwriteExistingPeriodLogs
-        }
-    }
-
-    private class FakePeriodRepository : PeriodRepository {
-        private val logs = mutableListOf<PeriodLog>()
-        var getRangeCallCount = 0
-
-        fun seed(log: PeriodLog) {
-            logs.add(log)
-        }
-
-        override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> {
-            getRangeCallCount++
-            return logs.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-                .sortedBy { it.date }
-        }
-
-        override fun getAllLogs(): List<PeriodLog> = logs.sortedBy { it.date }
-
-        override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
-
-        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
     }
 
     private class FakeCyclePreferencesStore : CyclePreferencesStore {

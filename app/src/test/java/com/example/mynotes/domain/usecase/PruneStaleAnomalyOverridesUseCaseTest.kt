@@ -3,7 +3,7 @@ package com.example.mynotes.domain.usecase
 import com.example.mynotes.domain.model.FlowIntensity
 import com.example.mynotes.domain.model.PeriodLog
 import com.example.mynotes.domain.repository.CyclePreferencesStore
-import com.example.mynotes.domain.repository.PeriodRepository
+import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -21,16 +21,16 @@ import java.time.LocalDate
  */
 class PruneStaleAnomalyOverridesUseCaseTest {
 
-    private lateinit var periodRepository: InMemoryPeriodRepository
+    private lateinit var dailyEntryRepository: FakeDailyEntryRepository
     private lateinit var cyclePreferencesStore: RecordingCyclePreferencesStore
     private lateinit var useCase: PruneStaleAnomalyOverridesUseCase
 
     @Before
     fun setUp() {
-        periodRepository = InMemoryPeriodRepository()
+        dailyEntryRepository = FakeDailyEntryRepository()
         cyclePreferencesStore = RecordingCyclePreferencesStore()
         useCase = PruneStaleAnomalyOverridesUseCase(
-            predictCyclesUseCase = PredictCyclesUseCase(periodRepository, cyclePreferencesStore),
+            predictCyclesUseCase = PredictCyclesUseCase(dailyEntryRepository, cyclePreferencesStore),
             cyclePreferencesStore = cyclePreferencesStore
         )
     }
@@ -126,25 +126,6 @@ class PruneStaleAnomalyOverridesUseCaseTest {
 
     // --- Test doubles ----------------------------------------------------------------
 
-    private class InMemoryPeriodRepository : PeriodRepository {
-        private val logs = mutableListOf<PeriodLog>()
-
-        fun seed(log: PeriodLog) {
-            logs.add(log)
-        }
-
-        override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> =
-            logs.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-                .sortedBy { it.date }
-
-        override fun getAllLogs(): List<PeriodLog> = logs.sortedBy { it.date }
-
-        override fun getLogByDate(date: LocalDate): PeriodLog? =
-            logs.firstOrNull { it.date == date }
-
-        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
-    }
-
     /** Records every prune call so assertions run on the exact handed-over set. */
     private class RecordingCyclePreferencesStore : CyclePreferencesStore {
         var storedBaselineCycleLength: Int = 28
@@ -191,7 +172,7 @@ class PruneStaleAnomalyOverridesUseCaseTest {
 
     private fun seedSpan(start: LocalDate, lengthDays: Int) {
         (0 until lengthDays).forEach { offset ->
-            periodRepository.seed(
+            dailyEntryRepository.seed(
                 PeriodLog(
                     date = start.plusDays(offset.toLong()),
                     flowIntensity = FlowIntensity.MEDIUM

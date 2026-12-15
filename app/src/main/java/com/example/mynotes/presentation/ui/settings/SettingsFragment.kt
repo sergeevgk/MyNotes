@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Process
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.LayoutInflater
@@ -17,23 +18,22 @@ import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.example.mynotes.R
-import com.example.mynotes.data.backup.DatabaseBackupManager
-import com.example.mynotes.data.export.HistoricalImportFileReader
-import com.example.mynotes.data.export.LogExportFileWriter
 import com.example.mynotes.databinding.DialogHistoricalImportBinding
 import com.example.mynotes.databinding.FragmentSettingsBinding
 import com.example.mynotes.databinding.ItemSettingsAnomalyCycleBinding
 import com.example.mynotes.domain.model.BackupErrorReason
-import com.example.mynotes.domain.model.BackupValidation
 import com.example.mynotes.domain.model.ExportFormat
 import com.example.mynotes.domain.model.ExportPayload
 import com.example.mynotes.domain.model.HistoricalImportError
 import com.example.mynotes.domain.model.ImportConflictStrategy
+import com.example.mynotes.domain.repository.LogExportPort
+import com.example.mynotes.domain.repository.OutputFile
+import com.example.mynotes.domain.repository.PickedFile
 import com.example.mynotes.presentation.navigation.WarmResumeLockGate
 import com.example.mynotes.presentation.ui.settings.model.BackupState
 import com.example.mynotes.presentation.ui.settings.model.CycleSettingsUiState
@@ -41,16 +41,15 @@ import com.example.mynotes.presentation.ui.settings.model.DateRange
 import com.example.mynotes.presentation.ui.settings.model.ExportState
 import com.example.mynotes.presentation.ui.settings.model.HistoricalImportState
 import com.example.mynotes.presentation.ui.settings.model.RestoreState
+import com.example.mynotes.presentation.viewmodel.DataPortabilityViewModel
 import com.example.mynotes.presentation.viewmodel.SettingsViewModel
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import java.io.IOException
+import java.io.OutputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -62,20 +61,21 @@ import java.util.Locale
  *
  * The screen hosts the log export (format toggle, date-range picker, Sharesheet
  * and the system document picker) and, below it, the database backup/restore
- * section.
+ * section plus the historical import card.
  *
- * The Fragment — not the ViewModel — performs the file IO and launches the
- * Intents, because both need a `Context` (project rule).
+ * The Fragment performs only View duties: it launches the Intents and wraps
+ * each picked SAF `Uri` into an [OutputFile] / [PickedFile] fun-interface at
+ * the launcher-callback boundary. All file IO, state transitions and temp-file
+ * cleanup live in [DataPortabilityViewModel]; the `Uri` itself never leaves
+ * this class (AD-1).
  */
 class SettingsFragment : Fragment() {
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: SettingsViewModel by viewModel()
-    private val fileWriter: LogExportFileWriter by inject()
-    private val backupManager: DatabaseBackupManager by inject()
-    private val importFileReader: HistoricalImportFileReader by inject()
+    private val settingsViewModel: SettingsViewModel by viewModel()
+    private val portabilityViewModel: DataPortabilityViewModel by viewModel()
     private val warmResumeLockGate: WarmResumeLockGate by inject()
 
     /** Which export destination the user asked for. */
@@ -83,6 +83,20 @@ class SettingsFragment : Fragment() {
 
     /** Transient export payload held while the SAF document picker is open. */
     private var pendingSavePayload: ExportPayload? = null
+
+    /** Set when the user asked for a backup; the [BackupState.Ready] observer launches the picker exactly once. */
+    private var pendingBackupPrepare: Boolean = false
+
+    /** Set when the backup destination was picked; the [BackupState.Saved] observer announces success exactly once. */
+    private var pendingBackupSavedFeedback: Boolean = false
+
+    /**
+     * Previously observed portability states, so TalkBack announcements fire
+     * once per transition into `Invalid`/`Error` and a rotation re-dispatch of
+     * the retained state stays silent.
+     */
+    private var lastRestoreState: RestoreState? = null
+    private var lastBackupState: BackupState? = null
 
     /**
      * The currently shown backup/restore dialog. Kept so a re-dispatch of the
@@ -122,20 +136,18 @@ class SettingsFragment : Fragment() {
             }
             val uri = result.data?.data
             if (uri == null || payload == null) {
-                showError(getString(R.string.export_error_save_failed))
+                showMessage(getString(R.string.export_error_save_failed))
                 return@registerForActivityResult
             }
-            try {
-                fileWriter.writeToUri(uri, payload.content)
-                showSuccess(payload)
-            } catch (e: Exception) {
-                Log.e(
-                    LOG_TAG,
-                    "Failed to write export to URI [fileName=${payload.fileName}, format=${payload.format}, rowCount=${payload.rowCount}, uri=$uri]",
-                    e
-                )
-                showError(getString(R.string.export_error_save_failed))
-            }
+            // The ViewModel owns the write (REQ-02); the Uri stops here.
+            val resolver = requireContext().contentResolver
+            portabilityViewModel.saveExportTo(
+                OutputFile {
+                    resolver.openOutputStream(uri, "wt")
+                        ?: throw IOException("Could not open the selected document for writing")
+                },
+                payload
+            )
         }
 
     /**
@@ -152,7 +164,15 @@ class SettingsFragment : Fragment() {
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             // A cancelled picker writes nothing, changes nothing and shows no error.
             if (uri == null) return@registerForActivityResult
-            validateAndAskToRestore(uri)
+            val candidateName = resolveDisplayName(uri) ?: DEFAULT_CANDIDATE_NAME
+            val resolver = requireContext().contentResolver
+            portabilityViewModel.onRestorePicked(
+                PickedFile {
+                    resolver.openInputStream(uri)
+                        ?: throw IOException("Could not open the selected backup file")
+                },
+                candidateName
+            )
         }
 
     /** The system open-document picker for a historical import file (story 5.1). */
@@ -160,7 +180,15 @@ class SettingsFragment : Fragment() {
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             // A cancelled picker returns silently: zero DB writes, no error shown.
             if (uri == null) return@registerForActivityResult
-            readAndParseImport(uri)
+            val displayName = resolveDisplayName(uri) ?: DEFAULT_IMPORT_NAME
+            val resolver = requireContext().contentResolver
+            portabilityViewModel.onImportFilePicked(
+                PickedFile {
+                    resolver.openInputStream(uri)
+                        ?: throw IOException("Could not open the selected import file")
+                },
+                displayName
+            )
         }
 
     override fun onCreateView(
@@ -177,7 +205,7 @@ class SettingsFragment : Fragment() {
 
         binding.toggleFormat.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
-            viewModel.setFormat(
+            portabilityViewModel.setFormat(
                 if (checkedId == R.id.btn_format_txt) ExportFormat.TXT else ExportFormat.CSV
             )
         }
@@ -186,23 +214,23 @@ class SettingsFragment : Fragment() {
 
         binding.btnExportShare.setOnClickListener {
             pendingAction = ExportAction.SHARE
-            viewModel.export()
+            portabilityViewModel.export()
         }
 
         binding.btnExportSave.setOnClickListener {
             pendingAction = ExportAction.SAVE
-            viewModel.export()
+            portabilityViewModel.export()
         }
 
         binding.btnSettingsLogout.setOnClickListener {
-            viewModel.logout()
+            settingsViewModel.logout()
             binding.root.announceForAccessibility(getString(R.string.a11y_app_locked))
             if (findNavController().currentDestination?.id == R.id.settingsFragment) {
                 findNavController().navigate(R.id.action_settingsFragment_to_passcodeAuthFragment)
             }
         }
 
-        viewModel.uiState.observe(viewLifecycleOwner) { state ->
+        settingsViewModel.uiState.observe(viewLifecycleOwner) { state ->
             binding.tvSettingsUsername.text =
                 getString(R.string.settings_signed_in_format, state.username)
             binding.tvSettingsProfileId.text =
@@ -217,7 +245,7 @@ class SettingsFragment : Fragment() {
         // Revert visual switch position until enrollment check / BiometricPrompt confirms.
         binding.switchPasscodeLock.setOnCheckedChangeListener { _, _ ->
             if (suppressSwitchListener) return@setOnCheckedChangeListener
-            val currentlyEnabled = viewModel.uiState.value?.isPasscodeLockEnabled == true
+            val currentlyEnabled = settingsViewModel.uiState.value?.isPasscodeLockEnabled == true
             suppressSwitchListener = true
             binding.switchPasscodeLock.isChecked = currentlyEnabled
             suppressSwitchListener = false
@@ -228,7 +256,7 @@ class SettingsFragment : Fragment() {
             }
         }
 
-        viewModel.format.observe(viewLifecycleOwner) { format ->
+        portabilityViewModel.format.observe(viewLifecycleOwner) { format ->
             binding.btnExportShare.setText(
                 if (format == ExportFormat.TXT) {
                     R.string.settings_export_share_txt
@@ -246,7 +274,7 @@ class SettingsFragment : Fragment() {
             }
         }
 
-        viewModel.dateRange.observe(viewLifecycleOwner) { range ->
+        portabilityViewModel.dateRange.observe(viewLifecycleOwner) { range ->
             val label = formatRange(range)
             binding.btnDateRange.text = label
             binding.btnDateRange.contentDescription =
@@ -255,21 +283,23 @@ class SettingsFragment : Fragment() {
 
         binding.etBaselineCycleLength.doAfterTextChanged { editable ->
             if (suppressBaselineTextWatchers) return@doAfterTextChanged
-            viewModel.onBaselineCycleLengthChanged(editable?.toString().orEmpty())
+            settingsViewModel.onBaselineCycleLengthChanged(editable?.toString().orEmpty())
         }
 
         binding.etBaselinePeriodDuration.doAfterTextChanged { editable ->
             if (suppressBaselineTextWatchers) return@doAfterTextChanged
-            viewModel.onBaselinePeriodDurationChanged(editable?.toString().orEmpty())
+            settingsViewModel.onBaselinePeriodDurationChanged(editable?.toString().orEmpty())
         }
 
-        viewModel.cycleSettingsState.observe(viewLifecycleOwner) { state ->
+        settingsViewModel.cycleSettingsState.observe(viewLifecycleOwner) { state ->
             renderCycleSettings(state)
         }
 
-        viewModel.exportState.observe(viewLifecycleOwner) { state ->
+        portabilityViewModel.exportState.observe(viewLifecycleOwner) { state ->
             when (state) {
                 is ExportState.Ready -> handleReady(state.payload)
+                is ExportState.ShareReady -> shareExport(state)
+                is ExportState.Saved -> showSuccess(state.payload)
                 is ExportState.Empty -> showMessage(getString(R.string.export_empty))
                 is ExportState.Error -> showMessage(mapErrorMessage(state.message))
                 ExportState.Idle -> Unit
@@ -278,18 +308,54 @@ class SettingsFragment : Fragment() {
             // Guarded on `Idle`: LiveData re-dispatches when a value is set from
             // inside an observer, so clearing unconditionally would loop forever.
             if (state !is ExportState.Idle) {
-                viewModel.clearExportState()
+                portabilityViewModel.clearExportState()
             }
         }
 
-        binding.btnBackupDatabase.setOnClickListener { startBackup() }
+        binding.btnBackupDatabase.setOnClickListener {
+            pendingBackupPrepare = true
+            portabilityViewModel.prepareBackup()
+        }
         binding.btnRestoreDatabase.setOnClickListener { launchRestorePicker() }
 
         // The Backup & Restore card renders errors inline (UX-DR10): both state
         // flows delegate to a single renderer so a retained BackupState.Error or
         // RestoreState.Invalid/Error survives screen rotation without clobbering
         // the shared error TextView.
-        viewModel.backupState.observe(viewLifecycleOwner) {
+        portabilityViewModel.backupState.observe(viewLifecycleOwner) { state ->
+            when (state) {
+                is BackupState.Ready -> {
+                    // Launch the picker exactly once per prepare request: a
+                    // rotation re-dispatches the retained Ready state while the
+                    // system picker is still foregrounded.
+                    if (pendingBackupPrepare) {
+                        pendingBackupPrepare = false
+                        launchBackupPicker(state.fileName)
+                    } else {
+                        // The Fragment was recreated between the backup tap and
+                        // the Ready emission: nobody will pick a destination, so
+                        // delete the stranded cached backup and return to Idle
+                        // (the user taps Backup again to retry).
+                        portabilityViewModel.cancelBackup()
+                    }
+                }
+                is BackupState.Saved -> {
+                    if (pendingBackupSavedFeedback) {
+                        pendingBackupSavedFeedback = false
+                        showBackupSuccess(state.fileName)
+                    }
+                }
+                is BackupState.Error -> {
+                    // Announce once per transition into Error; the inline danger
+                    // error itself is rendered by renderBackupRestoreError() from
+                    // the retained state (survives rotation).
+                    if (lastBackupState !is BackupState.Error) {
+                        announceBackupRestoreError(R.string.backup_error_failed)
+                    }
+                }
+                else -> Unit
+            }
+            lastBackupState = state
             renderBackupRestoreError()
         }
 
@@ -297,12 +363,23 @@ class SettingsFragment : Fragment() {
         // re-shows the prompt instead of stranding the user with a staged
         // restore; any non-dialog state (including Invalid/Error) dismisses an
         // open restore dialog before rendering the inline danger error (AC #5).
-        viewModel.restoreState.observe(viewLifecycleOwner) { state ->
+        portabilityViewModel.restoreState.observe(viewLifecycleOwner) { state ->
             when (state) {
                 is RestoreState.ConfirmRequired -> showRestoreConfirmDialog(state.candidateName)
                 RestoreState.Staged -> showRestartDialog()
+                is RestoreState.Invalid -> {
+                    // The inline danger error is rendered by
+                    // renderBackupRestoreError() from the retained state; only
+                    // the TalkBack announcement happens here — once per
+                    // transition into Invalid, so a rotation re-dispatch of the
+                    // retained Invalid state stays silent (no duplicate noise).
+                    if (lastRestoreState !is RestoreState.Invalid) {
+                        showRestoreError(state.reason)
+                    }
+                }
                 else -> dismissRestoreDialog()
             }
+            lastRestoreState = state
             renderBackupRestoreError()
         }
 
@@ -310,7 +387,7 @@ class SettingsFragment : Fragment() {
 
         // ConfirmRequired is rendered from the retained state, so a rotation
         // re-shows the summary dialog with the chosen strategy intact.
-        viewModel.importState.observe(viewLifecycleOwner) { state ->
+        portabilityViewModel.importState.observe(viewLifecycleOwner) { state ->
             renderImportState(state)
         }
     }
@@ -318,16 +395,16 @@ class SettingsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         // The profile may have changed while the screen was in the background.
-        viewModel.refreshProfile()
+        settingsViewModel.refreshProfile()
         // Periods logged on the Calendar tab must appear here immediately.
-        viewModel.refreshCycleSettings()
+        settingsViewModel.refreshCycleSettings()
     }
 
     // --- Export --------------------------------------------------------------------
 
     private fun handleReady(payload: ExportPayload) {
         when (pendingAction) {
-            ExportAction.SHARE -> shareExport(payload)
+            ExportAction.SHARE -> portabilityViewModel.prepareExportShare(payload)
             ExportAction.SAVE -> startSaveToFile(payload)
             null -> Unit
         }
@@ -335,13 +412,18 @@ class SettingsFragment : Fragment() {
     }
 
     /**
-     * Writes the file into the app cache and hands it to the Android Sharesheet
-     * as a `content://` URI. A `file://` URI would throw `FileUriExposedException`.
+     * The ViewModel has written the export into the app cache; the file is
+     * handed to the Android Sharesheet as a `content://` URI. A `file://` URI
+     * would throw `FileUriExposedException`.
      */
-    private fun shareExport(payload: ExportPayload) {
+    private fun shareExport(state: ExportState.ShareReady) {
+        val payload = state.payload
         try {
-            val file = fileWriter.writeToCache(payload.fileName, payload.content)
-            val uri = fileWriter.contentUriFor(file)
+            val uri = FileProvider.getUriForFile(
+                requireContext(),
+                LogExportPort.FILE_PROVIDER_AUTHORITY,
+                state.file
+            )
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = payload.format.mimeType
                 putExtra(Intent.EXTRA_STREAM, uri)
@@ -360,7 +442,7 @@ class SettingsFragment : Fragment() {
                 "Failed to share export [fileName=${payload.fileName}, format=${payload.format}, rowCount=${payload.rowCount}]",
                 e
             )
-            showError(getString(R.string.export_error_failed))
+            showMessage(getString(R.string.export_error_failed))
         }
     }
 
@@ -386,35 +468,20 @@ class SettingsFragment : Fragment() {
                 e
             )
             pendingSavePayload = null
-            showError(getString(R.string.export_error_failed))
+            showMessage(getString(R.string.export_error_failed))
         }
     }
 
     // --- Backup & restore ------------------------------------------------------------
 
-    /**
-     * Materialises the backup in the app cache and opens the create-document
-     * picker. Nothing is written to the user's chosen location until the picker
-     * returns a URI.
-     */
-    private fun startBackup() {
-        if (viewModel.restoreState.value is RestoreState.Invalid ||
-            viewModel.restoreState.value is RestoreState.Error
-        ) {
-            viewModel.cancelRestore()
-        }
-        viewModel.onBackupPreparing()
-        val fileName = viewModel.backupFileName()
+    private fun launchBackupPicker(fileName: String) {
         try {
-            backupManager.createBackupFile(fileName)
-            viewModel.onBackupReady(fileName)
             warmResumeLockGate.markExternalPickerLaunched()
             createBackupDocumentLauncher.launch(fileName)
         } catch (e: Exception) {
             warmResumeLockGate.clearExternalPickerExemption()
-            Log.e(LOG_TAG, "Failed to prepare the database backup [fileName=$fileName]", e)
-            backupManager.deleteCachedBackup(fileName)
-            viewModel.onBackupFailed(BackupErrorReason.IO_ERROR)
+            Log.e(LOG_TAG, "Failed to launch the backup document picker [fileName=$fileName]", e)
+            portabilityViewModel.onBackupFailed(BackupErrorReason.IO_ERROR)
             // The inline error is rendered by the backupState observer from the
             // retained Error state (survives rotation); announce for TalkBack.
             announceBackupRestoreError(R.string.backup_error_failed)
@@ -424,32 +491,40 @@ class SettingsFragment : Fragment() {
     /**
      * Called when the create-document picker returns. `Ready(fileName)` — not a
      * Fragment field — is the source of the deterministic cache path, so a
-     * rotation cannot lose the prepared backup.
+     * rotation cannot lose the prepared backup; the ViewModel performs the
+     * write and the cache cleanup.
      */
     private fun handleBackupDestination(uri: Uri?) {
-        val fileName = (viewModel.backupState.value as? BackupState.Ready)?.fileName ?: return
         if (uri == null) {
-            // The user cancelled: delete the cache artifact and show no error.
-            backupManager.deleteCachedBackup(fileName)
-            viewModel.cancelBackup()
+            // The user cancelled: the ViewModel deletes the cache artifact and
+            // shows no error.
+            portabilityViewModel.cancelBackup()
             return
         }
-        try {
-            backupManager.writeBackupTo(uri, fileName)
-            backupManager.deleteCachedBackup(fileName)
-            viewModel.onBackupSaved(fileName)
-            showBackupSuccess(fileName)
-        } catch (e: Exception) {
-            Log.e(LOG_TAG, "Failed to write the database backup [fileName=$fileName, uri=$uri]", e)
-            backupManager.deleteCachedBackup(fileName)
-            viewModel.onBackupFailed(BackupErrorReason.IO_ERROR)
-            announceBackupRestoreError(R.string.backup_error_failed)
-        }
+        pendingBackupSavedFeedback = true
+        val resolver = requireContext().contentResolver
+        portabilityViewModel.onBackupDestinationChosen(
+            object : OutputFile {
+                override fun open(): OutputStream =
+                    resolver.openOutputStream(uri, "wt")
+                        ?: throw IOException("Could not open the selected document for writing")
+
+                override fun delete() {
+                    // AC #10: drop a half-written backup from the user's chosen
+                    // location. Best effort — some providers refuse it; must
+                    // never mask the original write error.
+                    try {
+                        DocumentsContract.deleteDocument(resolver, uri)
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        )
     }
 
     private fun launchRestorePicker() {
-        if (viewModel.backupState.value is BackupState.Error) {
-            viewModel.cancelBackup()
+        if (portabilityViewModel.backupState.value is BackupState.Error) {
+            portabilityViewModel.cancelBackup()
         }
         try {
             warmResumeLockGate.markExternalPickerLaunched()
@@ -457,31 +532,8 @@ class SettingsFragment : Fragment() {
         } catch (e: Exception) {
             warmResumeLockGate.clearExternalPickerExemption()
             Log.e(LOG_TAG, "Failed to launch the restore file picker", e)
-            viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
+            portabilityViewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
             announceBackupRestoreError(R.string.restore_error_failed)
-        }
-    }
-
-    /** Copies the picked file into the cache and validates it before anything is touched. */
-    private fun validateAndAskToRestore(uri: Uri) {
-        viewModel.onRestoreValidating()
-        val candidateName = resolveDisplayName(uri) ?: DEFAULT_CANDIDATE_NAME
-        val validation = try {
-            backupManager.validateCandidate(uri)
-        } catch (e: Exception) {
-            Log.e(LOG_TAG, "Failed to read the selected backup [uri=$uri]", e)
-            backupManager.deleteCachedCandidate()
-            viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
-            announceBackupRestoreError(R.string.restore_error_failed)
-            return
-        }
-        when (validation) {
-            is BackupValidation.Valid -> viewModel.onRestoreCandidateReady(candidateName)
-            is BackupValidation.Invalid -> {
-                backupManager.deleteCachedCandidate()
-                viewModel.onRestoreInvalid(validation.reason)
-                showRestoreError(validation.reason)
-            }
         }
     }
 
@@ -506,28 +558,7 @@ class SettingsFragment : Fragment() {
         val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
         positiveButton.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger))
         positiveButton.setOnClickListener {
-            stageRestore()
-        }
-    }
-
-    /**
-     * The commit point: the validated candidate is durably written to
-     * `filesDir/pending_restore/` before the restart prompt is shown. Only a
-     * successful stage advances the ViewModel to `Staged` (via
-     * [SettingsViewModel.confirmRestore]); a failure lands in `Error`, which
-     * the observer renders as the inline danger message.
-     */
-    private fun stageRestore() {
-        dismissRestoreDialog()
-        try {
-            backupManager.stageRestore(backupManager.cachedCandidateFile())
-            backupManager.deleteCachedCandidate()
-            viewModel.confirmRestore()
-        } catch (e: Exception) {
-            Log.e(LOG_TAG, "Failed to stage the database restore", e)
-            backupManager.discardStagedRestore()
-            viewModel.onRestoreFailed(BackupErrorReason.IO_ERROR)
-            announceBackupRestoreError(R.string.restore_error_failed)
+            portabilityViewModel.confirmRestore()
         }
     }
 
@@ -548,16 +579,16 @@ class SettingsFragment : Fragment() {
         val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
         positiveButton.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger))
         positiveButton.setOnClickListener {
-            backupManager.deleteCachedCandidate()
+            // The staged `filesDir/pending_restore/` file must survive the kill —
+            // it is what `PendingRestoreApplier` consumes after the restart. Do
+            // not touch it here.
             Process.killProcess(Process.myPid())
         }
     }
 
     /** Cancelling either dialog discards the staged restore and cached candidate. */
     private fun abortRestore() {
-        viewModel.cancelRestore()
-        backupManager.discardStagedRestore()
-        backupManager.deleteCachedCandidate()
+        portabilityViewModel.cancelRestore()
     }
 
     private fun dismissRestoreDialog() {
@@ -597,10 +628,10 @@ class SettingsFragment : Fragment() {
      * an active error.
      */
     private fun renderBackupRestoreError() {
-        val errorMessage = when (val restore = viewModel.restoreState.value) {
+        val errorMessage = when (val restore = portabilityViewModel.restoreState.value) {
             is RestoreState.Invalid -> getString(restoreErrorString(restore.reason))
             is RestoreState.Error -> getString(restoreErrorString(restore.reason))
-            else -> when (viewModel.backupState.value) {
+            else -> when (portabilityViewModel.backupState.value) {
                 is BackupState.Error -> getString(R.string.backup_error_failed)
                 else -> null
             }
@@ -661,33 +692,6 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    /**
-     * Reads the picked file on `Dispatchers.IO` and hands the raw UTF-8 text to
-     * the ViewModel, which parses it on `ioDispatcher` (AD-2). A cancellation
-     * (view destroyed mid-read) resets the state machine so it never gets
-     * stuck in `Parsing`.
-     */
-    private fun readAndParseImport(uri: Uri) {
-        viewModel.onImportReadingStarted()
-        viewLifecycleOwner.lifecycleScope.launch {
-            val (displayName, rawContent) = try {
-                withContext(Dispatchers.IO) {
-                    val name = resolveDisplayName(uri) ?: DEFAULT_IMPORT_NAME
-                    val content = importFileReader.readUtf8(uri)
-                    name to content
-                }
-            } catch (e: CancellationException) {
-                viewModel.cancelHistoricalImport()
-                throw e
-            } catch (e: Exception) {
-                Log.e(LOG_TAG, "Failed to read the selected import file [uri=$uri]", e)
-                viewModel.onImportReadFailed()
-                return@launch
-            }
-            viewModel.parseHistoricalImport(displayName, rawContent)
-        }
-    }
-
     private fun renderImportState(state: HistoricalImportState) {
         when (state) {
             HistoricalImportState.Idle -> {
@@ -711,6 +715,10 @@ class SettingsFragment : Fragment() {
             is HistoricalImportState.Completed -> {
                 dismissImportDialog()
                 binding.btnImportHistoricalData.isEnabled = true
+                // The commit moved the import into `daily_entries`/`period_logs`;
+                // the Cycle & Rhythm card (SettingsViewModel) re-reads immediately
+                // so predictions and anomaly toggles reflect the import.
+                settingsViewModel.refreshCycleSettings()
                 val cyclesText = resources.getQuantityString(
                     R.plurals.import_cycle_count,
                     state.result.importedCycles,
@@ -723,7 +731,7 @@ class SettingsFragment : Fragment() {
                 )
                 val message = getString(R.string.import_success_format, cyclesText, notesText)
                 Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
-                viewModel.clearImportState()
+                portabilityViewModel.clearImportState()
             }
             is HistoricalImportState.Error -> {
                 dismissImportDialog()
@@ -776,7 +784,7 @@ class SettingsFragment : Fragment() {
         )
         toggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
-            viewModel.selectImportConflictStrategy(
+            portabilityViewModel.selectImportConflictStrategy(
                 if (checkedId == R.id.btn_import_overwrite) {
                     ImportConflictStrategy.OVERWRITE_EXISTING
                 } else {
@@ -789,14 +797,14 @@ class SettingsFragment : Fragment() {
         val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_MyNotes_AlertDialog)
             .setTitle(R.string.import_dialog_title)
             .setView(dialogBinding.root)
-            .setNegativeButton(R.string.action_cancel) { _, _ -> viewModel.cancelHistoricalImport() }
+            .setNegativeButton(R.string.action_cancel) { _, _ -> portabilityViewModel.cancelHistoricalImport() }
             .setPositiveButton(R.string.import_dialog_confirm, null)
-            .setOnCancelListener { viewModel.cancelHistoricalImport() }
+            .setOnCancelListener { portabilityViewModel.cancelHistoricalImport() }
             .create()
         importDialog = dialog
         dialog.show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            viewModel.confirmHistoricalImport()
+            portabilityViewModel.confirmHistoricalImport()
         }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(
             ContextCompat.getColor(requireContext(), R.color.period_confirmed)
@@ -872,7 +880,7 @@ class SettingsFragment : Fragment() {
     // --- Date range ----------------------------------------------------------------
 
     private fun showDateRangePicker() {
-        val range = viewModel.dateRange.value ?: return
+        val range = portabilityViewModel.dateRange.value ?: return
         val picker = MaterialDatePicker.Builder.dateRangePicker()
             .setTitleText(getString(R.string.settings_date_range_label))
             .setSelection(
@@ -900,7 +908,7 @@ class SettingsFragment : Fragment() {
             // exported range never shifts by a day because of the device time zone.
             val from = Instant.ofEpochMilli(startMillis).atZone(ZoneId.of("UTC")).toLocalDate()
             val to = Instant.ofEpochMilli(endMillis).atZone(ZoneId.of("UTC")).toLocalDate()
-            viewModel.setDateRange(from, to)
+            portabilityViewModel.setDateRange(from, to)
         }
     }
 
@@ -1025,7 +1033,7 @@ class SettingsFragment : Fragment() {
                 if (isChecked == item.isIncludedInPrediction) {
                     return@setOnCheckedChangeListener
                 }
-                viewModel.setAnomalyIncluded(item.startDate, isChecked)
+                settingsViewModel.setAnomalyIncluded(item.startDate, isChecked)
             }
         }
     }
@@ -1054,17 +1062,14 @@ class SettingsFragment : Fragment() {
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
     }
 
-    private fun showError(message: String) {
-        showMessage(message)
-    }
-
     private fun showMessage(message: String) {
         binding.root.announceForAccessibility(message)
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
     }
 
     private fun mapErrorMessage(message: String): String = when (message) {
-        SettingsViewModel.ERROR_NO_ACTIVE_PROFILE -> getString(R.string.export_error_profile)
+        DataPortabilityViewModel.ERROR_NO_ACTIVE_PROFILE -> getString(R.string.export_error_profile)
+        DataPortabilityViewModel.ERROR_EXPORT_SAVE_FAILED -> getString(R.string.export_error_save_failed)
         else -> getString(R.string.export_error_failed)
     }
 
@@ -1083,7 +1088,7 @@ class SettingsFragment : Fragment() {
     private fun enableAppLock() {
         val biometricManager = BiometricManager.from(requireContext())
         if (biometricManager.canAuthenticate(ALLOWED_AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS) {
-            viewModel.setAppLockEnabled(true)
+            settingsViewModel.setAppLockEnabled(true)
             Snackbar.make(binding.root, getString(R.string.settings_passcode_enabled), Snackbar.LENGTH_LONG).show()
         } else {
             Snackbar.make(binding.root, getString(R.string.settings_passcode_no_device_lock), Snackbar.LENGTH_LONG).show()
@@ -1093,7 +1098,7 @@ class SettingsFragment : Fragment() {
     private fun confirmDisableAppLock() {
         val biometricManager = BiometricManager.from(requireContext())
         if (biometricManager.canAuthenticate(ALLOWED_AUTHENTICATORS) != BiometricManager.BIOMETRIC_SUCCESS) {
-            viewModel.setAppLockEnabled(false)
+            settingsViewModel.setAppLockEnabled(false)
             Snackbar.make(binding.root, getString(R.string.settings_passcode_disabled), Snackbar.LENGTH_LONG).show()
             return
         }
@@ -1105,7 +1110,7 @@ class SettingsFragment : Fragment() {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     warmResumeLockGate.clearExternalPickerExemption()
-                    viewModel.setAppLockEnabled(false)
+                    settingsViewModel.setAppLockEnabled(false)
                     if (_binding != null) {
                         Snackbar.make(binding.root, getString(R.string.settings_passcode_disabled), Snackbar.LENGTH_LONG).show()
                     }

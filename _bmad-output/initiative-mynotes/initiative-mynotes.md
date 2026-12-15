@@ -73,7 +73,8 @@ A user logs a daily well-being check-in or period status in under 15 seconds on 
 
 ## Notes
 
-- Action item: [Epic 8, owner: Sally (UX Designer)] Refactor Dashboard UI hierarchy to place calendar navigation at the top and compact macro/water/user cards to maximize diary viewport
+- Action item: [Future Epic, owner: Sally (UX Designer)] Refactor Dashboard UI hierarchy to place calendar navigation at the top and compact macro/water/user cards to maximize diary viewport
 - Decision: (2026-12-09) Adopted `docs/codebase-simplification-plan.md` as Epic 6 (5 sequential stories); superseded 4-digit PIN/PBKDF2 with AndroidX `BiometricPrompt`, locked portrait orientation, and froze TalkBack support.
 - Decision: (2026-12-11) Adopted user feedback `feedback/09.12.2026.txt` items #0–#6 as Epic 7 (2 sequential stories after `6.6`): dark-mode period switch fix, Energy-only chips, `Swinging` mood, expanded Physical symptoms + separate Digestive system category, green-to-red Mood/Energy/Symptoms calendar dots (combined negative symptom count), and ≤40% compact calendar with pre-selected today inline summary and Cycle Day.
+- Decision: (2026-12-15) Amended `AD-1` and `AD-4` (in Architecture Spine and `AGENTS.md`) to allow ViewModels to inject `domain/repository/*` interfaces directly for single-call CRUD/queries instead of 1-line pass-through UseCases, and planned Epic 8 (3 sequential stories: Settings IO ports + `DataPortabilityViewModel`, unified `DailyEntryRepository`, and Nutrition pass-through cleanup + `recentFoods()` localization) scoped to the 2-business-area product envelope (Health + Logs).
 - Parked: (2026-12-11) Future epic candidate from `feedback/09.12.2026.txt` (Product Direction #1) — correlate Digestive system symptom days with same-day and previous-day logged meals (e.g., lookup/filter from Meals screen) to identify trigger meals.

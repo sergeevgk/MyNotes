@@ -5,9 +5,7 @@ import com.example.mynotes.domain.model.DailyEntry
 import com.example.mynotes.domain.model.DailyEntryOptions
 import com.example.mynotes.domain.model.FlowIntensity
 import com.example.mynotes.domain.model.PeriodLog
-import com.example.mynotes.domain.repository.DailyEntryRepository
-import com.example.mynotes.domain.repository.PeriodRepository
-import com.example.mynotes.domain.usecase.GetDailyRecordUseCase
+import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import com.example.mynotes.domain.usecase.SaveDailyRecordUseCase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,7 +21,6 @@ class DailyEntryViewModelTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
-    private lateinit var periodRepository: FakePeriodRepository
     private lateinit var dailyEntryRepository: FakeDailyEntryRepository
     private lateinit var viewModel: DailyEntryViewModel
 
@@ -31,10 +28,9 @@ class DailyEntryViewModelTest {
 
     @Before
     fun setUp() {
-        periodRepository = FakePeriodRepository()
         dailyEntryRepository = FakeDailyEntryRepository()
         viewModel = DailyEntryViewModel(
-            GetDailyRecordUseCase(periodRepository, dailyEntryRepository),
+            dailyEntryRepository,
             SaveDailyRecordUseCase(dailyEntryRepository)
         )
     }
@@ -174,7 +170,7 @@ class DailyEntryViewModelTest {
 
     @Test
     fun `toggling existing non-MEDIUM period off and back on preserves saved flow intensity`() {
-        periodRepository.seed(
+        dailyEntryRepository.seed(
             PeriodLog(id = 7L, date = targetDate, flowIntensity = FlowIntensity.HEAVY, isConfirmed = true)
         )
 
@@ -271,7 +267,7 @@ class DailyEntryViewModelTest {
         assertEquals("swinging", dailyEntryRepository.getEntryByDate(targetDate)?.mood)
 
         val reloadedViewModel = DailyEntryViewModel(
-            GetDailyRecordUseCase(periodRepository, dailyEntryRepository),
+            dailyEntryRepository,
             SaveDailyRecordUseCase(dailyEntryRepository)
         )
         reloadedViewModel.loadDate(targetDate)
@@ -306,8 +302,7 @@ class DailyEntryViewModelTest {
             DailyEntryOptions.SYMPTOM_ACNE,
             DailyEntryOptions.SYMPTOM_FATIGUE,
             DailyEntryOptions.SYMPTOM_INSOMNIA,
-            DailyEntryOptions.SYMPTOM_SPOTTING,
-            DailyEntryOptions.SYMPTOM_FEEL_GOOD
+            DailyEntryOptions.SYMPTOM_SPOTTING
         )
         val newDigestive = listOf(
             DailyEntryOptions.SYMPTOM_NAUSEA,
@@ -323,61 +318,17 @@ class DailyEntryViewModelTest {
 
         val expectedSymptoms = setOf(
             "cramps", "backache", "bloating", "headache", "tender_breasts", "custom_imported",
-            "acne", "fatigue", "insomnia", "spotting", "feel_good",
+            "acne", "fatigue", "insomnia", "spotting",
             "nausea", "constipation", "diarrhea", "gas", "stomach_pain", "reflux"
         )
         val persisted = dailyEntryRepository.getEntryByDate(targetDate)!!
         assertEquals(expectedSymptoms, persisted.symptoms.toSet())
 
         val reloadedViewModel = DailyEntryViewModel(
-            GetDailyRecordUseCase(periodRepository, dailyEntryRepository),
+            dailyEntryRepository,
             SaveDailyRecordUseCase(dailyEntryRepository)
         )
         reloadedViewModel.loadDate(targetDate)
         assertEquals(expectedSymptoms, reloadedViewModel.uiState.value!!.symptoms)
-    }
-
-    private class FakePeriodRepository : PeriodRepository {
-        private val logs = mutableListOf<PeriodLog>()
-
-        fun seed(log: PeriodLog) {
-            logs.removeAll { it.date == log.date }
-            logs.add(log)
-        }
-
-        override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate) = emptyList<PeriodLog>()
-        override fun getAllLogs() = logs.toList()
-        override fun getLogByDate(date: LocalDate) = logs.firstOrNull { it.date == date }
-        override fun hasAnyLogs() = logs.isNotEmpty()
-    }
-
-    private class FakeDailyEntryRepository : DailyEntryRepository {
-        private val entries = mutableListOf<DailyEntry>()
-        var saveCallCount = 0
-        var lastSavedPeriodLog: PeriodLog? = null
-
-        fun seed(entry: DailyEntry) {
-            entries.add(entry)
-        }
-
-        override fun getEntriesByDateRange(startDate: LocalDate, endDate: LocalDate) = emptyList<DailyEntry>()
-        override fun getEntryByDate(date: LocalDate) = entries.firstOrNull { it.date == date }
-        override fun hasAnyEntries() = entries.isNotEmpty()
-        override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {
-            saveCallCount++
-            lastSavedPeriodLog = periodLog
-            if (entry != null) {
-                entries.removeAll { it.date == date }
-                entries.add(entry)
-            } else {
-                entries.removeAll { it.date == date }
-            }
-        }
-
-        override fun applyHistoricalImport(
-            entriesToUpsert: List<DailyEntry>,
-            periodLogsToWrite: List<PeriodLog>,
-            overwriteExistingPeriodLogs: Boolean
-        ) {}
     }
 }

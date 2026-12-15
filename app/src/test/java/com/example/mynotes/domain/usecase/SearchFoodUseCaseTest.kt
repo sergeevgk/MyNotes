@@ -1,6 +1,7 @@
 package com.example.mynotes.domain.usecase
 
 import com.example.mynotes.data.dao.FtsQueryBuilder
+import com.example.mynotes.domain.model.Food
 import com.example.mynotes.domain.model.FoodEntryInput
 import com.example.mynotes.domain.model.FoodItem
 import com.example.mynotes.domain.model.MealEntry
@@ -199,8 +200,81 @@ class SearchFoodUseCaseTest {
         assertFalse(fakeMealRepository.historyRead)
     }
 
+    @Test
+    fun recentFoods_rescalesMacrosPer100g() {
+        fakeMealRepository.recentFoodsResult = listOf(
+            Food(
+                name = "Chicken Breast",
+                weight = 200.0,
+                calories = 300.0,
+                carbs = 20.0,
+                fat = 10.0,
+                protein = 40.0,
+                fiber = 4.0
+            )
+        )
+
+        val recent = useCase.recentFoods()
+
+        assertEquals(1, recent.size)
+        val item = recent[0]
+        assertEquals(0L, item.id)
+        assertEquals("Chicken Breast", item.name)
+        assertFalse(item.isCustom)
+        assertEquals(150.0, item.calories, 0.001)
+        assertEquals(20.0, item.proteinG, 0.001)
+        assertEquals(10.0, item.carbsG, 0.001)
+        assertEquals(5.0, item.fatG, 0.001)
+        assertEquals(2.0, item.fiberG, 0.001)
+    }
+
+    @Test
+    fun recentFoods_deduplicatesCaseAndWhitespaceAndExcludesInvalidRows() {
+        fakeMealRepository.recentFoodsResult = listOf(
+            Food(name = "  Banana ", weight = 120.0, calories = 108.0, carbs = 27.6, fat = 0.36, protein = 1.32, fiber = 3.12),
+            Food(name = "Zero Weight", weight = 0.0, calories = 50.0, carbs = 0.0, fat = 0.0, protein = 0.0, fiber = 0.0),
+            Food(name = "Negative Weight", weight = -10.0, calories = 50.0, carbs = 0.0, fat = 0.0, protein = 0.0, fiber = 0.0),
+            Food(name = "   ", weight = 100.0, calories = 50.0, carbs = 0.0, fat = 0.0, protein = 0.0, fiber = 0.0),
+            Food(name = "banana", weight = 100.0, calories = 89.0, carbs = 23.0, fat = 0.3, protein = 1.1, fiber = 2.6),
+            Food(name = "Oats", weight = 50.0, calories = 190.0, carbs = 34.0, fat = 3.0, protein = 6.0, fiber = 4.0)
+        )
+
+        val recent = useCase.recentFoods(limit = 10)
+
+        assertEquals(2, recent.size)
+        assertEquals("  Banana ", recent[0].name)
+        // Newest occurrence (120g -> 108 kcal) scaled to 100g = 90.0 kcal
+        assertEquals(90.0, recent[0].calories, 0.001)
+        assertEquals("Oats", recent[1].name)
+        assertEquals(380.0, recent[1].calories, 0.001)
+    }
+
+    @Test
+    fun recentFoods_clampsLimitBetweenOneAndTen() {
+        fakeMealRepository.recentFoodsResult = (1..15).map { idx ->
+            Food(name = "Food $idx", weight = 100.0, calories = 100.0, carbs = 10.0, fat = 2.0, protein = 5.0, fiber = 1.0)
+        }
+
+        val low = useCase.recentFoods(limit = 0)
+        assertEquals(1, fakeMealRepository.lastRecentFoodsLimit)
+        assertEquals(1, low.size)
+
+        val high = useCase.recentFoods(limit = 25)
+        assertEquals(10, fakeMealRepository.lastRecentFoodsLimit)
+        assertEquals(10, high.size)
+    }
+
+    @Test
+    fun recentFoods_emptyHistory_returnsEmptyList() {
+        fakeMealRepository.recentFoodsResult = emptyList()
+
+        assertTrue(useCase.recentFoods().isEmpty())
+    }
+
     private class FakeMealRepository : MealRepository {
         var storedEntries: List<MealEntry> = emptyList()
+        var recentFoodsResult: List<Food> = emptyList()
+        var lastRecentFoodsLimit: Int? = null
         var historyRead = false
 
         override fun getMealEntries(): List<MealEntry> {
@@ -220,6 +294,11 @@ class SearchFoodUseCaseTest {
                 .filter { it.name.isNotBlank() }
                 .groupingBy { it.name.trim().lowercase() }
                 .eachCount()
+        }
+
+        override fun getRecentFoods(limit: Int): List<Food> {
+            lastRecentFoodsLimit = limit
+            return recentFoodsResult
         }
 
         override fun deleteMealEntry(id: String) = Unit

@@ -516,7 +516,7 @@ class ExportLogsUseCaseTest {
 
         val payload = useCase(ExportFormat.CSV, from, to)
 
-        assertEquals("myNotes_logs_2026-10-01_2026-10-21.csv", payload.fileName)
+        assertEquals("mynotes_logs_2026-10-01_2026-10-21.csv", payload.fileName)
     }
 
     @Test
@@ -525,7 +525,7 @@ class ExportLogsUseCaseTest {
 
         val payload = useCase(ExportFormat.TXT, from, to)
 
-        assertEquals("myNotes_logs_2026-10-01_2026-10-21.txt", payload.fileName)
+        assertEquals("mynotes_logs_2026-10-01_2026-10-21.txt", payload.fileName)
     }
 
     // --- Validation ----------------------------------------------------------------
@@ -705,6 +705,9 @@ class ExportLogsUseCaseTest {
         }
 
         override fun getFoodFrequencies(): Map<String, Int> =
+            throw UnsupportedOperationException("Not used by ExportLogsUseCase")
+
+        override fun getRecentFoods(limit: Int): List<Food> =
             throw UnsupportedOperationException("Not used by ExportLogsUseCase")
 
         override fun deleteMealEntry(id: String) =

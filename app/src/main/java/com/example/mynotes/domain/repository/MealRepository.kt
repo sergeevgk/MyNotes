@@ -1,5 +1,6 @@
 package com.example.mynotes.domain.repository
 
+import com.example.mynotes.domain.model.Food
 import com.example.mynotes.domain.model.FoodEntryInput
 import com.example.mynotes.domain.model.MealEntry
 
@@ -8,6 +9,7 @@ interface MealRepository {
     fun getMealEntriesByDate(date: String): List<MealEntry>
     fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry>
     fun getFoodFrequencies(): Map<String, Int>
+    fun getRecentFoods(limit: Int = 10): List<Food>
     fun deleteMealEntry(id: String)
     fun logQuickAdd(
         name: String,

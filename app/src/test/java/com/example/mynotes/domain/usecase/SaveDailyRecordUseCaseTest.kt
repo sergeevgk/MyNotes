@@ -1,9 +1,7 @@
 package com.example.mynotes.domain.usecase
 
-import com.example.mynotes.domain.model.DailyEntry
 import com.example.mynotes.domain.model.FlowIntensity
-import com.example.mynotes.domain.model.PeriodLog
-import com.example.mynotes.domain.repository.DailyEntryRepository
+import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -13,14 +11,14 @@ import java.time.LocalDate
 
 class SaveDailyRecordUseCaseTest {
 
-    private lateinit var repository: RecordingDailyEntryRepository
+    private lateinit var repository: FakeDailyEntryRepository
     private lateinit var useCase: SaveDailyRecordUseCase
 
     private val date = LocalDate.of(2026, 11, 3)
 
     @Before
     fun setUp() {
-        repository = RecordingDailyEntryRepository()
+        repository = FakeDailyEntryRepository()
         useCase = SaveDailyRecordUseCase(repository)
     }
 
@@ -38,9 +36,9 @@ class SaveDailyRecordUseCaseTest {
             nowMillis = 1234L
         )
 
-        assertEquals(date, repository.lastDate)
-        assertNull(repository.lastEntry)
-        assertNull(repository.lastPeriodLog)
+        assertEquals(date, repository.lastSavedDate)
+        assertNull(repository.lastSavedEntry)
+        assertNull(repository.lastSavedPeriodLog)
     }
 
     @Test
@@ -56,8 +54,8 @@ class SaveDailyRecordUseCaseTest {
             freeformNote = "Line 1\nLine 2",
             nowMillis = 1000L
         )
-        assertNotNull(repository.lastEntry)
-        assertNotNull(repository.lastPeriodLog)
+        assertNotNull(repository.lastSavedEntry)
+        assertNotNull(repository.lastSavedPeriodLog)
 
         useCase(
             date = date,
@@ -71,8 +69,8 @@ class SaveDailyRecordUseCaseTest {
             nowMillis = 2000L
         )
 
-        assertNull(repository.lastEntry)
-        assertNull(repository.lastPeriodLog)
+        assertNull(repository.lastSavedEntry)
+        assertNull(repository.lastSavedPeriodLog)
     }
 
     @Test
@@ -89,7 +87,7 @@ class SaveDailyRecordUseCaseTest {
             nowMillis = 9999L
         )
 
-        val savedEntry = repository.lastEntry!!
+        val savedEntry = repository.lastSavedEntry!!
         assertEquals("neutral", savedEntry.mood)
         assertEquals("poor", savedEntry.sleepQuality)
         assertEquals("low", savedEntry.energyLevel)
@@ -97,7 +95,7 @@ class SaveDailyRecordUseCaseTest {
         assertEquals("Line 1\nLine 2", savedEntry.freeformNote)
         assertEquals(9999L, savedEntry.updatedAt)
 
-        val savedLog = repository.lastPeriodLog!!
+        val savedLog = repository.lastSavedPeriodLog!!
         assertEquals(date, savedLog.date)
         assertEquals(FlowIntensity.HEAVY, savedLog.flowIntensity)
         assertEquals(true, savedLog.isConfirmed)
@@ -117,31 +115,10 @@ class SaveDailyRecordUseCaseTest {
             nowMillis = 5555L
         )
 
-        val savedEntry = repository.lastEntry!!
+        val savedEntry = repository.lastSavedEntry!!
         assertEquals("pleasant", savedEntry.mood)
         assertEquals("well_rested", savedEntry.sleepQuality)
         assertEquals("high", savedEntry.energyLevel)
         assertEquals(listOf("cramps", "headache"), savedEntry.symptoms)
-    }
-
-    private class RecordingDailyEntryRepository : DailyEntryRepository {
-        var lastDate: LocalDate? = null
-        var lastEntry: DailyEntry? = null
-        var lastPeriodLog: PeriodLog? = null
-
-        override fun getEntriesByDateRange(startDate: LocalDate, endDate: LocalDate) = emptyList<DailyEntry>()
-        override fun getEntryByDate(date: LocalDate): DailyEntry? = null
-        override fun hasAnyEntries(): Boolean = false
-        override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {
-            lastDate = date
-            lastEntry = entry
-            lastPeriodLog = periodLog
-        }
-
-        override fun applyHistoricalImport(
-            entriesToUpsert: List<DailyEntry>,
-            periodLogsToWrite: List<PeriodLog>,
-            overwriteExistingPeriodLogs: Boolean
-        ) {}
     }
 }

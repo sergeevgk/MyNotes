@@ -1,48 +1,17 @@
 package com.example.mynotes.presentation.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import com.example.mynotes.domain.model.DailyEntry
 import com.example.mynotes.domain.model.DailyGoal
-import com.example.mynotes.domain.model.ExportFormat
-import com.example.mynotes.domain.model.Food
-import com.example.mynotes.domain.model.FoodEntryInput
 import com.example.mynotes.domain.model.FlowIntensity
-import com.example.mynotes.domain.model.HistoricalImportError
-import com.example.mynotes.domain.model.HistoricalImportParseResult
-import com.example.mynotes.domain.model.ImportConflictStrategy
-import com.example.mynotes.domain.model.MealEntry
 import com.example.mynotes.domain.model.PeriodLog
-import com.example.mynotes.domain.model.ParsedHistoricalImport
 import com.example.mynotes.domain.model.UserProfile
 import com.example.mynotes.domain.repository.CyclePreferencesStore
-import com.example.mynotes.domain.repository.DailyEntryRepository
-import com.example.mynotes.domain.repository.HistoricalDataParser
-import com.example.mynotes.domain.repository.MealRepository
-import com.example.mynotes.domain.repository.PeriodRepository
+import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import com.example.mynotes.domain.repository.SessionRepository
-import com.example.mynotes.domain.usecase.BackupDatabaseUseCase
-import com.example.mynotes.domain.usecase.CommitHistoricalImportUseCase
-import com.example.mynotes.domain.model.WaterLog
-import com.example.mynotes.domain.repository.WaterRepository
-import com.example.mynotes.domain.usecase.ExportLogsUseCase
 import com.example.mynotes.domain.usecase.FakeAuthUserRepository
 import com.example.mynotes.domain.usecase.FakePasscodeLockStore
-import com.example.mynotes.domain.usecase.LogoutUseCase
 import com.example.mynotes.domain.usecase.PredictCyclesUseCase
-import com.example.mynotes.domain.usecase.PreviewHistoricalImportUseCase
 import com.example.mynotes.presentation.ui.settings.model.CycleBaselineError
-import com.example.mynotes.presentation.ui.settings.model.CycleSettingsUiState
-import com.example.mynotes.presentation.ui.settings.model.ExportState
-import com.example.mynotes.presentation.ui.settings.model.HistoricalImportState
-import com.example.mynotes.presentation.ui.settings.model.RestoreState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -54,77 +23,40 @@ import org.junit.Test
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicReference
 
-@OptIn(ExperimentalCoroutinesApi::class)
+/**
+ * JVM coverage of the slimmed-down [SettingsViewModel]: Profile/App Lock and
+ * Cycle & Rhythm. The export/backup/restore/import state machines moved to
+ * [DataPortabilityViewModel] and are covered by `DataPortabilityViewModelTest`.
+ */
 class SettingsViewModelTest {
 
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
-    private val testDispatcher = StandardTestDispatcher()
-
     private lateinit var fakeSessionRepository: FakeSessionRepository
-    private lateinit var fakeMealRepository: FakeMealRepository
-    private lateinit var fakeWaterRepository: FakeWaterRepository
     private lateinit var fakeUserRepository: FakeAuthUserRepository
     private lateinit var fakeLockStore: FakePasscodeLockStore
-    private lateinit var exportLogsUseCase: ExportLogsUseCase
-    private lateinit var backupDatabaseUseCase: BackupDatabaseUseCase
-    private lateinit var logoutUseCase: LogoutUseCase
-    private lateinit var fakePeriodRepository: FakePeriodRepository
     private lateinit var fakeDailyEntryRepository: FakeDailyEntryRepository
-    private lateinit var importParserStub: FakeHistoricalDataParser
-    private lateinit var previewHistoricalImportUseCase: PreviewHistoricalImportUseCase
-    private lateinit var commitHistoricalImportUseCase: CommitHistoricalImportUseCase
     private lateinit var fakeCyclePreferencesStore: FakeCyclePreferencesStore
-    private lateinit var predictCyclesUseCase: PredictCyclesUseCase
     private lateinit var viewModel: SettingsViewModel
 
     private lateinit var testUser: UserProfile
 
-    private val from = LocalDate.of(2026, 10, 1)
-    private val to = LocalDate.of(2026, 10, 21)
-
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         fakeUserRepository = FakeAuthUserRepository()
         testUser = fakeUserRepository.createProfile("Georgii", "", DailyGoal())
         fakeSessionRepository = FakeSessionRepository()
         fakeSessionRepository.setActiveProfile(testUser, rememberDevice = true)
-        fakeMealRepository = FakeMealRepository()
-        fakeWaterRepository = FakeWaterRepository()
         fakeLockStore = FakePasscodeLockStore(initialEnabled = false)
-        exportLogsUseCase = ExportLogsUseCase(fakeMealRepository, fakeWaterRepository)
-        backupDatabaseUseCase = BackupDatabaseUseCase()
-        logoutUseCase = LogoutUseCase(fakeSessionRepository)
-        fakePeriodRepository = FakePeriodRepository()
-        fakeDailyEntryRepository = FakeDailyEntryRepository(fakePeriodRepository)
-        importParserStub = FakeHistoricalDataParser()
+        fakeDailyEntryRepository = FakeDailyEntryRepository()
         fakeCyclePreferencesStore = FakeCyclePreferencesStore()
-        predictCyclesUseCase = PredictCyclesUseCase(fakePeriodRepository, fakeCyclePreferencesStore)
-        previewHistoricalImportUseCase = PreviewHistoricalImportUseCase(
-            importParserStub, fakeDailyEntryRepository, fakePeriodRepository, predictCyclesUseCase
-        )
-        commitHistoricalImportUseCase = CommitHistoricalImportUseCase(
-            fakeDailyEntryRepository, predictCyclesUseCase
-        )
         viewModel = SettingsViewModel(
-            exportLogsUseCase = exportLogsUseCase,
             sessionRepository = fakeSessionRepository,
-            backupDatabaseUseCase = backupDatabaseUseCase,
-            logoutUseCase = logoutUseCase,
             passcodeLockStore = fakeLockStore,
             cyclePreferencesStore = fakeCyclePreferencesStore,
-            predictCyclesUseCase = predictCyclesUseCase,
-            previewHistoricalImportUseCase = previewHistoricalImportUseCase,
-            commitHistoricalImportUseCase = commitHistoricalImportUseCase,
-            ioDispatcher = testDispatcher
+            predictCyclesUseCase = PredictCyclesUseCase(fakeDailyEntryRepository, fakeCyclePreferencesStore)
         )
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     // --- Initial state -------------------------------------------------------------
@@ -150,252 +82,11 @@ class SettingsViewModelTest {
         assertFalse(viewModel.uiState.value?.isPasscodeLockEnabled == true)
     }
 
-    @Test
-    fun init_defaultsToCsvFormat() {
-        assertEquals(ExportFormat.CSV, viewModel.format.value)
-    }
-
-    @Test
-    fun init_defaultsToFirstDayOfMonthUntilToday() {
-        val range = viewModel.dateRange.value
-
-        assertNotNull(range)
-        val today = LocalDate.now()
-        assertEquals(today.withDayOfMonth(1), range!!.from)
-        assertEquals(today, range.to)
-    }
-
-    // --- Format and range ----------------------------------------------------------
-
-    @Test
-    fun setFormat_txt_updatesFormat() {
-        viewModel.setFormat(ExportFormat.TXT)
-
-        assertEquals(ExportFormat.TXT, viewModel.format.value)
-    }
-
-    @Test
-    fun setDateRange_carriesTheExactDates() {
-        viewModel.setDateRange(from, to)
-
-        val range = viewModel.dateRange.value
-        assertNotNull(range)
-        assertEquals(from, range!!.from)
-        assertEquals(to, range.to)
-    }
-
-    // --- Export --------------------------------------------------------------------
-
-    @Test
-    fun export_validRange_returnsReadyWithPayload() {
-        fakeMealRepository.entries = listOf(
-            meal("m1", "2026-10-04", "08:00")
-        )
-        viewModel.setDateRange(from, to)
-
-        viewModel.export()
-
-        val state = viewModel.exportState.value
-        assertTrue(state is ExportState.Ready)
-        val payload = (state as ExportState.Ready).payload
-        assertEquals(1, payload.rowCount)
-        assertEquals(ExportFormat.CSV, payload.format)
-        assertEquals("myNotes_logs_2026-10-01_2026-10-21.csv", payload.fileName)
-    }
-
-    @Test
-    fun export_forwardsTheSelectedFormat() {
-        fakeMealRepository.entries = listOf(meal("m1", "2026-10-04", "08:00"))
-        viewModel.setDateRange(from, to)
-        viewModel.setFormat(ExportFormat.TXT)
-
-        viewModel.export()
-
-        val state = viewModel.exportState.value
-        assertTrue(state is ExportState.Ready)
-        val payload = (state as ExportState.Ready).payload
-        assertEquals(ExportFormat.TXT, payload.format)
-        assertEquals("myNotes_logs_2026-10-01_2026-10-21.txt", payload.fileName)
-    }
-
-    @Test
-    fun export_zeroRows_returnsEmpty() {
-        fakeMealRepository.entries = emptyList()
-        viewModel.setDateRange(from, to)
-
-        viewModel.export()
-
-        assertEquals(ExportState.Empty, viewModel.exportState.value)
-    }
-
-    @Test
-    fun export_noActiveProfile_returnsErrorAndDoesNotUseTheRepository() {
-        fakeSessionRepository.clearSession()
-        viewModel.setDateRange(from, to)
-
-        viewModel.export()
-
-        val state = viewModel.exportState.value
-        assertTrue(state is ExportState.Error)
-        assertEquals(SettingsViewModel.ERROR_NO_ACTIVE_PROFILE, (state as ExportState.Error).message)
-        assertEquals(0, fakeMealRepository.getMealEntriesCallCount)
-    }
-
-    @Test
-    fun export_repositoryThrowsUnexpectedException_returnsErrorInsteadOfCrashing() {
-        fakeMealRepository.failureToThrow = IllegalStateException("Disk I/O error")
-        viewModel.setDateRange(from, to)
-
-        viewModel.export()
-
-        val state = viewModel.exportState.value
-        assertTrue(state is ExportState.Error)
-        assertEquals(SettingsViewModel.ERROR_EXPORT_FAILED, (state as ExportState.Error).message)
-    }
-
-    @Test
-    fun export_usesTheRangeFromTheCaller_notLocalDateNow() {
-        fakeMealRepository.entries = listOf(meal("m1", "2026-10-04", "08:00"))
-        viewModel.setDateRange(from, to)
-
-        viewModel.export()
-
-        val state = viewModel.exportState.value
-        assertTrue(state is ExportState.Ready)
-        // The file name carries the caller-supplied range.
-        assertEquals("2026-10-01_2026-10-21", (state as ExportState.Ready).payload.fileName.removePrefix("myNotes_logs_").removeSuffix(".csv"))
-    }
-
-    // --- State reset ---------------------------------------------------------------
-
-    @Test
-    fun clearExportState_resetsToIdle() {
-        fakeMealRepository.entries = listOf(meal("m1", "2026-10-04", "08:00"))
-        viewModel.setDateRange(from, to)
-        viewModel.export()
-        assertTrue(viewModel.exportState.value is ExportState.Ready)
-
-        viewModel.clearExportState()
-
-        assertEquals(ExportState.Idle, viewModel.exportState.value)
-    }
-
-    @Test
-    fun exportState_observerThatClearsAfterHandling_terminates() {
-        // LiveData re-dispatches when a value is set from inside an observer.
-        // The Fragment clears the state after handling an event but never while
-        // the state is Idle — this test proves the pattern terminates instead of
-        // looping forever.
-        fakeMealRepository.entries = listOf(meal("m1", "2026-10-04", "08:00"))
-        viewModel.setDateRange(from, to)
-
-        var notifications = 0
-        viewModel.exportState.observeForever { state ->
-            notifications++
-            assertTrue("Observer ran more than 10 times — dispatch loop", notifications <= 10)
-            if (state !is ExportState.Idle) {
-                viewModel.clearExportState()
-            }
-        }
-
-        viewModel.export()
-
-        // One Idle delivery on registration, one Ready delivery, one
-        // re-dispatch of Idle — then it settles.
-        assertEquals(3, notifications)
-        assertEquals(ExportState.Idle, viewModel.exportState.value)
-    }
-
-    // --- Backup state ---------------------------------------------------------------
-
-    @Test
-    fun backupFileName_usesTheDeviceLocalDateAndIsoFormat() {
-        assertEquals(
-            "myNotes_backup_2026-10-21.db",
-            viewModel.backupFileName(LocalDate.of(2026, 10, 21))
-        )
-    }
-
-    @Test
-    fun backupFileName_defaultsToToday() {
-        assertEquals(
-            "myNotes_backup_${LocalDate.now()}.db",
-            viewModel.backupFileName()
-        )
-    }
-
-    // --- Restore state --------------------------------------------------------------
-
-    @Test
-    fun restoreDialogStates_areNotClearedByObservation() {
-        // Regression guard for the "dialog lost on rotation" disaster: unlike the
-        // export state, ConfirmRequired and Staged are only cleared by an explicit
-        // user action, so re-attaching the observer re-shows the prompt.
-        viewModel.onRestoreCandidateReady("backup.db")
-
-        var observed: RestoreState? = null
-        val observer = androidx.lifecycle.Observer<RestoreState> { observed = it }
-        viewModel.restoreState.observeForever(observer)
-
-        assertEquals(RestoreState.ConfirmRequired("backup.db"), observed)
-        assertEquals(
-            RestoreState.ConfirmRequired("backup.db"),
-            viewModel.restoreState.value
-        )
-
-        viewModel.confirmRestore()
-
-        assertEquals(RestoreState.Staged, observed)
-        assertEquals(RestoreState.Staged, viewModel.restoreState.value)
-
-        viewModel.restoreState.removeObserver(observer)
-    }
-
-    // --- Helpers -------------------------------------------------------------------
-
-    private fun meal(id: String, date: String, time: String) = MealEntry(
-        id = id,
-        title = "BREAKFAST",
-        date = date,
-        time = time,
-        foods = listOf(
-            Food(
-                name = "Apple",
-                weight = 150.0,
-                calories = 80.0,
-                carbs = 20.0,
-                fat = 0.5,
-                protein = 1.0,
-                fiber = 0.0
-            )
-        )
-    )
-
-    private class FakeSessionRepository : SessionRepository {
-        private val current = AtomicReference<UserProfile?>(null)
-        private var rememberedId: String? = null
-
-        override fun getActiveProfile(): UserProfile? = current.get()
-        override fun getActiveProfileId(): String? = current.get()?.id
-        override fun setActiveProfile(profile: UserProfile, rememberDevice: Boolean) {
-            current.set(profile)
-            rememberedId = if (rememberDevice) profile.id else null
-        }
-
-        override fun getRememberedProfileId(): String? = rememberedId
-
-        override fun clearSession() {
-            current.set(null)
-            rememberedId = null
-        }
-    }
-
-
     // --- Cycle & Rhythm (Story 4.2) --------------------------------------------------
 
     private fun seedSpan(start: LocalDate, lengthDays: Int) {
         (0 until lengthDays).forEach { offset ->
-            fakePeriodRepository.seed(
+            fakeDailyEntryRepository.seed(
                 PeriodLog(date = start.plusDays(offset.toLong()), flowIntensity = FlowIntensity.MEDIUM)
             )
         }
@@ -556,191 +247,7 @@ class SettingsViewModelTest {
         assertEquals(1, state.anomalyCycles.size)
     }
 
-    // --- Historical Data Import (Story 5.1) ------------------------------------------
-
-    private fun stubParsedImport(): ParsedHistoricalImport = ParsedHistoricalImport(
-        dailyEntries = listOf(DailyEntry(date = LocalDate.of(2023, 1, 28), freeformNote = "note")),
-        periodLogs = listOf(
-            PeriodLog(
-                date = LocalDate.of(2023, 1, 15),
-                flowIntensity = FlowIntensity.MEDIUM,
-                isConfirmed = true
-            )
-        )
-    )
-
-    @Test
-    fun parseHistoricalImport_validFile_emitsConfirmRequiredWithPreview() = runTest(testDispatcher) {
-        importParserStub.next = HistoricalImportParseResult.Success(stubParsedImport())
-
-        viewModel.onImportReadingStarted()
-        viewModel.parseHistoricalImport("history.csv", "raw")
-        advanceUntilIdle()
-
-        val state = viewModel.importState.value
-        assertTrue(state is HistoricalImportState.ConfirmRequired)
-        val confirm = state as HistoricalImportState.ConfirmRequired
-        assertEquals(1, confirm.preview.summary.noteCount)
-        assertEquals(1, confirm.preview.summary.cycleCount)
-        assertEquals(ImportConflictStrategy.MERGE_NON_EMPTY, confirm.selectedStrategy)
-    }
-
-    @Test
-    fun parseHistoricalImport_invalidDate_emitsErrorWithLineNumber() = runTest(testDispatcher) {
-        importParserStub.next =
-            HistoricalImportParseResult.Failure(HistoricalImportError.InvalidDateFormat(42))
-
-        viewModel.onImportReadingStarted()
-        viewModel.parseHistoricalImport("history.csv", "raw")
-        advanceUntilIdle()
-
-        assertEquals(
-            HistoricalImportState.Error(HistoricalImportError.InvalidDateFormat(42)),
-            viewModel.importState.value
-        )
-        assertEquals(0, fakeDailyEntryRepository.applyCallCount)
-    }
-
-    @Test
-    fun selectImportConflictStrategy_updatesRetainedChoiceOnlyInConfirmState() =
-        runTest(testDispatcher) {
-            viewModel.selectImportConflictStrategy(ImportConflictStrategy.OVERWRITE_EXISTING)
-            assertTrue(viewModel.importState.value is HistoricalImportState.Idle)
-
-            importParserStub.next = HistoricalImportParseResult.Success(stubParsedImport())
-            viewModel.onImportReadingStarted()
-            viewModel.parseHistoricalImport("history.csv", "raw")
-            advanceUntilIdle()
-
-            viewModel.selectImportConflictStrategy(ImportConflictStrategy.OVERWRITE_EXISTING)
-
-            val state = viewModel.importState.value as HistoricalImportState.ConfirmRequired
-            assertEquals(ImportConflictStrategy.OVERWRITE_EXISTING, state.selectedStrategy)
-        }
-
-    @Test
-    fun confirmHistoricalImport_commitsAtomicallyRefreshesCycleStateAndCompletes() =
-        runTest(testDispatcher) {
-            // 4 period starts spaced 30 days apart produce 3 completed 30-day cycles,
-            // switching Cycle & Rhythm from the 28-day baseline to the adaptive 30-day average.
-            val multiCycleImport = ParsedHistoricalImport(
-                dailyEntries = listOf(DailyEntry(date = LocalDate.of(2023, 1, 28), freeformNote = "note")),
-                periodLogs = listOf(
-                    PeriodLog(date = LocalDate.of(2023, 1, 1), flowIntensity = FlowIntensity.MEDIUM, isConfirmed = true),
-                    PeriodLog(date = LocalDate.of(2023, 1, 31), flowIntensity = FlowIntensity.MEDIUM, isConfirmed = true),
-                    PeriodLog(date = LocalDate.of(2023, 3, 2), flowIntensity = FlowIntensity.MEDIUM, isConfirmed = true),
-                    PeriodLog(date = LocalDate.of(2023, 4, 1), flowIntensity = FlowIntensity.MEDIUM, isConfirmed = true)
-                )
-            )
-            assertFalse(viewModel.cycleSettingsState.value!!.usedAdaptiveAverage)
-            importParserStub.next = HistoricalImportParseResult.Success(multiCycleImport)
-            viewModel.onImportReadingStarted()
-            viewModel.parseHistoricalImport("history.csv", "raw")
-            advanceUntilIdle()
-
-            viewModel.confirmHistoricalImport()
-            advanceUntilIdle()
-
-            val state = viewModel.importState.value
-            assertTrue(state is HistoricalImportState.Completed)
-            val completed = state as HistoricalImportState.Completed
-            assertEquals(4, completed.result.importedCycles)
-            assertEquals(1, completed.result.importedNotes)
-            assertEquals(1, fakeDailyEntryRepository.applyCallCount)
-            assertFalse(fakeDailyEntryRepository.appliedOverwrite!!)
-            // The Cycle & Rhythm card re-read immediately after the commit and reflects imported cycles.
-            val cycleState = viewModel.cycleSettingsState.value!!
-            assertTrue(cycleState.usedAdaptiveAverage)
-            assertEquals(3, cycleState.validCyclesUsed)
-            assertEquals(30, cycleState.predictedCycleLengthDays)
-        }
-
-    @Test
-    fun confirmHistoricalImport_repositoryFailureEmitsIoError() = runTest(testDispatcher) {
-        importParserStub.next = HistoricalImportParseResult.Success(stubParsedImport())
-        viewModel.onImportReadingStarted()
-        viewModel.parseHistoricalImport("history.csv", "raw")
-        advanceUntilIdle()
-        fakeDailyEntryRepository.failureToThrow = IllegalStateException("disk full")
-
-        viewModel.confirmHistoricalImport()
-        advanceUntilIdle()
-
-        assertEquals(
-            HistoricalImportState.Error(HistoricalImportError.IoError),
-            viewModel.importState.value
-        )
-    }
-
-    @Test
-    fun cancelHistoricalImport_cancelsInFlightParseAndStaysIdle() = runTest(testDispatcher) {
-        importParserStub.next = HistoricalImportParseResult.Success(stubParsedImport())
-        viewModel.onImportReadingStarted()
-        viewModel.parseHistoricalImport("history.csv", "raw")
-
-        // Cancel before the IO parse coroutine completes.
-        viewModel.cancelHistoricalImport()
-        advanceUntilIdle()
-
-        assertTrue(viewModel.importState.value is HistoricalImportState.Idle)
-    }
-
-    @Test
-    fun cancelHistoricalImport_ignoredWhileCommitting() = runTest(testDispatcher) {
-        importParserStub.next = HistoricalImportParseResult.Success(stubParsedImport())
-        viewModel.onImportReadingStarted()
-        viewModel.parseHistoricalImport("history.csv", "raw")
-        advanceUntilIdle()
-
-        viewModel.confirmHistoricalImport()
-        assertTrue(viewModel.importState.value is HistoricalImportState.Committing)
-        viewModel.cancelHistoricalImport()
-        assertTrue(viewModel.importState.value is HistoricalImportState.Committing)
-
-        advanceUntilIdle()
-        assertTrue(viewModel.importState.value is HistoricalImportState.Completed)
-    }
-
-    @Test
-    fun confirmHistoricalImport_overwriteStrategyPassesOverwriteFlag() = runTest(testDispatcher) {
-        importParserStub.next = HistoricalImportParseResult.Success(stubParsedImport())
-        viewModel.onImportReadingStarted()
-        viewModel.parseHistoricalImport("history.csv", "raw")
-        advanceUntilIdle()
-        viewModel.selectImportConflictStrategy(ImportConflictStrategy.OVERWRITE_EXISTING)
-
-        viewModel.confirmHistoricalImport()
-        advanceUntilIdle()
-
-        assertTrue(viewModel.importState.value is HistoricalImportState.Completed)
-        assertTrue(fakeDailyEntryRepository.appliedOverwrite!!)
-    }
-
-    @Test
-    fun cancelHistoricalImport_returnsToIdle() = runTest(testDispatcher) {
-        importParserStub.next = HistoricalImportParseResult.Success(stubParsedImport())
-        viewModel.onImportReadingStarted()
-        viewModel.parseHistoricalImport("history.csv", "raw")
-        advanceUntilIdle()
-
-        viewModel.cancelHistoricalImport()
-
-        assertTrue(viewModel.importState.value is HistoricalImportState.Idle)
-        assertEquals(0, fakeDailyEntryRepository.applyCallCount)
-    }
-
-    @Test
-    fun onImportReadFailed_emitsIoError() {
-        viewModel.onImportReadingStarted()
-        viewModel.onImportReadFailed()
-
-        assertEquals(
-            HistoricalImportState.Error(HistoricalImportError.IoError),
-            viewModel.importState.value
-        )
-    }
-
-    // --- Logout & Water Export (Story 8.4) ------------------------------------------
+    // --- Logout ------------------------------------------------------------------------
 
     @Test
     fun logout_clearsActiveSessionAndRememberedProfile() {
@@ -753,175 +260,25 @@ class SettingsViewModelTest {
         assertNull(fakeSessionRepository.getRememberedProfileId())
     }
 
-    @Test
-    fun export_withWaterLogsOnly_emitsReadyState() {
-        viewModel.setDateRange(from, to)
-        fakeMealRepository.entries = emptyList()
-        fakeWaterRepository.logs = listOf(
-            WaterLog(
-                id = "w1",
-                profileId = testUser.id,
-                date = "2026-10-04",
-                amountMl = 250
-            )
-        )
+    // --- Fakes -------------------------------------------------------------------------
 
-        viewModel.export()
+    private class FakeSessionRepository : SessionRepository {
+        private val current = AtomicReference<UserProfile?>(null)
+        private var rememberedId: String? = null
 
-        val state = viewModel.exportState.value
-        assertTrue(state is ExportState.Ready)
-        val ready = state as ExportState.Ready
-        assertEquals(1, ready.payload.rowCount)
-        assertTrue(ready.payload.content.contains("Water,250"))
-    }
-
-    private class FakeWaterRepository : WaterRepository {
-        var logs: List<WaterLog> = emptyList()
-
-        override fun getAllWaterLogs(): List<WaterLog> = logs
-
-        override fun getWaterLogsByDateRange(fromDate: String, toDate: String): List<WaterLog> =
-            logs.filter { it.date >= fromDate && it.date <= toDate }
-
-        override fun getWaterTotalMl(date: String): Int =
-            throw UnsupportedOperationException("Not used by the export path")
-
-        override fun logWater(amountMl: Int, date: String): Int =
-            throw UnsupportedOperationException("Not used by the export path")
-    }
-
-    private class FakeMealRepository : MealRepository {
-        var entries: List<MealEntry> = emptyList()
-        var getMealEntriesCallCount: Int = 0
-        var failureToThrow: RuntimeException? = null
-
-        override fun getMealEntries(): List<MealEntry> {
-            getMealEntriesCallCount++
-            failureToThrow?.let { throw it }
-            return entries
+        override fun getActiveProfile(): UserProfile? = current.get()
+        override fun getActiveProfileId(): String? = current.get()?.id
+        override fun setActiveProfile(profile: UserProfile, rememberDevice: Boolean) {
+            current.set(profile)
+            rememberedId = if (rememberDevice) profile.id else null
         }
 
-        override fun getMealEntriesByDate(date: String): List<MealEntry> =
-            throw UnsupportedOperationException("Not used by the export path")
+        override fun getRememberedProfileId(): String? = rememberedId
 
-        override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> {
-            getMealEntriesCallCount++
-            failureToThrow?.let { throw it }
-            return entries.filter { it.date >= fromDate && it.date <= toDate }
+        override fun clearSession() {
+            current.set(null)
+            rememberedId = null
         }
-
-        override fun getFoodFrequencies(): Map<String, Int> =
-            throw UnsupportedOperationException("Not used by the export path")
-
-        override fun deleteMealEntry(id: String) =
-            throw UnsupportedOperationException("Not used by the export path")
-
-        override fun logQuickAdd(
-            name: String,
-            calories: Double,
-            proteinG: Double,
-            carbsG: Double,
-            fatG: Double,
-            mealSlot: String,
-            date: String
-        ) = throw UnsupportedOperationException("Not used by the export path")
-
-        override fun logFoodEntry(
-            foodName: String,
-            quantityGrams: Double,
-            calories: Double,
-            proteinG: Double,
-            carbsG: Double,
-            fatG: Double,
-            fiberG: Double,
-            mealSlot: String,
-            date: String
-        ) = throw UnsupportedOperationException("Not used by the export path")
-
-        override fun logFoodEntries(
-            entries: List<FoodEntryInput>,
-            mealSlot: String,
-            date: String
-        ) = throw UnsupportedOperationException("Not used by the export path")
-
-        override fun restoreMealEntry(entry: MealEntry) =
-            throw UnsupportedOperationException("Not used by the export path")
-    }
-
-    private class FakePeriodRepository : PeriodRepository {
-        private val logs = mutableListOf<PeriodLog>()
-
-        fun seed(log: PeriodLog) {
-            logs.add(log)
-        }
-
-        override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> =
-            logs.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-                .sortedBy { it.date }
-
-        override fun getAllLogs(): List<PeriodLog> = logs.sortedBy { it.date }
-
-        override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
-
-        fun upsertLog(log: PeriodLog): Long {
-            logs.removeAll { it.date == log.date }
-            logs.add(log)
-            return log.id
-        }
-
-        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
-    }
-
-    private class FakeDailyEntryRepository(
-        private val periodRepository: FakePeriodRepository
-    ) : DailyEntryRepository {
-        val entries = mutableListOf<DailyEntry>()
-        var appliedEntries: List<DailyEntry>? = null
-        var appliedPeriodLogs: List<PeriodLog>? = null
-        var appliedOverwrite: Boolean? = null
-        var applyCallCount = 0
-        var failureToThrow: RuntimeException? = null
-
-        override fun getEntriesByDateRange(startDate: LocalDate, endDate: LocalDate): List<DailyEntry> =
-            entries.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-
-        override fun getEntryByDate(date: LocalDate): DailyEntry? =
-            entries.firstOrNull { it.date == date }
-
-        fun upsertEntry(entry: DailyEntry) {
-            entries.removeAll { it.date == entry.date }
-            entries.add(entry)
-        }
-
-        override fun hasAnyEntries(): Boolean = entries.isNotEmpty()
-
-        override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) =
-            throw UnsupportedOperationException("Not used by the import path")
-
-        override fun applyHistoricalImport(
-            entriesToUpsert: List<DailyEntry>,
-            periodLogsToWrite: List<PeriodLog>,
-            overwriteExistingPeriodLogs: Boolean
-        ) {
-            failureToThrow?.let { throw it }
-            applyCallCount++
-            appliedEntries = entriesToUpsert
-            appliedPeriodLogs = periodLogsToWrite
-            appliedOverwrite = overwriteExistingPeriodLogs
-            entriesToUpsert.forEach { upsertEntry(it) }
-            periodLogsToWrite.forEach { log ->
-                if (overwriteExistingPeriodLogs || periodRepository.getLogByDate(log.date) == null) {
-                    periodRepository.upsertLog(log)
-                }
-            }
-        }
-    }
-
-    private class FakeHistoricalDataParser : HistoricalDataParser {
-        var next: HistoricalImportParseResult =
-            HistoricalImportParseResult.Failure(HistoricalImportError.EmptyFile)
-
-        override fun parse(rawContent: String, fileName: String?): HistoricalImportParseResult = next
     }
 
     private class FakeCyclePreferencesStore : CyclePreferencesStore {

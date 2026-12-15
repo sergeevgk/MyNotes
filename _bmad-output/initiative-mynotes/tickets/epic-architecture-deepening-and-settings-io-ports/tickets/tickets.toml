@@ -1,0 +1,58 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Extract Settings IO Behind Domain Ports into DataPortabilityViewModel"
+description = "Introduce pure-Kotlin domain ports for backup/restore, historical import, and log export, move IO orchestration and state transitions out of SettingsFragment into DataPortabilityViewModel, and cover all transitions with JVM unit tests."
+verify = "DataPortabilityViewModelTest verifies backup, restore, import, and export state machines and cleanup; SettingsFragment has zero direct data/ IO imports; manual device smoke check verifies SAF backup/restore and import flows."
+covers = ["E08-REQ-01", "E08-REQ-02", "E08-REQ-03", "E08-REQ-04"]
+invariants = ["INV-1", "INV-2", "INV-4", "INV-5"]
+context = [
+  "_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md",
+  "AGENTS.md",
+  "app/src/main/java/com/example/mynotes/presentation/ui/settings/SettingsFragment.kt",
+  "app/src/main/java/com/example/mynotes/presentation/viewmodel/SettingsViewModel.kt",
+  "app/src/main/java/com/example/mynotes/data/backup/DatabaseBackupManager.kt",
+]
+after = ["7.2"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Unify PeriodRepository Into DailyEntryRepository and Delete Join UseCases"
+description = "Merge read-only PeriodRepository into DailyEntryRepository so all daily_entries and period_logs reads and atomic writes live behind one seam, delete GetDailyRecordUseCase and HasCalendarHistoryUseCase, and consolidate test fakes."
+verify = "PeriodRepository, GetDailyRecordUseCase, and HasCalendarHistoryUseCase are removed; Calendar, DailyEntry, CyclePrediction, and HistoricalImport unit tests pass against one DailyEntryRepository fake."
+covers = ["E08-REQ-05", "E08-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-5"]
+context = [
+  "_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md",
+  "AGENTS.md",
+  "app/src/main/java/com/example/mynotes/data/repository/DailyEntryRepositoryImpl.kt",
+  "app/src/main/java/com/example/mynotes/data/repository/PeriodRepositoryImpl.kt",
+]
+after = [1]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Localize recentFoods Ranking and Collapse Nutrition Pass-Through UseCases"
+description = "Move recentFoods() meal scanning and macro rescaling out of FoodSearchViewModel into SearchFoodUseCase, and delete 8 single-line pass-through UseCases so ViewModels cross domain/repository/* interfaces directly."
+verify = "FoodSearchViewModel no longer injects MealRepository; the 8 pass-through UseCases and their Koin factories are removed; DashboardViewModelTest, FoodSearchViewModelTest, and RecipeViewModelTest pass with zero Nutrition regression."
+covers = ["E08-REQ-07", "E08-REQ-08"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-5"]
+context = [
+  "_bmad-output/initiative-mynotes/architecture-MyFoodTracker-2026-09-06/architecture-MyFoodTracker-2026-09-06.md",
+  "AGENTS.md",
+  "app/src/main/java/com/example/mynotes/presentation/viewmodel/DashboardViewModel.kt",
+  "app/src/main/java/com/example/mynotes/presentation/viewmodel/FoodSearchViewModel.kt",
+  "app/src/main/java/com/example/mynotes/domain/usecase/SearchFoodUseCase.kt",
+]
+after = [2]
+hitl = false
+risk = "low"
+refine = true

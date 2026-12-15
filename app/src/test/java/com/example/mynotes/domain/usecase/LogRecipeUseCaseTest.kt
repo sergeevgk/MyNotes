@@ -244,6 +244,9 @@ class LogRecipeUseCaseTest {
         override fun getFoodFrequencies(): Map<String, Int> =
             throw UnsupportedOperationException("getFoodFrequencies must not be used for recipe logging")
 
+        override fun getRecentFoods(limit: Int): List<Food> =
+            throw UnsupportedOperationException("getRecentFoods must not be used for recipe logging")
+
         override fun deleteMealEntry(id: String) =
             throw UnsupportedOperationException("deleteMealEntry must not be used for recipe logging")
 

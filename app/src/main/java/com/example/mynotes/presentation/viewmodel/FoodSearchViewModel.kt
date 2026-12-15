@@ -4,14 +4,11 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.example.mynotes.domain.model.FoodItem
-import com.example.mynotes.domain.model.MealEntry
-import com.example.mynotes.domain.repository.MealRepository
 import com.example.mynotes.domain.usecase.CreateCustomFoodUseCase
 import com.example.mynotes.domain.usecase.SearchFoodUseCase
 
 class FoodSearchViewModel(
     private val searchFoodUseCase: SearchFoodUseCase,
-    private val mealRepository: MealRepository,
     private val createCustomFoodUseCase: CreateCustomFoodUseCase
 ) : ViewModel() {
 
@@ -21,14 +18,14 @@ class FoodSearchViewModel(
     fun search(query: String, activeDate: String = "") {
         val trimmed = query.trim()
         if (trimmed.isBlank()) {
-            _results.value = recentFoods(activeDate)
+            _results.value = searchFoodUseCase.recentFoods()
         } else {
             _results.value = searchFoodUseCase(trimmed)
         }
     }
 
     fun loadInitial(activeDate: String = "") {
-        _results.value = recentFoods(activeDate)
+        _results.value = searchFoodUseCase.recentFoods()
     }
 
     fun createCustomFood(
@@ -54,32 +51,5 @@ class FoodSearchViewModel(
         }
     }
 
-    fun recentFoods(date: String = "", limit: Int = 10): List<FoodItem> {
-        val entries = mealRepository.getMealEntries().ifEmpty {
-            if (date.isNotBlank()) mealRepository.getMealEntriesByDate(date) else emptyList()
-        }
-        return entries
-            .sortedWith(compareByDescending<MealEntry> { it.date }.thenByDescending { it.time })
-            .flatMap { entry -> entry.foods }
-            .filter { it.weight > 0 }
-            .distinctBy { it.name.trim().lowercase() }
-            .take(limit.coerceIn(1, 10))
-            .map { food ->
-                val factor = if (food.weight > 0) 100.0 / food.weight else 1.0
-                FoodItem(
-                    id = 0L,
-                    name = food.name,
-                    brand = null,
-                    barcode = null,
-                    isCustom = false,
-                    calories = food.calories * factor,
-                    proteinG = food.protein * factor,
-                    carbsG = food.carbs * factor,
-                    fatG = food.fat * factor,
-                    fiberG = food.fiber * factor,
-                    sugarG = 0.0,
-                    sodiumMg = 0.0
-                )
-            }
-    }
+    fun recentFoods(limit: Int = 10): List<FoodItem> = searchFoodUseCase.recentFoods(limit)
 }

@@ -477,21 +477,6 @@
                     app:chipStrokeColor="@color/selector_chip_symptom_stroke"
                     app:chipStrokeWidth="1dp"
                     app:ensureMinTouchTargetSize="true" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_symptom_feel_good"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/symptom_feel_good"
-                    android:textColor="@color/ink_primary"
-                    app:checkedIconTint="@color/dot_symptom"
-                    app:chipBackgroundColor="@color/selector_chip_symptom_bg"
-                    app:chipCornerRadius="@dimen/radius_card_small"
-                    app:chipMinTouchTargetSize="@dimen/min_touch_target"
-                    app:chipStrokeColor="@color/selector_chip_symptom_stroke"
-                    app:chipStrokeWidth="1dp"
-                    app:ensureMinTouchTargetSize="true" />
             </com.google.android.material.chip.ChipGroup>
 
             <!-- Tier 2: Digestive system -->

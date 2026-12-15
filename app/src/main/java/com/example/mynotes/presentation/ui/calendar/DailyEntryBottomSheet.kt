@@ -243,7 +243,6 @@ class DailyEntryBottomSheet : BottomSheetDialogFragment() {
         binding.chipSymptomFatigue to DailyEntryOptions.SYMPTOM_FATIGUE,
         binding.chipSymptomInsomnia to DailyEntryOptions.SYMPTOM_INSOMNIA,
         binding.chipSymptomSpotting to DailyEntryOptions.SYMPTOM_SPOTTING,
-        binding.chipSymptomFeelGood to DailyEntryOptions.SYMPTOM_FEEL_GOOD,
         binding.chipSymptomBloating to DailyEntryOptions.SYMPTOM_BLOATING,
         binding.chipSymptomNausea to DailyEntryOptions.SYMPTOM_NAUSEA,
         binding.chipSymptomConstipation to DailyEntryOptions.SYMPTOM_CONSTIPATION,

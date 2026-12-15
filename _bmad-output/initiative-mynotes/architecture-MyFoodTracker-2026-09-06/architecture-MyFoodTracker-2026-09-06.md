@@ -8,7 +8,7 @@ paradigm: Clean Architecture + MVVM
 scope: MyNotes (formerly MyFoodTracker) Android Client Application
 status: final
 created: 2026-09-06
-updated: 2026-11-13
+updated: 2026-12-15
 binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, NFR-1, NFR-2, NFR-3, NFR-4]
 sources:
   - _bmad-output/archive/prd-archive-MyFoodTracker-2026-08-08/prd.md
@@ -72,7 +72,8 @@ graph TD
 ### AD-1 — Clean Architecture Layer Boundaries [ADOPTED]
 - **Binds:** `all` packages
 - **Prevents:** Circular dependencies, UI coupling to database schemas, or Android framework leaking into core domain logic.
-- **Rule:** The `domain` package MUST NOT import any Android or Room classes. `presentation` MUST only depend on `domain` UseCases and domain models, never directly on `data` repositories or Room Entities.
+- **Rule:** The `domain` package MUST NOT import any Android or Room classes. `presentation` MUST never depend directly on `data/` implementations, `data/` IO managers (`DatabaseBackupManager`, `HistoricalImportFileReader`, `LogExportFileWriter`), or Room Entities.
+- **Pragmatic Repository Seam Amendment (2026-12-15):** ViewModels in `presentation/` MAY inject `domain/repository/*` interfaces (and narrow `domain/` IO port interfaces) directly for trivial single-call reads/writes. Reserve `domain/usecase/` classes for multi-repository coordination, domain math, or non-trivial business rules. `presentation/ui/` Fragments MUST NOT inject `data/` classes directly or run IO orchestration.
 
 ### AD-2 — Synchronous Room Database Access [ADOPTED]
 - **Binds:** `data/` DAOs, Room database builder
@@ -90,6 +91,7 @@ graph TD
 - **Binds:** `domain/usecase/`
 - **Prevents:** Monolithic service classes and messy invocation syntax.
 - **Rule:** Every UseCase MUST be defined as a single-purpose class exposing `operator fun invoke()`. UseCases must be registered in Koin as `factory` bindings.
+- **Pragmatic UseCase Amendment (2026-12-15):** Create a UseCase only when it owns non-trivial business logic, domain math, validation, or multi-repository orchestration (e.g., `SearchFoodUseCase`, `LogFoodEntryUseCase`, `PredictCyclesUseCase`). Do NOT create 1-line pass-through UseCases that forward a single repository method; ViewModels should cross the `domain/repository/*` seam directly.
 
 ### AD-5 — Fragment View Binding Lifecycle Safety [ADOPTED]
 - **Binds:** `presentation/ui/` Fragments

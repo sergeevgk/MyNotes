@@ -3,7 +3,7 @@ title: 'Expanded Daily Entry Check-In & Dark-Mode Period Switch Fix'
 type: feature
 ticket: '1'
 created: '2026-12-11'
-status: built
+status: done
 baseline_revision: '51741356bbce1b322268ef268732ed7a76611312'
 route: full
 route_source: auto

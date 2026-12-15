@@ -12,14 +12,8 @@ import com.example.mynotes.domain.model.WaterLog
 import com.example.mynotes.domain.repository.MealRepository
 import com.example.mynotes.domain.repository.SessionRepository
 import com.example.mynotes.domain.repository.WaterRepository
-import com.example.mynotes.domain.usecase.DeleteMealEntryUseCase
-import com.example.mynotes.domain.usecase.GetMealEntriesByDateUseCase
-import com.example.mynotes.domain.usecase.GetWaterTotalUseCase
 import com.example.mynotes.domain.usecase.LogFoodEntryUseCase
 import com.example.mynotes.domain.usecase.LogQuickAddUseCase
-import com.example.mynotes.domain.usecase.LogWaterUseCase
-import com.example.mynotes.domain.usecase.LogoutUseCase
-import com.example.mynotes.domain.usecase.RestoreMealEntryUseCase
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
@@ -36,14 +30,8 @@ class DashboardViewModelTest {
     private lateinit var fakeSessionRepository: FakeSessionRepository
     private lateinit var fakeMealRepository: FakeMealRepository
     private lateinit var fakeWaterRepository: FakeWaterRepository
-    private lateinit var logoutUseCase: LogoutUseCase
-    private lateinit var getMealEntriesByDateUseCase: GetMealEntriesByDateUseCase
-    private lateinit var getWaterTotalUseCase: GetWaterTotalUseCase
-    private lateinit var logWaterUseCase: LogWaterUseCase
     private lateinit var logQuickAddUseCase: LogQuickAddUseCase
     private lateinit var logFoodEntryUseCase: LogFoodEntryUseCase
-    private lateinit var deleteMealEntryUseCase: DeleteMealEntryUseCase
-    private lateinit var restoreMealEntryUseCase: RestoreMealEntryUseCase
     private lateinit var viewModel: DashboardViewModel
 
     private val testUser = UserProfile(
@@ -58,25 +46,15 @@ class DashboardViewModelTest {
         fakeSessionRepository.setActiveProfile(testUser)
         fakeMealRepository = FakeMealRepository(fakeSessionRepository)
         fakeWaterRepository = FakeWaterRepository(fakeSessionRepository)
-        logoutUseCase = LogoutUseCase(fakeSessionRepository)
-        getMealEntriesByDateUseCase = GetMealEntriesByDateUseCase(fakeMealRepository)
-        getWaterTotalUseCase = GetWaterTotalUseCase(fakeWaterRepository)
-        logWaterUseCase = LogWaterUseCase(fakeWaterRepository)
         logQuickAddUseCase = LogQuickAddUseCase(fakeMealRepository)
         logFoodEntryUseCase = LogFoodEntryUseCase(fakeMealRepository)
-        deleteMealEntryUseCase = DeleteMealEntryUseCase(fakeMealRepository)
-        restoreMealEntryUseCase = RestoreMealEntryUseCase(fakeMealRepository)
 
         viewModel = DashboardViewModel(
             sessionRepository = fakeSessionRepository,
-            logoutUseCase = logoutUseCase,
-            getMealEntriesByDateUseCase = getMealEntriesByDateUseCase,
-            getWaterTotalUseCase = getWaterTotalUseCase,
-            logWaterUseCase = logWaterUseCase,
+            mealRepository = fakeMealRepository,
+            waterRepository = fakeWaterRepository,
             logQuickAddUseCase = logQuickAddUseCase,
-            logFoodEntryUseCase = logFoodEntryUseCase,
-            deleteMealEntryUseCase = deleteMealEntryUseCase,
-            restoreMealEntryUseCase = restoreMealEntryUseCase
+            logFoodEntryUseCase = logFoodEntryUseCase
         )
     }
 
@@ -559,6 +537,8 @@ class DashboardViewModelTest {
             emptyList()
 
         override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+
+        override fun getRecentFoods(limit: Int): List<Food> = emptyList()
 
         override fun deleteMealEntry(id: String) {
             sessionRepository.getActiveProfileId() ?: return

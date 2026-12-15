@@ -75,8 +75,8 @@ Offline-first Android personal journaling, period-tracking, and nutrition app (K
 
 ## Conventions that differ from defaults
 
-- Keep `domain/` pure Kotlin with zero Android or Room imports; map Room entities to domain models via private mappers inside `data/` repositories and never leak entities into `domain/` or `presentation/`.
-- Write single-purpose UseCases as Koin `factory` classes with `operator fun invoke()`.
+- Keep `domain/` pure Kotlin with zero Android or Room imports; map Room entities to domain models via private mappers inside `data/` repositories and never leak entities or `data/` IO classes into `domain/` or `presentation/`.
+- Write single-purpose UseCases as Koin `factory` classes with `operator fun invoke()` only for non-trivial business logic, domain math, or multi-repository orchestration; inject `domain/repository/*` interfaces directly into ViewModels for trivial single-call reads/writes instead of 1-line pass-through UseCases.
 - Keep local Room DAO reads/writes synchronous (`.allowMainThreadQueries()`); offload CPU/IO-heavy work (PBKDF2 passcode hashing, CSV/JSON import) to `Dispatchers.Default` / `Dispatchers.IO`.
 - Keep all SQL inside DAO interfaces, enforce `ForeignKey.CASCADE` + indexed FK columns on child entities, and let SQLite handle cascade deletes.
 - Keep Room repository writes returning `Unit` instead of running discarded post-write `SELECT`s; use targeted SQL queries (by ID, date range, or `GROUP BY`) instead of whole-table Kotlin scans.

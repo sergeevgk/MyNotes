@@ -1,9 +1,11 @@
 package com.example.mynotes.data.repository
 
 import com.example.mynotes.data.dao.DailyEntryDao
+import com.example.mynotes.data.dao.PeriodLogDao
 import com.example.mynotes.data.entity.DailyEntryEntity
 import com.example.mynotes.data.entity.PeriodLogEntity
 import com.example.mynotes.domain.model.DailyEntry
+import com.example.mynotes.domain.model.DailyRecord
 import com.example.mynotes.domain.model.FlowIntensity
 import com.example.mynotes.domain.model.PeriodLog
 import org.junit.Assert.assertEquals
@@ -17,12 +19,14 @@ import java.time.LocalDate
 class DailyEntryRepositoryImplTest {
 
     private lateinit var fakeDao: FakeDailyEntryDao
+    private lateinit var fakePeriodLogDao: FakePeriodLogDao
     private lateinit var repository: DailyEntryRepositoryImpl
 
     @Before
     fun setUp() {
         fakeDao = FakeDailyEntryDao()
-        repository = DailyEntryRepositoryImpl(fakeDao)
+        fakePeriodLogDao = FakePeriodLogDao()
+        repository = DailyEntryRepositoryImpl(fakeDao, fakePeriodLogDao)
     }
 
     @Test
@@ -198,7 +202,165 @@ class DailyEntryRepositoryImplTest {
                     freeformNote = null
                 )
         }
-        assertNull(DailyEntryRepositoryImpl(malformedDao).getEntryByDate(LocalDate.of(2026, 11, 5)))
+        assertNull(
+            DailyEntryRepositoryImpl(malformedDao, fakePeriodLogDao)
+                .getEntryByDate(LocalDate.of(2026, 11, 5))
+        )
+    }
+
+    @Test
+    fun `getLogsByDateRange maps entities to domain models`() {
+        fakePeriodLogDao.seed(
+            PeriodLogEntity(id = 1L, date = "2026-11-03", flowIntensity = "MEDIUM", isConfirmed = true),
+            PeriodLogEntity(id = 2L, date = "2026-11-04", flowIntensity = "heavy", isConfirmed = true),
+            PeriodLogEntity(id = 3L, date = "2026-12-01", flowIntensity = "LIGHT", isConfirmed = true)
+        )
+
+        val logs = repository.getLogsByDateRange(
+            LocalDate.of(2026, 11, 1),
+            LocalDate.of(2026, 11, 30)
+        )
+
+        assertEquals(2, logs.size)
+        assertEquals(PeriodLog(1L, LocalDate.of(2026, 11, 3), FlowIntensity.MEDIUM, true), logs[0])
+        assertEquals(PeriodLog(2L, LocalDate.of(2026, 11, 4), FlowIntensity.HEAVY, true), logs[1])
+    }
+
+    @Test
+    fun `getAllLogs returns all mapped logs and defaults unknown flowIntensity to MEDIUM`() {
+        fakePeriodLogDao.seed(
+            PeriodLogEntity(id = 3L, date = "2026-10-15", flowIntensity = "SPOTTING", isConfirmed = true),
+            PeriodLogEntity(id = 4L, date = "2026-10-16", flowIntensity = "UNKNOWN_FLOW", isConfirmed = false)
+        )
+
+        val logs = repository.getAllLogs()
+
+        assertEquals(2, logs.size)
+        assertEquals(FlowIntensity.SPOTTING, logs[0].flowIntensity)
+        assertEquals(FlowIntensity.MEDIUM, logs[1].flowIntensity)
+        assertFalse(logs[1].isConfirmed)
+    }
+
+    @Test
+    fun `getLogByDate returns null when dao returns null or date is malformed`() {
+        assertNull(repository.getLogByDate(LocalDate.of(2026, 11, 10)))
+
+        val malformedPeriodDao = object : FakePeriodLogDao() {
+            override fun getByDate(date: String): PeriodLogEntity =
+                PeriodLogEntity(id = 9L, date = "bad-date", flowIntensity = "MEDIUM")
+        }
+        assertNull(
+            DailyEntryRepositoryImpl(fakeDao, malformedPeriodDao)
+                .getLogByDate(LocalDate.of(2026, 11, 10))
+        )
+    }
+
+    @Test
+    fun `hasAnyLogs delegates to periodLogDao`() {
+        assertFalse(repository.hasAnyLogs())
+
+        fakePeriodLogDao.seed(PeriodLogEntity(id = 1L, date = "2026-11-06", flowIntensity = "LIGHT"))
+
+        assertTrue(repository.hasAnyLogs())
+    }
+
+    @Test
+    fun `malformed period log dates in dao are safely ignored`() {
+        fakePeriodLogDao.seed(
+            PeriodLogEntity(id = 1L, date = "bad-date", flowIntensity = "MEDIUM"),
+            PeriodLogEntity(id = 2L, date = "2026-11-06", flowIntensity = "LIGHT")
+        )
+
+        assertEquals(1, repository.getAllLogs().size)
+        assertEquals(
+            1,
+            repository.getLogsByDateRange(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)).size
+        )
+    }
+
+    @Test
+    fun `getDailyRecord composes entry and periodLog across all four presence combinations`() {
+        val neitherDate = LocalDate.of(2026, 11, 1)
+        val entryOnlyDate = LocalDate.of(2026, 11, 2)
+        val logOnlyDate = LocalDate.of(2026, 11, 3)
+        val bothDate = LocalDate.of(2026, 11, 4)
+
+        fakeDao.seed(
+            DailyEntryEntity(
+                date = "2026-11-02",
+                mood = "pleasant",
+                energyLevel = null,
+                sleepQuality = null,
+                symptoms = emptyList(),
+                freeformNote = "Entry only",
+                updatedAt = 10L
+            ),
+            DailyEntryEntity(
+                date = "2026-11-04",
+                mood = "neutral",
+                energyLevel = null,
+                sleepQuality = null,
+                symptoms = emptyList(),
+                freeformNote = "Both",
+                updatedAt = 20L
+            )
+        )
+        fakePeriodLogDao.seed(
+            PeriodLogEntity(id = 1L, date = "2026-11-03", flowIntensity = "LIGHT", isConfirmed = true),
+            PeriodLogEntity(id = 2L, date = "2026-11-04", flowIntensity = "HEAVY", isConfirmed = true)
+        )
+
+        assertEquals(DailyRecord(neitherDate, null, null), repository.getDailyRecord(neitherDate))
+
+        val entryOnly = repository.getDailyRecord(entryOnlyDate)
+        assertEquals(entryOnlyDate, entryOnly.date)
+        assertEquals("Entry only", entryOnly.dailyEntry?.freeformNote)
+        assertNull(entryOnly.periodLog)
+
+        val logOnly = repository.getDailyRecord(logOnlyDate)
+        assertEquals(logOnlyDate, logOnly.date)
+        assertNull(logOnly.dailyEntry)
+        assertEquals(FlowIntensity.LIGHT, logOnly.periodLog?.flowIntensity)
+
+        val both = repository.getDailyRecord(bothDate)
+        assertEquals(bothDate, both.date)
+        assertEquals("Both", both.dailyEntry?.freeformNote)
+        assertEquals(FlowIntensity.HEAVY, both.periodLog?.flowIntensity)
+    }
+
+    @Test
+    fun `hasAnyHistory returns true iff entries or period logs exist`() {
+        assertFalse(repository.hasAnyHistory())
+
+        fakeDao.seed(
+            DailyEntryEntity(
+                date = "2026-11-08",
+                mood = "neutral",
+                energyLevel = null,
+                sleepQuality = null,
+                symptoms = emptyList(),
+                freeformNote = null
+            )
+        )
+        assertTrue(repository.hasAnyHistory())
+
+        fakeDao.deleteByDate("2026-11-08")
+        assertFalse(repository.hasAnyHistory())
+
+        fakePeriodLogDao.seed(PeriodLogEntity(id = 1L, date = "2026-11-09", flowIntensity = "MEDIUM"))
+        assertTrue(repository.hasAnyHistory())
+
+        fakeDao.seed(
+            DailyEntryEntity(
+                date = "2026-11-09",
+                mood = "pleasant",
+                energyLevel = null,
+                sleepQuality = null,
+                symptoms = emptyList(),
+                freeformNote = null
+            )
+        )
+        assertTrue(repository.hasAnyHistory())
     }
 
     private open class FakeDailyEntryDao : DailyEntryDao {
@@ -271,5 +433,25 @@ class DailyEntryRepositoryImplTest {
                 }
             }
         }
+    }
+
+    private open class FakePeriodLogDao : PeriodLogDao {
+        private val logsByDate = linkedMapOf<String, PeriodLogEntity>()
+
+        fun seed(vararg entities: PeriodLogEntity) {
+            entities.forEach { logsByDate[it.date] = it }
+        }
+
+        override fun getByDate(date: String): PeriodLogEntity? = logsByDate[date]
+
+        override fun getAll(): List<PeriodLogEntity> =
+            logsByDate.values.sortedBy { it.date }
+
+        override fun getByDateRange(startDate: String, endDate: String): List<PeriodLogEntity> =
+            logsByDate.values
+                .filter { it.date >= startDate && it.date <= endDate }
+                .sortedBy { it.date }
+
+        override fun hasAnyLogs(): Boolean = logsByDate.isNotEmpty()
     }
 }

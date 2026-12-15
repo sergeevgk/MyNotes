@@ -29,7 +29,6 @@ object DailyEntryOptions {
     const val SYMPTOM_FATIGUE = "fatigue"
     const val SYMPTOM_INSOMNIA = "insomnia"
     const val SYMPTOM_SPOTTING = "spotting"
-    const val SYMPTOM_FEEL_GOOD = "feel_good"
     const val SYMPTOM_NAUSEA = "nausea"
     const val SYMPTOM_CONSTIPATION = "constipation"
     const val SYMPTOM_DIARRHEA = "diarrhea"

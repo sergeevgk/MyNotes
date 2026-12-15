@@ -5,8 +5,7 @@ import com.example.mynotes.domain.model.DailyEntryOptions
 import com.example.mynotes.domain.model.FlowIntensity
 import com.example.mynotes.domain.model.PeriodLog
 import com.example.mynotes.domain.model.StatusDotTone
-import com.example.mynotes.domain.repository.DailyEntryRepository
-import com.example.mynotes.domain.repository.PeriodRepository
+import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -18,7 +17,6 @@ import java.time.LocalDate
 
 class GetCalendarMonthUseCaseTest {
 
-    private lateinit var periodRepository: FakePeriodRepository
     private lateinit var dailyEntryRepository: FakeDailyEntryRepository
     private lateinit var cyclePreferencesStore: FakeCyclePreferencesStore
     private lateinit var useCase: GetCalendarMonthUseCase
@@ -28,20 +26,18 @@ class GetCalendarMonthUseCaseTest {
 
     @Before
     fun setUp() {
-        periodRepository = FakePeriodRepository()
         dailyEntryRepository = FakeDailyEntryRepository()
         cyclePreferencesStore = FakeCyclePreferencesStore()
         useCase = GetCalendarMonthUseCase(
-            periodRepository = periodRepository,
             dailyEntryRepository = dailyEntryRepository,
-            predictCyclesUseCase = PredictCyclesUseCase(periodRepository, cyclePreferencesStore)
+            predictCyclesUseCase = PredictCyclesUseCase(dailyEntryRepository, cyclePreferencesStore)
         )
     }
 
     @Test
     fun `1-day isolated period span has isPeriodStart true and isPeriodEnd true`() {
         val date = LocalDate.of(2026, 11, 10)
-        periodRepository.seed(PeriodLog(date = date, flowIntensity = FlowIntensity.LIGHT))
+        dailyEntryRepository.seed(PeriodLog(date = date, flowIntensity = FlowIntensity.LIGHT))
 
         val summaries = useCase(gridStart, gridEnd)
         val day = summaries[date]
@@ -57,7 +53,7 @@ class GetCalendarMonthUseCaseTest {
     @Test
     fun `multi-day contiguous span sets start, middle, and end flags accurately`() {
         (3..7).forEach { dayOfMonth ->
-            periodRepository.seed(
+            dailyEntryRepository.seed(
                 PeriodLog(date = LocalDate.of(2026, 11, dayOfMonth), flowIntensity = FlowIntensity.MEDIUM)
             )
         }
@@ -81,7 +77,7 @@ class GetCalendarMonthUseCaseTest {
     @Test
     fun `1-day gap between logs is bridged into a single continuous span`() {
         listOf(1, 2, 4, 5).forEach { dayOfMonth ->
-            periodRepository.seed(
+            dailyEntryRepository.seed(
                 PeriodLog(date = LocalDate.of(2026, 11, dayOfMonth), flowIntensity = FlowIntensity.MEDIUM)
             )
         }
@@ -108,7 +104,7 @@ class GetCalendarMonthUseCaseTest {
     @Test
     fun `2-day gap produces two separate period spans`() {
         listOf(1, 2, 5, 6).forEach { dayOfMonth ->
-            periodRepository.seed(
+            dailyEntryRepository.seed(
                 PeriodLog(date = LocalDate.of(2026, 11, dayOfMonth), flowIntensity = FlowIntensity.HEAVY)
             )
         }
@@ -130,8 +126,8 @@ class GetCalendarMonthUseCaseTest {
     fun `unconfirmed period logs are excluded from confirmed spans`() {
         val confirmedDate = LocalDate.of(2026, 11, 2)
         val unconfirmedDate = LocalDate.of(2026, 11, 3)
-        periodRepository.seed(PeriodLog(date = confirmedDate, flowIntensity = FlowIntensity.MEDIUM, isConfirmed = true))
-        periodRepository.seed(PeriodLog(date = unconfirmedDate, flowIntensity = FlowIntensity.LIGHT, isConfirmed = false))
+        dailyEntryRepository.seed(PeriodLog(date = confirmedDate, flowIntensity = FlowIntensity.MEDIUM, isConfirmed = true))
+        dailyEntryRepository.seed(PeriodLog(date = unconfirmedDate, flowIntensity = FlowIntensity.LIGHT, isConfirmed = false))
 
         val summaries = useCase(gridStart, gridEnd)
 
@@ -218,31 +214,30 @@ class GetCalendarMonthUseCaseTest {
     }
 
     @Test
-    fun `feel_good symptom is excluded from negative symptom count and empty days emit 0 dots`() {
-        val feelGoodOnlyDate = LocalDate.of(2026, 11, 14)
-        val feelGoodPlusTwoDate = LocalDate.of(2026, 11, 15)
+    fun `no symptoms emits green dot, 1-2 emits yellow, and empty or period-only days emit 0 dots`() {
+        val noSymptomsDate = LocalDate.of(2026, 11, 14)
+        val twoSymptomsDate = LocalDate.of(2026, 11, 15)
         val periodOnlyDate = LocalDate.of(2026, 11, 16)
         val emptyDate = LocalDate.of(2026, 11, 17)
 
         dailyEntryRepository.seed(
-            DailyEntry(date = feelGoodOnlyDate, symptoms = listOf(DailyEntryOptions.SYMPTOM_FEEL_GOOD))
+            DailyEntry(date = noSymptomsDate, symptoms = emptyList())
         )
         dailyEntryRepository.seed(
             DailyEntry(
-                date = feelGoodPlusTwoDate,
+                date = twoSymptomsDate,
                 symptoms = listOf(
-                    DailyEntryOptions.SYMPTOM_FEEL_GOOD,
                     DailyEntryOptions.SYMPTOM_HEADACHE,
                     DailyEntryOptions.SYMPTOM_GAS
                 )
             )
         )
-        periodRepository.seed(PeriodLog(date = periodOnlyDate, flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.seed(PeriodLog(date = periodOnlyDate, flowIntensity = FlowIntensity.MEDIUM))
 
         val summaries = useCase(gridStart, gridEnd)
 
-        assertEquals(listOf(StatusDotTone.GREEN), summaries[feelGoodOnlyDate]!!.statusDots)
-        assertEquals(listOf(StatusDotTone.YELLOW), summaries[feelGoodPlusTwoDate]!!.statusDots)
+        assertEquals(listOf(StatusDotTone.GREEN), summaries[noSymptomsDate]!!.statusDots)
+        assertEquals(listOf(StatusDotTone.YELLOW), summaries[twoSymptomsDate]!!.statusDots)
         assertEquals(emptyList<StatusDotTone>(), summaries[periodOnlyDate]!!.statusDots)
         assertTrue(summaries[periodOnlyDate]!!.hasLoggedData)
         assertNull(summaries[emptyDate])
@@ -273,8 +268,8 @@ class GetCalendarMonthUseCaseTest {
         val periodStart = LocalDate.of(2026, 11, 2)
         val dayTen = periodStart.plusDays(9) // Nov 11 (empty day)
         val beforePeriod = LocalDate.of(2026, 11, 1) // empty day before any confirmed period
-        periodRepository.seed(PeriodLog(date = periodStart, flowIntensity = FlowIntensity.MEDIUM))
-        periodRepository.seed(PeriodLog(date = periodStart.plusDays(1), flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.seed(PeriodLog(date = periodStart, flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.seed(PeriodLog(date = periodStart.plusDays(1), flowIntensity = FlowIntensity.MEDIUM))
 
         val summaries = useCase(gridStart, gridEnd, includeDates = setOf(dayTen, beforePeriod))
 
@@ -289,8 +284,8 @@ class GetCalendarMonthUseCaseTest {
 
     @Test
     fun `bridged gap day and projected day have hasLoggedData false`() {
-        periodRepository.seed(PeriodLog(date = LocalDate.of(2026, 11, 1), flowIntensity = FlowIntensity.MEDIUM))
-        periodRepository.seed(PeriodLog(date = LocalDate.of(2026, 11, 3), flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.seed(PeriodLog(date = LocalDate.of(2026, 11, 1), flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.seed(PeriodLog(date = LocalDate.of(2026, 11, 3), flowIntensity = FlowIntensity.MEDIUM))
 
         val summaries = useCase(gridStart, gridEnd)
 
@@ -309,7 +304,7 @@ class GetCalendarMonthUseCaseTest {
     fun `projected future span renders as unconfirmed period pill with null flow`() {
         // Confirmed span 11/1..5; baseline 28d projects 11/29..12/3 (inside the grid).
         (1..5).forEach { dayOfMonth ->
-            periodRepository.seed(
+            dailyEntryRepository.seed(
                 PeriodLog(date = LocalDate.of(2026, 11, dayOfMonth), flowIntensity = FlowIntensity.MEDIUM)
             )
         }
@@ -344,7 +339,7 @@ class GetCalendarMonthUseCaseTest {
         cyclePreferencesStore.storedBaselineCycleLength = 18
         cyclePreferencesStore.storedBaselinePeriodDuration = 3
         (1..20).forEach { dayOfMonth ->
-            periodRepository.seed(
+            dailyEntryRepository.seed(
                 PeriodLog(date = LocalDate.of(2026, 11, dayOfMonth), flowIntensity = FlowIntensity.MEDIUM)
             )
         }
@@ -374,24 +369,6 @@ class GetCalendarMonthUseCaseTest {
         val summaries = useCase(gridStart, gridEnd)
 
         assertTrue(summaries.isEmpty())
-    }
-
-    private class FakePeriodRepository : PeriodRepository {
-        private val logs = mutableListOf<PeriodLog>()
-
-        fun seed(log: PeriodLog) {
-            logs.add(log)
-        }
-
-        override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> =
-            logs.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-                .sortedBy { it.date }
-
-        override fun getAllLogs(): List<PeriodLog> = logs.sortedBy { it.date }
-
-        override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
-
-        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
     }
 
     private class FakeCyclePreferencesStore : com.example.mynotes.domain.repository.CyclePreferencesStore {
@@ -424,32 +401,5 @@ class GetCalendarMonthUseCaseTest {
         override fun pruneStaleAnomalyOverrides(validCycleStartDates: Set<java.time.LocalDate>) {
             storedIncludedAnomalyStartDates = storedIncludedAnomalyStartDates intersect validCycleStartDates
         }
-    }
-
-    private class FakeDailyEntryRepository : DailyEntryRepository {
-        private val entries = mutableListOf<DailyEntry>()
-
-        fun seed(entry: DailyEntry) {
-            entries.add(entry)
-        }
-
-        override fun getEntriesByDateRange(startDate: LocalDate, endDate: LocalDate): List<DailyEntry> =
-            entries.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-                .sortedBy { it.date }
-
-        override fun getEntryByDate(date: LocalDate): DailyEntry? = entries.firstOrNull { it.date == date }
-
-        override fun hasAnyEntries(): Boolean = entries.isNotEmpty()
-
-        override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {
-            entries.removeAll { it.date == date }
-            if (entry != null) entries.add(entry)
-        }
-
-        override fun applyHistoricalImport(
-            entriesToUpsert: List<DailyEntry>,
-            periodLogsToWrite: List<PeriodLog>,
-            overwriteExistingPeriodLogs: Boolean
-        ) {}
     }
 }

@@ -4,7 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.example.mynotes.domain.model.FlowIntensity
-import com.example.mynotes.domain.usecase.GetDailyRecordUseCase
+import com.example.mynotes.domain.repository.DailyEntryRepository
 import com.example.mynotes.domain.usecase.SaveDailyRecordUseCase
 import java.time.LocalDate
 
@@ -12,7 +12,7 @@ import java.time.LocalDate
  * Context-free ViewModel holding draft state for [DailyEntryBottomSheet].
  */
 class DailyEntryViewModel(
-    private val getDailyRecordUseCase: GetDailyRecordUseCase,
+    private val dailyEntryRepository: DailyEntryRepository,
     private val saveDailyRecordUseCase: SaveDailyRecordUseCase
 ) : ViewModel() {
 
@@ -39,7 +39,7 @@ class DailyEntryViewModel(
         }
         loadedDate = date
 
-        val record = getDailyRecordUseCase(date)
+        val record = dailyEntryRepository.getDailyRecord(date)
         val entry = record.dailyEntry
         val periodLog = record.periodLog
         hasExplicitFlowSelection = periodLog != null

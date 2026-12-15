@@ -17,6 +17,7 @@ companions:
   - _bmad-output/initiative-mynotes/ux-MyFoodTracker-2026-09-06/EXPERIENCE.md
 after: []
 refined: true
+status: done
 risk: medium
 ---
 

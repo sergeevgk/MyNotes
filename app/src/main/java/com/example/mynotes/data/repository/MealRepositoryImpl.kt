@@ -39,6 +39,11 @@ class MealRepositoryImpl(
         return mealDao.getFoodFrequencies(profileId).associate { it.foodName to it.count }
     }
 
+    override fun getRecentFoods(limit: Int): List<Food> {
+        val profileId = sessionRepository.getActiveProfileId() ?: return emptyList()
+        return mealDao.getRecentFoods(profileId, limit.coerceIn(1, 10)).map { it.toDomain() }
+    }
+
     override fun deleteMealEntry(id: String) {
         val profileId = sessionRepository.getActiveProfileId() ?: return
         mealDao.deleteMeal(id, profileId)

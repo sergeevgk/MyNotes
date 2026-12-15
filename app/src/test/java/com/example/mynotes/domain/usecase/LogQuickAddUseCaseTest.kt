@@ -1,5 +1,6 @@
 package com.example.mynotes.domain.usecase
 
+import com.example.mynotes.domain.model.Food
 import com.example.mynotes.domain.model.FoodEntryInput
 import com.example.mynotes.domain.model.MealEntry
 import com.example.mynotes.domain.repository.MealRepository
@@ -105,6 +106,8 @@ class LogQuickAddUseCaseTest {
             emptyList()
 
         override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+
+        override fun getRecentFoods(limit: Int): List<Food> = emptyList()
 
         override fun deleteMealEntry(id: String) = Unit
         override fun restoreMealEntry(entry: MealEntry) = Unit
