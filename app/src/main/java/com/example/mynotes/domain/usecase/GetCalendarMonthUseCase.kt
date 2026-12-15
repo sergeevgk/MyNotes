@@ -155,13 +155,10 @@ class GetCalendarMonthUseCase(
             DailyEntryOptions.ENERGY_LOW -> dots.add(StatusDotTone.RED)
         }
 
-        val negativeSymptomCount = entry.symptoms.count { symptom ->
-            val normalized = symptom.trim()
-            normalized.isNotEmpty() && !normalized.equals(DailyEntryOptions.SYMPTOM_FEEL_GOOD, ignoreCase = true)
-        }
+        val symptomCount = entry.symptoms.count { it.isNotBlank() }
         val symptomTone = when {
-            negativeSymptomCount == 0 -> StatusDotTone.GREEN
-            negativeSymptomCount <= 2 -> StatusDotTone.YELLOW
+            symptomCount == 0 -> StatusDotTone.GREEN
+            symptomCount <= 2 -> StatusDotTone.YELLOW
             else -> StatusDotTone.RED
         }
         dots.add(symptomTone)

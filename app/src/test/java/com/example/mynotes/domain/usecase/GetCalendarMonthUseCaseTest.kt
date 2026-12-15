@@ -214,20 +214,19 @@ class GetCalendarMonthUseCaseTest {
     }
 
     @Test
-    fun `feel_good symptom is excluded from negative symptom count and empty days emit 0 dots`() {
-        val feelGoodOnlyDate = LocalDate.of(2026, 11, 14)
-        val feelGoodPlusTwoDate = LocalDate.of(2026, 11, 15)
+    fun `no symptoms emits green dot, 1-2 emits yellow, and empty or period-only days emit 0 dots`() {
+        val noSymptomsDate = LocalDate.of(2026, 11, 14)
+        val twoSymptomsDate = LocalDate.of(2026, 11, 15)
         val periodOnlyDate = LocalDate.of(2026, 11, 16)
         val emptyDate = LocalDate.of(2026, 11, 17)
 
         dailyEntryRepository.seed(
-            DailyEntry(date = feelGoodOnlyDate, symptoms = listOf(DailyEntryOptions.SYMPTOM_FEEL_GOOD))
+            DailyEntry(date = noSymptomsDate, symptoms = emptyList())
         )
         dailyEntryRepository.seed(
             DailyEntry(
-                date = feelGoodPlusTwoDate,
+                date = twoSymptomsDate,
                 symptoms = listOf(
-                    DailyEntryOptions.SYMPTOM_FEEL_GOOD,
                     DailyEntryOptions.SYMPTOM_HEADACHE,
                     DailyEntryOptions.SYMPTOM_GAS
                 )
@@ -237,8 +236,8 @@ class GetCalendarMonthUseCaseTest {
 
         val summaries = useCase(gridStart, gridEnd)
 
-        assertEquals(listOf(StatusDotTone.GREEN), summaries[feelGoodOnlyDate]!!.statusDots)
-        assertEquals(listOf(StatusDotTone.YELLOW), summaries[feelGoodPlusTwoDate]!!.statusDots)
+        assertEquals(listOf(StatusDotTone.GREEN), summaries[noSymptomsDate]!!.statusDots)
+        assertEquals(listOf(StatusDotTone.YELLOW), summaries[twoSymptomsDate]!!.statusDots)
         assertEquals(emptyList<StatusDotTone>(), summaries[periodOnlyDate]!!.statusDots)
         assertTrue(summaries[periodOnlyDate]!!.hasLoggedData)
         assertNull(summaries[emptyDate])

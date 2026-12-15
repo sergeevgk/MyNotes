@@ -235,12 +235,11 @@ class CalendarFragment : Fragment() {
         day.symptoms.forEach { symptomKey ->
             val normalized = symptomKey.lowercase()
             val label = SYMPTOM_LABELS[normalized]?.let { getString(it) } ?: symptomKey
-            val isFeelGood = normalized == DailyEntryOptions.SYMPTOM_FEEL_GOOD
             chipGroup.addView(
                 createSummaryBadge(
                     label = label,
-                    bgColorRes = if (isFeelGood) R.color.chip_wellness_selected_bg else R.color.chip_symptom_selected_bg,
-                    strokeColorRes = if (isFeelGood) R.color.dot_wellness else R.color.dot_symptom
+                    bgColorRes = R.color.chip_symptom_selected_bg,
+                    strokeColorRes = R.color.dot_symptom
                 )
             )
         }
@@ -332,7 +331,6 @@ class CalendarFragment : Fragment() {
             DailyEntryOptions.SYMPTOM_FATIGUE to R.string.symptom_fatigue,
             DailyEntryOptions.SYMPTOM_INSOMNIA to R.string.symptom_insomnia,
             DailyEntryOptions.SYMPTOM_SPOTTING to R.string.symptom_spotting,
-            DailyEntryOptions.SYMPTOM_FEEL_GOOD to R.string.symptom_feel_good,
             DailyEntryOptions.SYMPTOM_NAUSEA to R.string.symptom_nausea,
             DailyEntryOptions.SYMPTOM_CONSTIPATION to R.string.symptom_constipation,
             DailyEntryOptions.SYMPTOM_DIARRHEA to R.string.symptom_diarrhea,

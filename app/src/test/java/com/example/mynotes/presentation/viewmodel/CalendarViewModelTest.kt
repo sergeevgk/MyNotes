@@ -334,7 +334,7 @@ class CalendarViewModelTest {
                 date = today,
                 mood = DailyEntryOptions.MOOD_PLEASANT,
                 energyLevel = DailyEntryOptions.ENERGY_HIGH,
-                symptoms = listOf(DailyEntryOptions.SYMPTOM_FEEL_GOOD),
+                symptoms = emptyList(),
                 freeformNote = "Feeling steady"
             )
         )

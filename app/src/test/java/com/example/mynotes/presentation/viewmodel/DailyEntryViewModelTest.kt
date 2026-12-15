@@ -302,8 +302,7 @@ class DailyEntryViewModelTest {
             DailyEntryOptions.SYMPTOM_ACNE,
             DailyEntryOptions.SYMPTOM_FATIGUE,
             DailyEntryOptions.SYMPTOM_INSOMNIA,
-            DailyEntryOptions.SYMPTOM_SPOTTING,
-            DailyEntryOptions.SYMPTOM_FEEL_GOOD
+            DailyEntryOptions.SYMPTOM_SPOTTING
         )
         val newDigestive = listOf(
             DailyEntryOptions.SYMPTOM_NAUSEA,
@@ -319,7 +318,7 @@ class DailyEntryViewModelTest {
 
         val expectedSymptoms = setOf(
             "cramps", "backache", "bloating", "headache", "tender_breasts", "custom_imported",
-            "acne", "fatigue", "insomnia", "spotting", "feel_good",
+            "acne", "fatigue", "insomnia", "spotting",
             "nausea", "constipation", "diarrhea", "gas", "stomach_pain", "reflux"
         )
         val persisted = dailyEntryRepository.getEntryByDate(targetDate)!!
