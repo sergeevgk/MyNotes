@@ -53,6 +53,7 @@ import com.example.mynotes.domain.usecase.GetRecipesUseCase
 import com.example.mynotes.domain.usecase.SaveDailyRecordUseCase
 import com.example.mynotes.domain.usecase.SaveRecipeUseCase
 import com.example.mynotes.presentation.viewmodel.CalendarViewModel
+import com.example.mynotes.presentation.viewmodel.DataPortabilityViewModel
 import com.example.mynotes.presentation.viewmodel.DailyEntryViewModel
 import com.example.mynotes.presentation.viewmodel.DashboardViewModel
 import com.example.mynotes.presentation.viewmodel.FoodSearchViewModel
@@ -65,6 +66,9 @@ import com.example.mynotes.data.local.SharedPrefsPasscodeLockStore
 import com.example.mynotes.data.local.SharedPrefsCyclePreferencesStore
 import com.example.mynotes.data.local.SharedPrefsSessionStorage
 import com.example.mynotes.domain.repository.CyclePreferencesStore
+import com.example.mynotes.domain.repository.DatabaseBackupPort
+import com.example.mynotes.domain.repository.HistoricalImportPort
+import com.example.mynotes.domain.repository.LogExportPort
 import com.example.mynotes.domain.repository.PasscodeLockStore
 import com.example.mynotes.domain.repository.SessionStorage
 import com.example.mynotes.presentation.navigation.WarmResumeLockGate
@@ -161,11 +165,11 @@ val appModule = module {
     factory { SaveDailyRecordUseCase(get()) }
     factory { HasCalendarHistoryUseCase(get(), get()) }
 
-    // Infrastructure
-    single { LogExportFileWriter(androidContext()) }
-    single { HistoricalImportFileReader(androidContext()) }
+    // Infrastructure — data-portability IO adapters behind their domain ports (AD-1)
     single<HistoricalDataParser> { HistoricalImportParser() }
-    single { DatabaseBackupManager(androidContext(), get(), get()) }
+    single<DatabaseBackupPort> { DatabaseBackupManager(androidContext(), get(), get()) }
+    single<HistoricalImportPort> { HistoricalImportFileReader() }
+    single<LogExportPort> { LogExportFileWriter(androidContext()) }
 
     // ViewModels
     viewModel { CalendarViewModel(get(), get()) }
@@ -177,7 +181,12 @@ val appModule = module {
     viewModel { FoodSearchViewModel(get(), get(), get()) }
     viewModel {
         SettingsViewModel(
-            get(), get(), get(), get(), get(), get(), get(), get(), get()
+            get(), get(), get(), get(), get()
+        )
+    }
+    viewModel {
+        DataPortabilityViewModel(
+            get(), get(), get(), get(), get(), get(), get(), get()
         )
     }
 }

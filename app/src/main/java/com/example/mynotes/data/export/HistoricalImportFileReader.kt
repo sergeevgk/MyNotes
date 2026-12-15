@@ -1,32 +1,29 @@
 package com.example.mynotes.data.export
 
-import android.content.Context
-import android.net.Uri
+import com.example.mynotes.domain.repository.HistoricalImportPort
+import com.example.mynotes.domain.repository.PickedFile
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 
 /**
- * Reads a user-picked import document as UTF-8 text (story 5.1).
+ * Reads a user-picked import document as UTF-8 text (story 5.1) and adapts it
+ * to the [HistoricalImportPort] seam (AD-1).
  *
- * Lives in the data layer because it needs a [Context]; the ViewModel never
- * holds a `Context` or a `Uri` (project rule) — the Fragment drives this
- * reader on `Dispatchers.IO` (AD-2).
+ * The ViewModel never holds a `Context` or a `Uri` (project rule): the Fragment
+ * wraps the picked SAF `Uri` in a [PickedFile] at the launcher callback and the
+ * `DataPortabilityViewModel` drives this reader on `Dispatchers.IO` (AD-2).
  */
-class HistoricalImportFileReader(
-    private val context: Context
-) {
+class HistoricalImportFileReader : HistoricalImportPort {
 
     /**
-     * Opens [uri] through the SAF resolver, enforces a safety size guard
+     * Opens [source] through the SAF resolver, enforces a safety size guard
      * (accidentally picked binary files must not OOM the process), reads UTF-8
-     * text and always closes the stream. Throws on any I/O failure — the
-     * caller catches and maps it to `HistoricalImportError.IoError`.
+     * text and always closes the stream. Throws on any I/O failure — the caller
+     * maps it to `HistoricalImportError.IoError`.
      */
-    fun readUtf8(uri: Uri): String {
-        val stream = context.contentResolver.openInputStream(uri)
-            ?: throw IllegalStateException("Could not open the selected document")
-        stream.use { input ->
+    override fun readUtf8(source: PickedFile): String {
+        source.open().use { input ->
             val output = ByteArrayOutputStream()
             val chunk = ByteArray(READ_CHUNK_BYTES)
             var total = 0
