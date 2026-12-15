@@ -6,7 +6,6 @@ import com.example.mynotes.domain.model.HistoricalImportParseResult
 import com.example.mynotes.domain.model.HistoricalImportSummary
 import com.example.mynotes.domain.repository.DailyEntryRepository
 import com.example.mynotes.domain.repository.HistoricalDataParser
-import com.example.mynotes.domain.repository.PeriodRepository
 
 /**
  * Validates a picked history file and builds the confirm-dialog preview
@@ -20,7 +19,6 @@ import com.example.mynotes.domain.repository.PeriodRepository
 class PreviewHistoricalImportUseCase(
     private val historicalDataParser: HistoricalDataParser,
     private val dailyEntryRepository: DailyEntryRepository,
-    private val periodRepository: PeriodRepository,
     private val predictCyclesUseCase: PredictCyclesUseCase
 ) {
 
@@ -48,7 +46,7 @@ class PreviewHistoricalImportUseCase(
             .getEntriesByDateRange(minDate, maxDate)
             .map { it.date }
             .toSet()
-        val existingPeriodDates = periodRepository
+        val existingPeriodDates = dailyEntryRepository
             .getLogsByDateRange(minDate, maxDate)
             .map { it.date }
             .toSet()

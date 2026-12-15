@@ -6,11 +6,9 @@ import com.example.mynotes.domain.model.DailyEntry
 import com.example.mynotes.domain.model.DailyEntryOptions
 import com.example.mynotes.domain.model.FlowIntensity
 import com.example.mynotes.domain.model.PeriodLog
-import com.example.mynotes.domain.repository.DailyEntryRepository
-import com.example.mynotes.domain.repository.PeriodRepository
 import com.example.mynotes.domain.repository.CyclePreferencesStore
+import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import com.example.mynotes.domain.usecase.GetCalendarMonthUseCase
-import com.example.mynotes.domain.usecase.HasCalendarHistoryUseCase
 import com.example.mynotes.domain.usecase.PredictCyclesUseCase
 import com.example.mynotes.presentation.ui.calendar.CalendarMonthHelper
 import com.example.mynotes.presentation.ui.calendar.model.StatusDotType
@@ -33,25 +31,20 @@ class CalendarViewModelTest {
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
     private lateinit var originalLocale: Locale
-    private lateinit var periodRepository: FakePeriodRepository
     private lateinit var dailyEntryRepository: FakeDailyEntryRepository
     private lateinit var cyclePreferencesStore: FakeCyclePreferencesStore
     private lateinit var getCalendarMonthUseCase: GetCalendarMonthUseCase
-    private lateinit var hasCalendarHistoryUseCase: HasCalendarHistoryUseCase
 
     @Before
     fun setUp() {
         originalLocale = Locale.getDefault()
         Locale.setDefault(Locale.US)
-        periodRepository = FakePeriodRepository()
         dailyEntryRepository = FakeDailyEntryRepository()
         cyclePreferencesStore = FakeCyclePreferencesStore()
         getCalendarMonthUseCase = GetCalendarMonthUseCase(
-            periodRepository = periodRepository,
             dailyEntryRepository = dailyEntryRepository,
-            predictCyclesUseCase = PredictCyclesUseCase(periodRepository, cyclePreferencesStore)
+            predictCyclesUseCase = PredictCyclesUseCase(dailyEntryRepository, cyclePreferencesStore)
         )
-        hasCalendarHistoryUseCase = HasCalendarHistoryUseCase(periodRepository, dailyEntryRepository)
     }
 
     @After
@@ -62,7 +55,7 @@ class CalendarViewModelTest {
     private fun createViewModel(anchor: YearMonth): CalendarViewModel =
         CalendarViewModel(
             getCalendarMonthUseCase = getCalendarMonthUseCase,
-            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            dailyEntryRepository = dailyEntryRepository,
             anchorYearMonth = anchor
         )
 
@@ -160,7 +153,7 @@ class CalendarViewModelTest {
             val targetDate = LocalDate.of(2026, 11, 10)
             assertEquals(null, observedState!!.monthData.days.first { it.date == targetDate }.periodPill)
 
-            periodRepository.upsertLog(PeriodLog(date = targetDate, flowIntensity = FlowIntensity.MEDIUM))
+            dailyEntryRepository.upsertLog(PeriodLog(date = targetDate, flowIntensity = FlowIntensity.MEDIUM))
             viewModel.refreshMonthData()
 
             assertNotNull(observedState!!.monthData.days.first { it.date == targetDate }.periodPill)
@@ -177,12 +170,12 @@ class CalendarViewModelTest {
         val observer = Observer<CalendarUiState> { }
         viewModel.uiState.observeForever(observer)
         try {
-            assertEquals(1, periodRepository.allLogsQueryCount)
-            assertEquals(1, dailyEntryRepository.rangeQueryCount)
+            assertEquals(1, dailyEntryRepository.allLogsQueryCount)
+            assertEquals(1, dailyEntryRepository.entriesRangeQueryCount)
 
             viewModel.getMonthDays(anchor)
-            assertEquals(1, periodRepository.allLogsQueryCount)
-            assertEquals(1, dailyEntryRepository.rangeQueryCount)
+            assertEquals(1, dailyEntryRepository.allLogsQueryCount)
+            assertEquals(1, dailyEntryRepository.entriesRangeQueryCount)
         } finally {
             viewModel.uiState.removeObserver(observer)
         }
@@ -196,8 +189,8 @@ class CalendarViewModelTest {
         viewModel.uiState.observeForever(observer)
         try {
             // Confirmed period 11/10..11/11; baseline 28d projects the next span at 12/8..12/12.
-            periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 10), flowIntensity = FlowIntensity.MEDIUM))
-            periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 11), flowIntensity = FlowIntensity.MEDIUM))
+            dailyEntryRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 10), flowIntensity = FlowIntensity.MEDIUM))
+            dailyEntryRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 11), flowIntensity = FlowIntensity.MEDIUM))
             viewModel.refreshMonthData()
 
             val december = viewModel.getMonthDays(YearMonth.of(2026, 12))
@@ -223,7 +216,7 @@ class CalendarViewModelTest {
         val anchor = YearMonth.of(2026, 11)
         val viewModel = CalendarViewModel(
             getCalendarMonthUseCase = getCalendarMonthUseCase,
-            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            dailyEntryRepository = dailyEntryRepository,
             anchorYearMonth = anchor,
             todayProvider = { currentToday }
         )
@@ -261,8 +254,8 @@ class CalendarViewModelTest {
     @Test
     fun `refreshMonthData invalidates cache after baseline cycle preferences change`() {
         val anchor = YearMonth.of(2026, 11)
-        periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 1), flowIntensity = FlowIntensity.MEDIUM))
-        periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 2), flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 1), flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 2), flowIntensity = FlowIntensity.MEDIUM))
 
         val viewModel = createViewModel(anchor)
         val observer = Observer<CalendarUiState> { }
@@ -303,7 +296,7 @@ class CalendarViewModelTest {
             LocalDate.of(2026, 9, 10) // 15d anomaly cycle starting Aug 26
         )
         starts.forEach { start ->
-            periodRepository.upsertLog(PeriodLog(date = start, flowIntensity = FlowIntensity.MEDIUM))
+            dailyEntryRepository.upsertLog(PeriodLog(date = start, flowIntensity = FlowIntensity.MEDIUM))
         }
 
         val anchor = YearMonth.of(2026, 10)
@@ -335,7 +328,7 @@ class CalendarViewModelTest {
     fun `cold open pre-selects today with cycleDay and inline summary fields`() {
         val today = LocalDate.of(2026, 11, 11)
         val periodStart = today.minusDays(9) // Nov 2 -> Cycle Day 10
-        periodRepository.upsertLog(PeriodLog(date = periodStart, flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.upsertLog(PeriodLog(date = periodStart, flowIntensity = FlowIntensity.MEDIUM))
         dailyEntryRepository.upsertEntry(
             DailyEntry(
                 date = today,
@@ -348,7 +341,7 @@ class CalendarViewModelTest {
 
         val viewModel = CalendarViewModel(
             getCalendarMonthUseCase = getCalendarMonthUseCase,
-            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            dailyEntryRepository = dailyEntryRepository,
             anchorYearMonth = YearMonth.of(2026, 11),
             todayProvider = { today }
         )
@@ -379,7 +372,7 @@ class CalendarViewModelTest {
         val today = LocalDate.of(2026, 11, 11)
         val viewModel = CalendarViewModel(
             getCalendarMonthUseCase = getCalendarMonthUseCase,
-            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            dailyEntryRepository = dailyEntryRepository,
             anchorYearMonth = YearMonth.of(2026, 11),
             todayProvider = { today }
         )
@@ -411,7 +404,7 @@ class CalendarViewModelTest {
 
         val viewModel = CalendarViewModel(
             getCalendarMonthUseCase = getCalendarMonthUseCase,
-            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            dailyEntryRepository = dailyEntryRepository,
             anchorYearMonth = YearMonth.of(2026, 11),
             todayProvider = { today }
         )
@@ -420,14 +413,14 @@ class CalendarViewModelTest {
         val observer = Observer<CalendarUiState> { observedState = it }
         viewModel.uiState.observeForever(observer)
         try {
-            assertEquals(1, periodRepository.allLogsQueryCount)
-            assertEquals(1, dailyEntryRepository.rangeQueryCount)
+            assertEquals(1, dailyEntryRepository.allLogsQueryCount)
+            assertEquals(1, dailyEntryRepository.entriesRangeQueryCount)
 
             // First tap on unselected logged day -> SELECT_INLINE, 0 extra queries
             val firstTap = viewModel.onDayTapped(loggedDay)
             assertEquals(DayTapAction.SELECT_INLINE, firstTap)
-            assertEquals(1, periodRepository.allLogsQueryCount)
-            assertEquals(1, dailyEntryRepository.rangeQueryCount)
+            assertEquals(1, dailyEntryRepository.allLogsQueryCount)
+            assertEquals(1, dailyEntryRepository.entriesRangeQueryCount)
             assertEquals(loggedDay, observedState!!.selectedDate)
             assertEquals("Busy afternoon", observedState!!.selectedDaySummary.freeformNote)
             assertTrue(observedState!!.monthData.days.first { it.date == loggedDay }.isSelected)
@@ -445,12 +438,12 @@ class CalendarViewModelTest {
     fun `tapping empty predicted-only or bridged gap day opens sheet immediately on first tap`() {
         val today = LocalDate.of(2026, 11, 11)
         // Confirmed logs on Nov 1 and Nov 3 -> Nov 2 is bridged gap, Nov 29 is predicted-only, Nov 15 is empty.
-        periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 1), flowIntensity = FlowIntensity.MEDIUM))
-        periodRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 3), flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 1), flowIntensity = FlowIntensity.MEDIUM))
+        dailyEntryRepository.upsertLog(PeriodLog(date = LocalDate.of(2026, 11, 3), flowIntensity = FlowIntensity.MEDIUM))
 
         val viewModel = CalendarViewModel(
             getCalendarMonthUseCase = getCalendarMonthUseCase,
-            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            dailyEntryRepository = dailyEntryRepository,
             anchorYearMonth = YearMonth.of(2026, 11),
             todayProvider = { today }
         )
@@ -474,7 +467,7 @@ class CalendarViewModelTest {
         val savedDate = LocalDate.of(2026, 11, 18)
         val viewModel = CalendarViewModel(
             getCalendarMonthUseCase = getCalendarMonthUseCase,
-            hasCalendarHistoryUseCase = hasCalendarHistoryUseCase,
+            dailyEntryRepository = dailyEntryRepository,
             anchorYearMonth = YearMonth.of(2026, 11),
             todayProvider = { today }
         )
@@ -507,36 +500,6 @@ class CalendarViewModelTest {
         }
     }
 
-    private class FakePeriodRepository : PeriodRepository {
-        private val logs = mutableListOf<PeriodLog>()
-        var rangeQueryCount: Int = 0
-        var allLogsQueryCount: Int = 0
-
-        override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> {
-            rangeQueryCount++
-            return logs.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-        }
-
-        override fun getAllLogs(): List<PeriodLog> {
-            allLogsQueryCount++
-            return logs.toList()
-        }
-
-        override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
-
-        fun upsertLog(log: PeriodLog): Long {
-            logs.removeAll { it.date == log.date }
-            logs.add(log)
-            return log.id
-        }
-
-        fun deleteLogByDate(date: LocalDate) {
-            logs.removeAll { it.date == date }
-        }
-
-        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
-    }
-
     private class FakeCyclePreferencesStore : CyclePreferencesStore {
         var storedBaselineCycleLength: Int = 28
         var storedBaselinePeriodDuration: Int = 5
@@ -567,38 +530,5 @@ class CalendarViewModelTest {
         override fun pruneStaleAnomalyOverrides(validCycleStartDates: Set<LocalDate>) {
             storedIncludedAnomalyStartDates = storedIncludedAnomalyStartDates intersect validCycleStartDates
         }
-    }
-
-    private class FakeDailyEntryRepository : DailyEntryRepository {
-        private val entries = mutableListOf<DailyEntry>()
-        var rangeQueryCount: Int = 0
-
-        override fun getEntriesByDateRange(startDate: LocalDate, endDate: LocalDate): List<DailyEntry> {
-            rangeQueryCount++
-            return entries.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-        }
-
-        override fun getEntryByDate(date: LocalDate): DailyEntry? = entries.firstOrNull { it.date == date }
-
-        fun upsertEntry(entry: DailyEntry) {
-            entries.removeAll { it.date == entry.date }
-            entries.add(entry)
-        }
-
-        fun deleteEntryByDate(date: LocalDate) {
-            entries.removeAll { it.date == date }
-        }
-
-        override fun hasAnyEntries(): Boolean = entries.isNotEmpty()
-
-        override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) {
-            if (entry != null) upsertEntry(entry) else deleteEntryByDate(date)
-        }
-
-        override fun applyHistoricalImport(
-            entriesToUpsert: List<DailyEntry>,
-            periodLogsToWrite: List<PeriodLog>,
-            overwriteExistingPeriodLogs: Boolean
-        ) {}
     }
 }

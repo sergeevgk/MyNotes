@@ -19,14 +19,13 @@ import com.example.mynotes.domain.model.ParsedHistoricalImport
 import com.example.mynotes.domain.model.UserProfile
 import com.example.mynotes.domain.model.WaterLog
 import com.example.mynotes.domain.repository.CyclePreferencesStore
-import com.example.mynotes.domain.repository.DailyEntryRepository
 import com.example.mynotes.domain.repository.DatabaseBackupPort
+import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import com.example.mynotes.domain.repository.HistoricalDataParser
 import com.example.mynotes.domain.repository.HistoricalImportPort
 import com.example.mynotes.domain.repository.LogExportPort
 import com.example.mynotes.domain.repository.MealRepository
 import com.example.mynotes.domain.repository.OutputFile
-import com.example.mynotes.domain.repository.PeriodRepository
 import com.example.mynotes.domain.repository.PickedFile
 import com.example.mynotes.domain.repository.SessionRepository
 import com.example.mynotes.domain.repository.WaterRepository
@@ -84,7 +83,6 @@ class DataPortabilityViewModelTest {
     private lateinit var fakeBackupPort: FakeBackupPort
     private lateinit var fakeImportPort: FakeImportPort
     private lateinit var fakeExportPort: FakeExportPort
-    private lateinit var fakePeriodRepository: FakePeriodRepository
     private lateinit var fakeDailyEntryRepository: FakeDailyEntryRepository
     private lateinit var importParserStub: FakeHistoricalDataParser
     private lateinit var fakeCyclePreferencesStore: FakeCyclePreferencesStore
@@ -106,8 +104,7 @@ class DataPortabilityViewModelTest {
         fakeBackupPort = FakeBackupPort(tempDir)
         fakeImportPort = FakeImportPort()
         fakeExportPort = FakeExportPort(tempDir)
-        fakePeriodRepository = FakePeriodRepository()
-        fakeDailyEntryRepository = FakeDailyEntryRepository(fakePeriodRepository)
+        fakeDailyEntryRepository = FakeDailyEntryRepository()
         importParserStub = FakeHistoricalDataParser()
         fakeCyclePreferencesStore = FakeCyclePreferencesStore()
 
@@ -116,9 +113,9 @@ class DataPortabilityViewModelTest {
         fakeSessionRepository.setActiveProfile(testUser, rememberDevice = true)
 
         exportLogsUseCase = ExportLogsUseCase(fakeMealRepository, fakeWaterRepository)
-        val predictCyclesUseCase = PredictCyclesUseCase(fakePeriodRepository, fakeCyclePreferencesStore)
+        val predictCyclesUseCase = PredictCyclesUseCase(fakeDailyEntryRepository, fakeCyclePreferencesStore)
         val previewUseCase = PreviewHistoricalImportUseCase(
-            importParserStub, fakeDailyEntryRepository, fakePeriodRepository, predictCyclesUseCase
+            importParserStub, fakeDailyEntryRepository, predictCyclesUseCase
         )
         val commitUseCase = CommitHistoricalImportUseCase(
             fakeDailyEntryRepository, predictCyclesUseCase
@@ -943,71 +940,6 @@ class DataPortabilityViewModelTest {
 
         override fun restoreMealEntry(entry: MealEntry) =
             throw UnsupportedOperationException("Not used by the export path")
-    }
-
-    private class FakePeriodRepository : PeriodRepository {
-        private val logs = mutableListOf<PeriodLog>()
-
-        fun seed(log: PeriodLog) {
-            logs.add(log)
-        }
-
-        override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> =
-            logs.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-                .sortedBy { it.date }
-
-        override fun getAllLogs(): List<PeriodLog> = logs.sortedBy { it.date }
-
-        override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
-
-        fun upsertLog(log: PeriodLog): Long {
-            logs.removeAll { it.date == log.date }
-            logs.add(log)
-            return log.id
-        }
-
-        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
-    }
-
-    private class FakeDailyEntryRepository(
-        private val periodRepository: FakePeriodRepository
-    ) : DailyEntryRepository {
-        val entries = mutableListOf<DailyEntry>()
-        var appliedOverwrite: Boolean? = null
-        var applyCallCount = 0
-        var failureToThrow: RuntimeException? = null
-
-        override fun getEntriesByDateRange(startDate: LocalDate, endDate: LocalDate): List<DailyEntry> =
-            entries.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-
-        override fun getEntryByDate(date: LocalDate): DailyEntry? =
-            entries.firstOrNull { it.date == date }
-
-        fun upsertEntry(entry: DailyEntry) {
-            entries.removeAll { it.date == entry.date }
-            entries.add(entry)
-        }
-
-        override fun hasAnyEntries(): Boolean = entries.isNotEmpty()
-
-        override fun saveDailyRecord(date: LocalDate, entry: DailyEntry?, periodLog: PeriodLog?) =
-            throw UnsupportedOperationException("Not used by the import path")
-
-        override fun applyHistoricalImport(
-            entriesToUpsert: List<DailyEntry>,
-            periodLogsToWrite: List<PeriodLog>,
-            overwriteExistingPeriodLogs: Boolean
-        ) {
-            failureToThrow?.let { throw it }
-            applyCallCount++
-            appliedOverwrite = overwriteExistingPeriodLogs
-            entriesToUpsert.forEach { upsertEntry(it) }
-            periodLogsToWrite.forEach { log ->
-                if (overwriteExistingPeriodLogs || periodRepository.getLogByDate(log.date) == null) {
-                    periodRepository.upsertLog(log)
-                }
-            }
-        }
     }
 
     private class FakeHistoricalDataParser : HistoricalDataParser {

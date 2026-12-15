@@ -3,7 +3,7 @@ package com.example.mynotes.domain.usecase
 import com.example.mynotes.domain.model.FlowIntensity
 import com.example.mynotes.domain.model.PeriodLog
 import com.example.mynotes.domain.repository.CyclePreferencesStore
-import com.example.mynotes.domain.repository.PeriodRepository
+import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,20 +14,20 @@ import java.time.LocalDate
 
 class PredictCyclesUseCaseTest {
 
-    private lateinit var periodRepository: FakePeriodRepository
+    private lateinit var dailyEntryRepository: FakeDailyEntryRepository
     private lateinit var cyclePreferencesStore: FakeCyclePreferencesStore
     private lateinit var useCase: PredictCyclesUseCase
 
     @Before
     fun setUp() {
-        periodRepository = FakePeriodRepository()
+        dailyEntryRepository = FakeDailyEntryRepository()
         cyclePreferencesStore = FakeCyclePreferencesStore()
-        useCase = PredictCyclesUseCase(periodRepository, cyclePreferencesStore)
+        useCase = PredictCyclesUseCase(dailyEntryRepository, cyclePreferencesStore)
     }
 
     private fun seedSpan(start: LocalDate, lengthDays: Int, flow: FlowIntensity = FlowIntensity.MEDIUM) {
         (0 until lengthDays).forEach { offset ->
-            periodRepository.seed(
+            dailyEntryRepository.seed(
                 PeriodLog(date = start.plusDays(offset.toLong()), flowIntensity = flow)
             )
         }
@@ -303,7 +303,7 @@ class PredictCyclesUseCaseTest {
     fun `1-day bridged gap within bleeding does not split into two bogus short cycles`() {
         // Logs on 1, 2, 4, 5 bridge the 1-day gap (day 3) into a single 5-day span.
         listOf(1, 2, 4, 5).forEach { dayOfMonth ->
-            periodRepository.seed(
+            dailyEntryRepository.seed(
                 PeriodLog(date = LocalDate.of(2026, 11, dayOfMonth), flowIntensity = FlowIntensity.MEDIUM)
             )
         }
@@ -317,10 +317,10 @@ class PredictCyclesUseCaseTest {
 
     @Test
     fun `unconfirmed period logs are ignored in cycle math`() {
-        periodRepository.seed(
+        dailyEntryRepository.seed(
             PeriodLog(date = LocalDate.of(2026, 11, 1), flowIntensity = FlowIntensity.LIGHT, isConfirmed = false)
         )
-        periodRepository.seed(
+        dailyEntryRepository.seed(
             PeriodLog(date = LocalDate.of(2026, 11, 29), flowIntensity = FlowIntensity.LIGHT, isConfirmed = false)
         )
         seedSpan(LocalDate.of(2026, 12, 1), 4)
@@ -336,10 +336,10 @@ class PredictCyclesUseCaseTest {
     @Test
     fun `unconfirmed log inside confirmed span does not extend duration`() {
         seedSpan(LocalDate.of(2026, 11, 1), 3)
-        periodRepository.seed(
+        dailyEntryRepository.seed(
             PeriodLog(date = LocalDate.of(2026, 11, 4), flowIntensity = FlowIntensity.LIGHT, isConfirmed = false)
         )
-        periodRepository.seed(
+        dailyEntryRepository.seed(
             PeriodLog(date = LocalDate.of(2026, 11, 5), flowIntensity = FlowIntensity.MEDIUM)
         )
 
@@ -388,30 +388,12 @@ class PredictCyclesUseCaseTest {
 
         val viaOperator = useCase()
         val viaCompute = useCase.computeFromLogs(
-            periodRepository.getAllLogs().filter { it.isConfirmed },
+            dailyEntryRepository.getAllLogs().filter { it.isConfirmed },
             horizonEndDate = null
         )
 
         assertEquals(viaOperator.projectedSpans, viaCompute.projectedSpans)
         assertEquals(viaOperator.predictedCycleLengthDays, viaCompute.predictedCycleLengthDays)
-    }
-
-    private class FakePeriodRepository : PeriodRepository {
-        private val logs = mutableListOf<PeriodLog>()
-
-        fun seed(log: PeriodLog) {
-            logs.add(log)
-        }
-
-        override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> =
-            logs.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-                .sortedBy { it.date }
-
-        override fun getAllLogs(): List<PeriodLog> = logs.sortedBy { it.date }
-
-        override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
-
-        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
     }
 
     private class FakeCyclePreferencesStore : CyclePreferencesStore {

@@ -10,7 +10,6 @@ import com.example.mynotes.data.backup.DatabaseBackupManager
 import com.example.mynotes.data.repository.DailyEntryRepositoryImpl
 import com.example.mynotes.data.repository.FoodCatalogRepositoryImpl
 import com.example.mynotes.data.repository.MealRepositoryImpl
-import com.example.mynotes.data.repository.PeriodRepositoryImpl
 import com.example.mynotes.data.repository.SessionRepositoryImpl
 import com.example.mynotes.data.repository.UserRepositoryImpl
 import com.example.mynotes.data.export.HistoricalImportFileReader
@@ -21,7 +20,6 @@ import com.example.mynotes.domain.repository.FoodCatalogRepository
 import com.example.mynotes.domain.repository.HistoricalDataParser
 import com.example.mynotes.data.repository.RecipeRepositoryImpl
 import com.example.mynotes.domain.repository.MealRepository
-import com.example.mynotes.domain.repository.PeriodRepository
 import com.example.mynotes.domain.repository.RecipeRepository
 import com.example.mynotes.domain.repository.SessionRepository
 import com.example.mynotes.domain.repository.UserRepository
@@ -36,10 +34,8 @@ import com.example.mynotes.domain.usecase.PredictCyclesUseCase
 import com.example.mynotes.domain.usecase.PruneStaleAnomalyOverridesUseCase
 import com.example.mynotes.domain.usecase.CommitHistoricalImportUseCase
 import com.example.mynotes.domain.usecase.PreviewHistoricalImportUseCase
-import com.example.mynotes.domain.usecase.GetDailyRecordUseCase
 import com.example.mynotes.domain.usecase.GetMealEntriesByDateUseCase
 import com.example.mynotes.domain.usecase.GetWaterTotalUseCase
-import com.example.mynotes.domain.usecase.HasCalendarHistoryUseCase
 import com.example.mynotes.domain.usecase.LogFoodEntryUseCase
 import com.example.mynotes.domain.usecase.LogRecipeUseCase
 import com.example.mynotes.domain.usecase.LogQuickAddUseCase
@@ -136,8 +132,7 @@ val appModule = module {
     single<RecipeRepository> { RecipeRepositoryImpl(get(), get()) }
     single<UserRepository> { UserRepositoryImpl(get()) }
     single<WaterRepository> { WaterRepositoryImpl(get(), get()) }
-    single<PeriodRepository> { PeriodRepositoryImpl(get()) }
-    single<DailyEntryRepository> { DailyEntryRepositoryImpl(get()) }
+    single<DailyEntryRepository> { DailyEntryRepositoryImpl(get(), get()) }
     single<CyclePreferencesStore> { SharedPrefsCyclePreferencesStore(get()) }
 
     // Use Cases
@@ -156,14 +151,12 @@ val appModule = module {
     factory { LogRecipeUseCase(get(), get()) }
     factory { ExportLogsUseCase(get(), get()) }
     factory { BackupDatabaseUseCase() }
-    factory { GetCalendarMonthUseCase(get(), get(), get()) }
+    factory { GetCalendarMonthUseCase(get(), get()) }
     factory { PredictCyclesUseCase(get(), get()) }
     factory { PruneStaleAnomalyOverridesUseCase(get(), get()) }
-    factory { PreviewHistoricalImportUseCase(get(), get(), get(), get()) }
+    factory { PreviewHistoricalImportUseCase(get(), get(), get()) }
     factory { CommitHistoricalImportUseCase(get(), get()) }
-    factory { GetDailyRecordUseCase(get(), get()) }
     factory { SaveDailyRecordUseCase(get()) }
-    factory { HasCalendarHistoryUseCase(get(), get()) }
 
     // Infrastructure — data-portability IO adapters behind their domain ports (AD-1)
     single<HistoricalDataParser> { HistoricalImportParser() }

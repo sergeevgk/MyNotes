@@ -6,7 +6,7 @@ import com.example.mynotes.domain.model.CyclePrediction
 import com.example.mynotes.domain.model.PeriodLog
 import com.example.mynotes.domain.model.PeriodSpan
 import com.example.mynotes.domain.repository.CyclePreferencesStore
-import com.example.mynotes.domain.repository.PeriodRepository
+import com.example.mynotes.domain.repository.DailyEntryRepository
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
@@ -16,12 +16,12 @@ import kotlin.math.roundToInt
  * (bridging 1-day gaps) and adaptive cycle prediction (FR-8/FR-9/FR-10).
  */
 class PredictCyclesUseCase(
-    private val periodRepository: PeriodRepository,
+    private val dailyEntryRepository: DailyEntryRepository,
     private val cyclePreferencesStore: CyclePreferencesStore
 ) {
 
     operator fun invoke(horizonEndDate: LocalDate? = null): CyclePrediction =
-        computeFromLogs(periodRepository.getAllLogs().filter { it.isConfirmed }, horizonEndDate)
+        computeFromLogs(dailyEntryRepository.getAllLogs().filter { it.isConfirmed }, horizonEndDate)
 
     /**
      * Computes confirmed and projected spans from already-fetched confirmed logs so callers

@@ -6,8 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
 import com.example.mynotes.domain.model.CalendarDaySummary
 import com.example.mynotes.domain.model.StatusDotTone
+import com.example.mynotes.domain.repository.DailyEntryRepository
 import com.example.mynotes.domain.usecase.GetCalendarMonthUseCase
-import com.example.mynotes.domain.usecase.HasCalendarHistoryUseCase
 import com.example.mynotes.presentation.ui.calendar.CalendarMonthHelper
 import com.example.mynotes.presentation.ui.calendar.CalendarPagerAdapter
 import com.example.mynotes.presentation.ui.calendar.model.CalendarDay
@@ -23,7 +23,7 @@ import java.util.Locale
  */
 class CalendarViewModel(
     private val getCalendarMonthUseCase: GetCalendarMonthUseCase,
-    private val hasCalendarHistoryUseCase: HasCalendarHistoryUseCase,
+    private val dailyEntryRepository: DailyEntryRepository,
     val anchorYearMonth: YearMonth = YearMonth.now(),
     private val todayProvider: () -> LocalDate = { LocalDate.now() }
 ) : ViewModel() {
@@ -64,7 +64,7 @@ class CalendarViewModel(
             selectedDaySummary = selectedSummary,
             canNavigatePrev = req.yearMonth.isAfter(minYearMonth),
             canNavigateNext = req.yearMonth.isBefore(maxYearMonth),
-            hasAnyHistory = hasCalendarHistoryUseCase()
+            hasAnyHistory = dailyEntryRepository.hasAnyHistory()
         )
     }
 

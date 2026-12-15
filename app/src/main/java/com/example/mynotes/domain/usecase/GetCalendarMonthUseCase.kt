@@ -7,7 +7,6 @@ import com.example.mynotes.domain.model.PeriodLog
 import com.example.mynotes.domain.model.PeriodSpan
 import com.example.mynotes.domain.model.StatusDotTone
 import com.example.mynotes.domain.repository.DailyEntryRepository
-import com.example.mynotes.domain.repository.PeriodRepository
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -16,7 +15,6 @@ import java.time.temporal.ChronoUnit
  * span reconstruction and projected span computation to [PredictCyclesUseCase] (AD-11).
  */
 class GetCalendarMonthUseCase(
-    private val periodRepository: PeriodRepository,
     private val dailyEntryRepository: DailyEntryRepository,
     private val predictCyclesUseCase: PredictCyclesUseCase
 ) {
@@ -26,7 +24,7 @@ class GetCalendarMonthUseCase(
         gridEndDate: LocalDate,
         includeDates: Set<LocalDate> = emptySet()
     ): Map<LocalDate, CalendarDaySummary> {
-        val allLogs = periodRepository.getAllLogs()
+        val allLogs = dailyEntryRepository.getAllLogs()
         val maxExtraDate = includeDates.maxOrNull()
         val horizonEndDate = if (maxExtraDate != null && maxExtraDate.isAfter(gridEndDate)) {
             maxExtraDate

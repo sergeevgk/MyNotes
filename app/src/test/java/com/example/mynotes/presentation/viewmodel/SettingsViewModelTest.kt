@@ -6,7 +6,7 @@ import com.example.mynotes.domain.model.FlowIntensity
 import com.example.mynotes.domain.model.PeriodLog
 import com.example.mynotes.domain.model.UserProfile
 import com.example.mynotes.domain.repository.CyclePreferencesStore
-import com.example.mynotes.domain.repository.PeriodRepository
+import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import com.example.mynotes.domain.repository.SessionRepository
 import com.example.mynotes.domain.usecase.FakeAuthUserRepository
 import com.example.mynotes.domain.usecase.FakePasscodeLockStore
@@ -37,7 +37,7 @@ class SettingsViewModelTest {
     private lateinit var fakeSessionRepository: FakeSessionRepository
     private lateinit var fakeUserRepository: FakeAuthUserRepository
     private lateinit var fakeLockStore: FakePasscodeLockStore
-    private lateinit var fakePeriodRepository: FakePeriodRepository
+    private lateinit var fakeDailyEntryRepository: FakeDailyEntryRepository
     private lateinit var fakeCyclePreferencesStore: FakeCyclePreferencesStore
     private lateinit var logoutUseCase: LogoutUseCase
     private lateinit var viewModel: SettingsViewModel
@@ -51,7 +51,7 @@ class SettingsViewModelTest {
         fakeSessionRepository = FakeSessionRepository()
         fakeSessionRepository.setActiveProfile(testUser, rememberDevice = true)
         fakeLockStore = FakePasscodeLockStore(initialEnabled = false)
-        fakePeriodRepository = FakePeriodRepository()
+        fakeDailyEntryRepository = FakeDailyEntryRepository()
         fakeCyclePreferencesStore = FakeCyclePreferencesStore()
         logoutUseCase = LogoutUseCase(fakeSessionRepository)
         viewModel = SettingsViewModel(
@@ -59,7 +59,7 @@ class SettingsViewModelTest {
             logoutUseCase = logoutUseCase,
             passcodeLockStore = fakeLockStore,
             cyclePreferencesStore = fakeCyclePreferencesStore,
-            predictCyclesUseCase = PredictCyclesUseCase(fakePeriodRepository, fakeCyclePreferencesStore)
+            predictCyclesUseCase = PredictCyclesUseCase(fakeDailyEntryRepository, fakeCyclePreferencesStore)
         )
     }
 
@@ -90,7 +90,7 @@ class SettingsViewModelTest {
 
     private fun seedSpan(start: LocalDate, lengthDays: Int) {
         (0 until lengthDays).forEach { offset ->
-            fakePeriodRepository.seed(
+            fakeDailyEntryRepository.seed(
                 PeriodLog(date = start.plusDays(offset.toLong()), flowIntensity = FlowIntensity.MEDIUM)
             )
         }
@@ -283,30 +283,6 @@ class SettingsViewModelTest {
             current.set(null)
             rememberedId = null
         }
-    }
-
-    private class FakePeriodRepository : PeriodRepository {
-        private val logs = mutableListOf<PeriodLog>()
-
-        fun seed(log: PeriodLog) {
-            logs.add(log)
-        }
-
-        override fun getLogsByDateRange(startDate: LocalDate, endDate: LocalDate): List<PeriodLog> =
-            logs.filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
-                .sortedBy { it.date }
-
-        override fun getAllLogs(): List<PeriodLog> = logs.sortedBy { it.date }
-
-        override fun getLogByDate(date: LocalDate): PeriodLog? = logs.firstOrNull { it.date == date }
-
-        fun upsertLog(log: PeriodLog): Long {
-            logs.removeAll { it.date == log.date }
-            logs.add(log)
-            return log.id
-        }
-
-        override fun hasAnyLogs(): Boolean = logs.isNotEmpty()
     }
 
     private class FakeCyclePreferencesStore : CyclePreferencesStore {
