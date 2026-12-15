@@ -4,13 +4,11 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.example.mynotes.domain.model.Recipe
-import com.example.mynotes.domain.usecase.DeleteRecipeUseCase
-import com.example.mynotes.domain.usecase.GetRecipesUseCase
+import com.example.mynotes.domain.repository.RecipeRepository
 import com.example.mynotes.domain.usecase.LogRecipeUseCase
 
 class RecipeViewModel(
-    private val getRecipesUseCase: GetRecipesUseCase,
-    private val deleteRecipeUseCase: DeleteRecipeUseCase,
+    private val recipeRepository: RecipeRepository,
     private val logRecipeUseCase: LogRecipeUseCase
 ) : ViewModel() {
 
@@ -25,11 +23,11 @@ class RecipeViewModel(
     }
 
     fun refresh() {
-        _recipes.value = getRecipesUseCase()
+        _recipes.value = recipeRepository.getRecipes()
     }
 
     fun deleteRecipe(recipeId: String) {
-        _recipes.value = deleteRecipeUseCase(recipeId)
+        _recipes.value = recipeRepository.deleteRecipe(recipeId)
     }
 
     /**

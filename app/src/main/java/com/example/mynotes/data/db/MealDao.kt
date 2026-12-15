@@ -36,6 +36,27 @@ interface MealDao {
     )
     fun getFoodFrequencies(profileId: String): List<FoodFrequencyRow>
 
+    @Query(
+        """
+        WITH ranked AS (
+            SELECT f.id, f.mealId, f.name, f.weight, f.calories, f.carbs, f.fat, f.protein, f.fiber,
+                   m.date AS meal_date, m.time AS meal_time,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY LOWER(TRIM(f.name))
+                       ORDER BY m.date DESC, m.time DESC, f.id DESC
+                   ) AS rn
+            FROM foods f
+            INNER JOIN meals m ON f.mealId = m.id
+            WHERE m.profile_id = :profileId AND f.weight > 0 AND TRIM(f.name) != ''
+        )
+        SELECT id, mealId, name, weight, calories, carbs, fat, protein, fiber
+        FROM ranked WHERE rn = 1
+        ORDER BY meal_date DESC, meal_time DESC, id DESC
+        LIMIT :limit
+        """
+    )
+    fun getRecentFoods(profileId: String, limit: Int): List<FoodEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertMeal(meal: MealEntryEntity)
 

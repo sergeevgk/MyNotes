@@ -7,15 +7,11 @@ import com.example.mynotes.domain.model.DailySummary
 import com.example.mynotes.domain.model.FoodItem
 import com.example.mynotes.domain.model.MealEntry
 import com.example.mynotes.domain.model.ServingUnit
+import com.example.mynotes.domain.repository.MealRepository
 import com.example.mynotes.domain.repository.SessionRepository
-import com.example.mynotes.domain.usecase.DeleteMealEntryUseCase
-import com.example.mynotes.domain.usecase.GetMealEntriesByDateUseCase
-import com.example.mynotes.domain.usecase.GetWaterTotalUseCase
+import com.example.mynotes.domain.repository.WaterRepository
 import com.example.mynotes.domain.usecase.LogFoodEntryUseCase
 import com.example.mynotes.domain.usecase.LogQuickAddUseCase
-import com.example.mynotes.domain.usecase.LogWaterUseCase
-import com.example.mynotes.domain.usecase.LogoutUseCase
-import com.example.mynotes.domain.usecase.RestoreMealEntryUseCase
 import com.example.mynotes.presentation.ui.calendar.DailyEntryDateFormatter
 import com.example.mynotes.presentation.ui.dashboard.model.DashboardUiState
 import com.example.mynotes.presentation.ui.dashboard.model.DayItem
@@ -27,14 +23,10 @@ import java.util.Locale
 
 class DashboardViewModel(
     private val sessionRepository: SessionRepository,
-    private val logoutUseCase: LogoutUseCase,
-    private val getMealEntriesByDateUseCase: GetMealEntriesByDateUseCase,
-    private val getWaterTotalUseCase: GetWaterTotalUseCase,
-    private val logWaterUseCase: LogWaterUseCase,
+    private val mealRepository: MealRepository,
+    private val waterRepository: WaterRepository,
     private val logQuickAddUseCase: LogQuickAddUseCase,
-    private val logFoodEntryUseCase: LogFoodEntryUseCase,
-    private val deleteMealEntryUseCase: DeleteMealEntryUseCase,
-    private val restoreMealEntryUseCase: RestoreMealEntryUseCase
+    private val logFoodEntryUseCase: LogFoodEntryUseCase
 ) : ViewModel() {
 
     private var pendingDeleted: MealEntry? = null
@@ -60,10 +52,10 @@ class DashboardViewModel(
         val profileId = profile?.id ?: ""
 
         val weekDays = buildWeekDays(date)
-        val mealEntries = getMealEntriesByDateUseCase(date.toString())
+        val mealEntries = mealRepository.getMealEntriesByDate(date.toString())
         val summary = DailySummary.summarize(mealEntries)
         val goal = profile?.dailyGoal
-        val waterTotal = getWaterTotalUseCase(date.toString())
+        val waterTotal = waterRepository.getWaterTotalMl(date.toString())
 
         _uiState.value = DashboardUiState(
             activeDate = date,
@@ -94,7 +86,7 @@ class DashboardViewModel(
 
     fun logWaterPlus250() {
         val date = _uiState.value?.activeDate ?: LocalDate.now()
-        val total = logWaterUseCase(250, date.toString())
+        val total = waterRepository.logWater(250, date.toString())
         _uiState.value = _uiState.value?.copy(waterTotalMl = total)
     }
 
@@ -123,7 +115,7 @@ class DashboardViewModel(
     }
 
     fun logout() {
-        logoutUseCase()
+        sessionRepository.clearSession()
     }
 
     fun deleteMealEntry(entryId: String) {
@@ -133,14 +125,13 @@ class DashboardViewModel(
         // Stale-id safe no-op (already deleted or never existed).
         if (index == -1) return
         pendingDeleted = entries[index]
-        // Ignore the all-meals return; selectDate reloads the date-filtered list + summary.
-        deleteMealEntryUseCase(entryId)
+        mealRepository.deleteMealEntry(entryId)
         selectDate(date)
     }
 
     fun restoreLastDeleted() {
         val pending = pendingDeleted ?: return
-        restoreMealEntryUseCase(pending)
+        mealRepository.restoreMealEntry(pending)
         pendingDeleted = null
         // The repo write already targeted pending.date; refresh the currently viewed
         // date so the visible list stays coherent even if the user navigated away

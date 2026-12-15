@@ -177,6 +177,8 @@ class LogFoodEntryUseCaseTest {
 
         override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
 
+        override fun getRecentFoods(limit: Int): List<Food> = emptyList()
+
         override fun deleteMealEntry(id: String) = Unit
         override fun restoreMealEntry(entry: MealEntry) = Unit
 

@@ -10,7 +10,6 @@ import com.example.mynotes.domain.repository.FakeDailyEntryRepository
 import com.example.mynotes.domain.repository.SessionRepository
 import com.example.mynotes.domain.usecase.FakeAuthUserRepository
 import com.example.mynotes.domain.usecase.FakePasscodeLockStore
-import com.example.mynotes.domain.usecase.LogoutUseCase
 import com.example.mynotes.domain.usecase.PredictCyclesUseCase
 import com.example.mynotes.presentation.ui.settings.model.CycleBaselineError
 import org.junit.Assert.assertEquals
@@ -39,7 +38,6 @@ class SettingsViewModelTest {
     private lateinit var fakeLockStore: FakePasscodeLockStore
     private lateinit var fakeDailyEntryRepository: FakeDailyEntryRepository
     private lateinit var fakeCyclePreferencesStore: FakeCyclePreferencesStore
-    private lateinit var logoutUseCase: LogoutUseCase
     private lateinit var viewModel: SettingsViewModel
 
     private lateinit var testUser: UserProfile
@@ -53,10 +51,8 @@ class SettingsViewModelTest {
         fakeLockStore = FakePasscodeLockStore(initialEnabled = false)
         fakeDailyEntryRepository = FakeDailyEntryRepository()
         fakeCyclePreferencesStore = FakeCyclePreferencesStore()
-        logoutUseCase = LogoutUseCase(fakeSessionRepository)
         viewModel = SettingsViewModel(
             sessionRepository = fakeSessionRepository,
-            logoutUseCase = logoutUseCase,
             passcodeLockStore = fakeLockStore,
             cyclePreferencesStore = fakeCyclePreferencesStore,
             predictCyclesUseCase = PredictCyclesUseCase(fakeDailyEntryRepository, fakeCyclePreferencesStore)

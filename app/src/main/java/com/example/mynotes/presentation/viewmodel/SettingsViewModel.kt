@@ -7,7 +7,6 @@ import com.example.mynotes.domain.model.CycleDefaults
 import com.example.mynotes.domain.repository.CyclePreferencesStore
 import com.example.mynotes.domain.repository.PasscodeLockStore
 import com.example.mynotes.domain.repository.SessionRepository
-import com.example.mynotes.domain.usecase.LogoutUseCase
 import com.example.mynotes.domain.usecase.PredictCyclesUseCase
 import com.example.mynotes.presentation.ui.settings.model.AnomalyCycleItem
 import com.example.mynotes.presentation.ui.settings.model.CycleBaselineError
@@ -26,7 +25,6 @@ import java.time.LocalDate
  */
 class SettingsViewModel(
     private val sessionRepository: SessionRepository,
-    private val logoutUseCase: LogoutUseCase,
     private val passcodeLockStore: PasscodeLockStore,
     private val cyclePreferencesStore: CyclePreferencesStore,
     private val predictCyclesUseCase: PredictCyclesUseCase
@@ -219,6 +217,6 @@ class SettingsViewModel(
     }
 
     fun logout() {
-        logoutUseCase()
+        sessionRepository.clearSession()
     }
 }

@@ -707,6 +707,9 @@ class ExportLogsUseCaseTest {
         override fun getFoodFrequencies(): Map<String, Int> =
             throw UnsupportedOperationException("Not used by ExportLogsUseCase")
 
+        override fun getRecentFoods(limit: Int): List<Food> =
+            throw UnsupportedOperationException("Not used by ExportLogsUseCase")
+
         override fun deleteMealEntry(id: String) =
             throw UnsupportedOperationException("Not used by ExportLogsUseCase")
 

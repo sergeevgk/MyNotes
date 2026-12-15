@@ -26,7 +26,6 @@ import com.example.mynotes.domain.repository.UserRepository
 import com.example.mynotes.domain.repository.WaterRepository
 import com.example.mynotes.data.repository.WaterRepositoryImpl
 import com.example.mynotes.domain.usecase.BackupDatabaseUseCase
-import com.example.mynotes.domain.usecase.DeleteMealEntryUseCase
 import com.example.mynotes.domain.usecase.EnsureImplicitLocalProfileUseCase
 import com.example.mynotes.domain.usecase.ExportLogsUseCase
 import com.example.mynotes.domain.usecase.GetCalendarMonthUseCase
@@ -34,18 +33,11 @@ import com.example.mynotes.domain.usecase.PredictCyclesUseCase
 import com.example.mynotes.domain.usecase.PruneStaleAnomalyOverridesUseCase
 import com.example.mynotes.domain.usecase.CommitHistoricalImportUseCase
 import com.example.mynotes.domain.usecase.PreviewHistoricalImportUseCase
-import com.example.mynotes.domain.usecase.GetMealEntriesByDateUseCase
-import com.example.mynotes.domain.usecase.GetWaterTotalUseCase
 import com.example.mynotes.domain.usecase.LogFoodEntryUseCase
 import com.example.mynotes.domain.usecase.LogRecipeUseCase
 import com.example.mynotes.domain.usecase.LogQuickAddUseCase
-import com.example.mynotes.domain.usecase.LogWaterUseCase
-import com.example.mynotes.domain.usecase.LogoutUseCase
 import com.example.mynotes.domain.usecase.CreateCustomFoodUseCase
 import com.example.mynotes.domain.usecase.SearchFoodUseCase
-import com.example.mynotes.domain.usecase.RestoreMealEntryUseCase
-import com.example.mynotes.domain.usecase.DeleteRecipeUseCase
-import com.example.mynotes.domain.usecase.GetRecipesUseCase
 import com.example.mynotes.domain.usecase.SaveDailyRecordUseCase
 import com.example.mynotes.domain.usecase.SaveRecipeUseCase
 import com.example.mynotes.presentation.viewmodel.CalendarViewModel
@@ -136,18 +128,10 @@ val appModule = module {
     single<CyclePreferencesStore> { SharedPrefsCyclePreferencesStore(get()) }
 
     // Use Cases
-    factory { GetMealEntriesByDateUseCase(get()) }
-    factory { DeleteMealEntryUseCase(get()) }
-    factory { LogoutUseCase(get()) }
     factory { EnsureImplicitLocalProfileUseCase(get(), get()) }
-    factory { LogWaterUseCase(get()) }
-    factory { GetWaterTotalUseCase(get()) }
     factory { LogQuickAddUseCase(get()) }
     factory { SaveRecipeUseCase(get()) }
-    factory { GetRecipesUseCase(get()) }
-    factory { DeleteRecipeUseCase(get()) }
     factory { LogFoodEntryUseCase(get()) }
-    factory { RestoreMealEntryUseCase(get()) }
     factory { LogRecipeUseCase(get(), get()) }
     factory { ExportLogsUseCase(get(), get()) }
     factory { BackupDatabaseUseCase() }
@@ -168,13 +152,13 @@ val appModule = module {
     viewModel { CalendarViewModel(get(), get()) }
     viewModel { DailyEntryViewModel(get(), get()) }
     viewModel { PasscodeAuthViewModel(get(), get(), get()) }
-    viewModel { DashboardViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { RecipeViewModel(get(), get(), get()) }
+    viewModel { DashboardViewModel(get(), get(), get(), get(), get()) }
+    viewModel { RecipeViewModel(get(), get()) }
     viewModel { RecipeBuilderViewModel(get()) }
-    viewModel { FoodSearchViewModel(get(), get(), get()) }
+    viewModel { FoodSearchViewModel(get(), get()) }
     viewModel {
         SettingsViewModel(
-            get(), get(), get(), get(), get()
+            get(), get(), get(), get()
         )
     }
     viewModel {

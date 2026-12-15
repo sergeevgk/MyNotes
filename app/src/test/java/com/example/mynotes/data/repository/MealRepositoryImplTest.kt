@@ -337,6 +337,78 @@ class MealRepositoryImplTest {
         assertEquals("2026-09-15", ranged[0].date)
     }
 
+    @Test
+    fun getRecentFoods_noActiveSession_returnsEmptyListWithoutQueryingDao() {
+        fakeSessionRepository.clearSession()
+
+        val recent = repository.getRecentFoods(10)
+
+        assertTrue(recent.isEmpty())
+        assertEquals(0, fakeMealDao.recentFoodsQueryCalls)
+    }
+
+    @Test
+    fun getRecentFoods_delegatesToDaoWithClampedLimitAndMapsToDomain() {
+        fakeSessionRepository.setActiveProfile(user1)
+        fakeMealDao.insertMealWithFoods(
+            MealEntryEntity(
+                id = "m1",
+                profileId = "user-1",
+                title = "BREAKFAST",
+                date = "2026-10-01",
+                time = "08:00"
+            ),
+            listOf(
+                FoodEntity(
+                    id = 1,
+                    mealId = "m1",
+                    name = "Oats",
+                    weight = 50.0,
+                    calories = 190.0,
+                    carbs = 34.0,
+                    fat = 3.0,
+                    protein = 6.0,
+                    fiber = 4.0
+                )
+            )
+        )
+        fakeMealDao.insertMealWithFoods(
+            MealEntryEntity(
+                id = "m2",
+                profileId = "user-1",
+                title = "LUNCH",
+                date = "2026-10-02",
+                time = "12:00"
+            ),
+            listOf(
+                FoodEntity(
+                    id = 2,
+                    mealId = "m2",
+                    name = "Chicken",
+                    weight = 200.0,
+                    calories = 300.0,
+                    carbs = 0.0,
+                    fat = 6.0,
+                    protein = 60.0,
+                    fiber = 0.0
+                )
+            )
+        )
+
+        val recent = repository.getRecentFoods(limit = 50)
+        assertEquals(1, fakeMealDao.recentFoodsQueryCalls)
+        assertEquals(10, fakeMealDao.lastRecentFoodsLimit)
+        assertEquals(2, recent.size)
+        assertEquals("Chicken", recent[0].name)
+        assertEquals(200.0, recent[0].weight, 0.001)
+        assertEquals("Oats", recent[1].name)
+
+        val clampedLow = repository.getRecentFoods(limit = 0)
+        assertEquals(1, fakeMealDao.lastRecentFoodsLimit)
+        assertEquals(1, clampedLow.size)
+        assertEquals("Chicken", clampedLow[0].name)
+    }
+
     private class FakeSessionRepository : SessionRepository {
         private val current = AtomicReference<UserProfile?>(null)
         private var rememberedId: String? = null
@@ -363,6 +435,8 @@ class MealRepositoryImplTest {
         var readQueryCalls = 0
         var frequencyQueryCalls = 0
         var dateRangeQueryCalls = 0
+        var recentFoodsQueryCalls = 0
+        var lastRecentFoodsLimit: Int? = null
 
         override fun insertMealWithFoods(meal: MealEntryEntity, foods: List<FoodEntity>) {
             // Record the composite entry point, then apply the same state changes the
@@ -421,6 +495,27 @@ class MealRepositoryImplTest {
                 .groupingBy { it.name.trim().lowercase() }
                 .eachCount()
                 .map { (name, count) -> FoodFrequencyRow(foodName = name, count = count) }
+        }
+
+        override fun getRecentFoods(profileId: String, limit: Int): List<FoodEntity> {
+            readQueryCalls++
+            recentFoodsQueryCalls++
+            lastRecentFoodsLimit = limit
+            val profileMealsById = meals.filter { it.profileId == profileId }.associateBy { it.id }
+            return foods
+                .mapNotNull { food ->
+                    val meal = profileMealsById[food.mealId] ?: return@mapNotNull null
+                    if (food.weight <= 0.0 || food.name.isBlank()) return@mapNotNull null
+                    meal to food
+                }
+                .sortedWith(
+                    compareByDescending<Pair<MealEntryEntity, FoodEntity>> { it.first.date }
+                        .thenByDescending { it.first.time }
+                        .thenByDescending { it.second.id }
+                )
+                .distinctBy { it.second.name.trim().lowercase() }
+                .take(limit)
+                .map { it.second }
         }
 
         override fun insertMeal(meal: MealEntryEntity) {

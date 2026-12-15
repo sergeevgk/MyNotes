@@ -1,6 +1,7 @@
 package com.example.mynotes.presentation.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.example.mynotes.domain.model.Food
 import com.example.mynotes.domain.model.FoodEntryInput
 import com.example.mynotes.domain.model.FoodItem
 import com.example.mynotes.domain.repository.FoodCatalogRepository
@@ -28,7 +29,6 @@ class FoodSearchViewModelTest {
         fakeMealRepository = FakeMealRepository()
         viewModel = FoodSearchViewModel(
             SearchFoodUseCase(fakeCatalogRepository, fakeMealRepository),
-            fakeMealRepository,
             CreateCustomFoodUseCase(fakeCatalogRepository)
         )
     }
@@ -285,12 +285,21 @@ class FoodSearchViewModelTest {
     private class FakeMealRepository : MealRepository {
         var storedEntries: List<MealEntry> = emptyList()
 
-        override fun getMealEntries(): List<MealEntry> = storedEntries
+        override fun getMealEntries(): List<MealEntry> {
+            throw UnsupportedOperationException("FoodSearchViewModel should not scan all meal entries")
+        }
         override fun getMealEntriesByDate(date: String): List<MealEntry> =
             storedEntries.filter { it.date == date }
         override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
             emptyList()
         override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+        override fun getRecentFoods(limit: Int): List<Food> =
+            storedEntries
+                .sortedWith(compareByDescending<MealEntry> { it.date }.thenByDescending { it.time })
+                .flatMap { it.foods }
+                .filter { it.weight > 0 && it.name.isNotBlank() }
+                .distinctBy { it.name.trim().lowercase() }
+                .take(limit)
         override fun deleteMealEntry(id: String) = Unit
         override fun restoreMealEntry(entry: MealEntry) = Unit
         override fun logQuickAdd(

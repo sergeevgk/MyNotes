@@ -1,16 +1,14 @@
 package com.example.mynotes.presentation.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.example.mynotes.domain.model.Food
 import com.example.mynotes.domain.model.FoodEntryInput
 import com.example.mynotes.domain.model.MealEntry
 import com.example.mynotes.domain.model.Recipe
 import com.example.mynotes.domain.model.RecipeIngredient
 import com.example.mynotes.domain.repository.MealRepository
 import com.example.mynotes.domain.repository.RecipeRepository
-import com.example.mynotes.domain.usecase.DeleteRecipeUseCase
-import com.example.mynotes.domain.usecase.GetRecipesUseCase
 import com.example.mynotes.domain.usecase.LogRecipeUseCase
-import com.example.mynotes.domain.usecase.SaveRecipeUseCase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -49,8 +47,7 @@ class RecipeViewModelTest {
         fakeMealRepository = RecordingMealRepository()
         fakeRecipeRepository.stored.add(bowl)
         viewModel = RecipeViewModel(
-            getRecipesUseCase = GetRecipesUseCase(fakeRecipeRepository),
-            deleteRecipeUseCase = DeleteRecipeUseCase(fakeRecipeRepository),
+            recipeRepository = fakeRecipeRepository,
             logRecipeUseCase = LogRecipeUseCase(fakeRecipeRepository, fakeMealRepository)
         )
     }
@@ -147,6 +144,7 @@ class RecipeViewModelTest {
         override fun getMealEntriesByDateRange(fromDate: String, toDate: String): List<MealEntry> =
             emptyList()
         override fun getFoodFrequencies(): Map<String, Int> = emptyMap()
+        override fun getRecentFoods(limit: Int): List<Food> = emptyList()
         override fun deleteMealEntry(id: String) = throw UnsupportedOperationException()
         override fun restoreMealEntry(entry: MealEntry) = throw UnsupportedOperationException()
 
